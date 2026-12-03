@@ -38,7 +38,7 @@ Backup privado antes da atualização; validar restauração e SQL incremental s
 npm run db:upgrade:export -- 3 /tmp/personal-os-routines-upgrade.sql
 ```
 
-Importador deve parar no primeiro erro. DDL MySQL não é atômico. Aplicar o banco antes do código e preservar variáveis existentes. Código validado e pacote preparado. A publicação desta entrega permanece pendente de liberação do acesso administrativo ao banco para backup e aplicação da migration; a produção ainda roda o incremento anterior. Evidência de publicação será registrada depois da verificação.
+Importador deve parar no primeiro erro. DDL MySQL não é atômico. Aplicar o banco antes do código e preservar variáveis existentes. Publicado após autorização do proprietário: commit `62853e3`, pacote `personal-os-routines_20261203_172141.zip`. Backup atual preservado de forma privada e restaurado em banco local isolado; migração conferida nessa cópia antes da produção. phpMyAdmin confirmou 18 consultas executadas com sucesso. Hostinger confirmou implantação concluída e atual. Tarefas recorrentes, hábitos e Daily abriram com a sessão real existente. CI passou. O percurso de escrita foi validado localmente; nenhum registro fictício foi criado em produção.
 
 ## Continua pendente
 
