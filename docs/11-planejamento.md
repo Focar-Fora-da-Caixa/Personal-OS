@@ -30,7 +30,7 @@ Exige backup privado e migração incremental após o índice 2:
 npm run db:upgrade:export -- 2 /tmp/personal-os-planning-upgrade.sql
 ```
 
-O arquivo recusa journal diferente; parar no primeiro erro, pois DDL MySQL não é atômico. Aplicar banco antes do código e preservar as variáveis do painel. Situação de produção será registrada após verificação.
+O arquivo recusa journal diferente; parar no primeiro erro, pois DDL MySQL não é atômico. Aplicar banco antes do código e preservar as variáveis do painel. Publicado o commit `d717bcc` no pacote `personal-os-planning_20261203_165441.zip`. Backup atual restaurado e migrado em banco local isolado antes da importação; produção confirmou 27 consultas concluídas com sucesso. Hostinger concluiu o deploy em 1m42s. Weekly, projetos, metas e hábitos abriram com a sessão real existente; CSS confirmou `base-select` nos selects e marcação customizada nos checkboxes. O ícone aparece como `/icon.svg` versionado nos metadados. CI passou. Nenhum registro fictício foi criado em produção; o percurso completo de escrita foi validado localmente.
 
 ## Próximos incrementos
 
