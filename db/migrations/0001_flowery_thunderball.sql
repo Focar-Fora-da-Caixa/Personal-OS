@@ -1,0 +1,2 @@
+ALTER TABLE `preferences` ADD CONSTRAINT `preferences_week_range` CHECK (`preferences`.`week_starts_on` BETWEEN 0 AND 6);--> statement-breakpoint
+ALTER TABLE `preferences` ADD CONSTRAINT `preferences_version_positive` CHECK (`preferences`.`version` > 0);
