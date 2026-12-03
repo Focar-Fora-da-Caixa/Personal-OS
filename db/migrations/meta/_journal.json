@@ -15,6 +15,13 @@
       "when": 1796302594144,
       "tag": "0001_flowery_thunderball",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1796324557301,
+      "tag": "0002_useful_fabian_cortez",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,73 @@
+"use client";
+
+import { Check } from "lucide-react";
+import { useActionState, useId, useRef } from "react";
+import { archiveHabitAction, captureAction, createHabitAction, habitLogAction, planAction, taskAction } from "../actions";
+import { initialState, type ActionState } from "../domain";
+
+function Feedback({ state }: { state: ActionState }) {
+  return state.message ? <p className={state.status === "error" ? "form-error" : "form-success"} role="status">{state.message}</p> : null;
+}
+export function CaptureForm({ date = "" }: { date?: string }) {
+  const form = useRef<HTMLFormElement>(null);
+  const id = useId();
+  const [state, action, pending] = useActionState(async (previous: ActionState, data: FormData) => {
+    const result = await captureAction(previous, data);
+    if (result.status === "success") form.current?.reset();
+    return result;
+  }, initialState);
+  return <form ref={form} action={action} className="capture-form">
+    <input name="scheduledDate" type="hidden" value={date} />
+    <label className="sr-only" htmlFor={id}>Nova tarefa</label>
+    <div className="capture-line"><input id={id} name="title" placeholder="O que você precisa fazer?" required maxLength={240} autoComplete="off" /><button className="button primary" disabled={pending}>{pending ? "Adicionando…" : "Adicionar tarefa"}</button></div>
+    <Feedback state={state.status === "success" && !date ? { ...state, message: "Tarefa salva no Inbox." } : state} />
+  </form>;
+}
+
+export type TaskView = { id: string; title: string; description: string | null; status: "inbox" | "todo" | "in_progress" | "done" | "canceled"; scheduledDate: string | null; version: number };
+export function TaskRow({ task, today }: { task: TaskView; today: string }) {
+  const [state, action, pending] = useActionState(taskAction, initialState);
+  return <li className={`task-row ${task.status === "done" ? "task-done" : ""}`}>
+    <form action={action} className="task-toggle"><input type="hidden" name="id" value={task.id} /><input type="hidden" name="expectedVersion" value={task.version} /><input type="hidden" name="title" value={task.title} /><input type="hidden" name="description" value={task.description ?? ""} /><input type="hidden" name="scheduledDate" value={task.scheduledDate ?? ""} /><input type="hidden" name="status" value={task.status === "done" ? "todo" : "done"} />
+      <button className="completion-button" aria-label={`${task.status === "done" ? "Reabrir" : "Concluir"} ${task.title}`} aria-pressed={task.status === "done"} disabled={pending}>{task.status === "done" && <Check size={16} aria-hidden="true" />}</button>
+    </form>
+    <div className="task-body"><strong>{task.title}</strong><div className="task-meta"><span>{({ inbox: "Inbox", todo: "A fazer", in_progress: "Em andamento", done: "Concluída", canceled: "Cancelada" })[task.status]}</span><span>{task.scheduledDate === today ? "Hoje" : task.scheduledDate ? task.scheduledDate.split("-").reverse().join("/") : "Sem data"}</span></div><Feedback state={state} />
+      <details className="task-details"><summary>Editar e planejar</summary><TaskEditor key={task.version} task={task} /></details>
+    </div>
+  </li>;
+}
+function TaskEditor({ task }: { task: TaskView }) {
+  const [state, action, pending] = useActionState(taskAction, initialState);
+  return <form className="entry-form" action={action}>
+    <input type="hidden" name="id" value={task.id} /><input type="hidden" name="expectedVersion" value={task.version} />
+    <label>Tarefa<input name="title" defaultValue={task.title} maxLength={240} required /></label>
+    <label>Descrição<textarea name="description" defaultValue={task.description ?? ""} maxLength={20000} rows={3} /></label>
+    <div className="field-pair"><label>Planejada para<input name="scheduledDate" type="date" defaultValue={task.scheduledDate ?? ""} min="1900-01-01" max="2199-12-31" /></label><label>Status<select name="status" defaultValue={task.status}><option value="inbox">Inbox</option><option value="todo">A fazer</option><option value="in_progress">Em andamento</option><option value="done">Concluída</option><option value="canceled">Cancelada</option></select></label></div>
+    <div className="form-actions"><button className="button primary" disabled={pending}>Salvar tarefa</button><button className="button quiet" name="archive" value="yes" disabled={pending}>Arquivar</button></div><Feedback state={state} />
+  </form>;
+}
+export function PlanForm({ date, version, notes, slots, tasks }: { date: string; version: number; notes: string; slots: string[]; tasks: TaskView[] }) {
+  const [state, action, pending] = useActionState(planAction, initialState);
+  return <form action={action} className="entry-form"><input name="date" type="hidden" value={date} /><input name="expectedVersion" type="hidden" value={version} />
+    {["Prioridade principal", "Prioridade secundária 1", "Prioridade secundária 2", "Prioridade secundária 3"].map((label, slot) => <label key={slot}>{label}<select key={slots[slot] ?? ""} name={["main", "secondary1", "secondary2", "secondary3"][slot]} defaultValue={slots[slot] ?? ""}><option value="">Escolher tarefa deste dia</option>{tasks.filter(task => task.status !== "canceled").map(task => <option value={task.id} key={task.id}>{task.title}</option>)}</select></label>)}
+    <label>Notas do dia<textarea name="notes" defaultValue={notes} rows={4} maxLength={20000} placeholder="O que merece sua atenção hoje?" /></label>
+    <button className="button primary" disabled={pending}>{pending ? "Salvando…" : "Salvar planejamento"}</button><Feedback state={state} />
+  </form>;
+}
+export function HabitForm({ areas }: { areas: { id: string; name: string }[] }) {
+  const [state, action, pending] = useActionState(createHabitAction, initialState);
+  return <form action={action} className="entry-form"><label>Nome do hábito<input name="name" required maxLength={240} placeholder="Ex.: Caminhar" /></label><label>Área da vida<select name="areaId" required>{areas.map(area => <option key={area.id} value={area.id}>{area.name}</option>)}</select></label>
+    <label>Frequência<select name="frequency"><option value="daily">Todos os dias</option><option value="weekdays">Dias específicos</option></select></label>
+    <fieldset className="weekday-field"><legend>Dias da semana <span className="muted">(para dias específicos)</span></legend><div>{["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((day, index) => <label key={day}><input type="checkbox" name="weekdays" value={index} />{day}</label>)}</div></fieldset>
+    <div className="field-pair"><label>Meta por dia<input name="target" defaultValue="1" inputMode="decimal" required pattern="[0-9]+([.,][0-9]{1,6})?" /></label><label>Unidade<input name="unit" defaultValue="vez" required maxLength={40} placeholder="minutos, copos, páginas…" /></label></div>
+    <button className="button primary" disabled={pending}>{pending ? "Criando…" : "Criar hábito"}</button><Feedback state={state} />
+  </form>;
+}
+export function HabitCheck({ habit, date, future }: { habit: { id: string; name: string; target: string; unit: string; quantity: string; version: number; completed: boolean }; date: string; future: boolean }) {
+  const [state, action, pending] = useActionState(habitLogAction, initialState);
+  return <article className="habit-row"><div className="habit-heading"><h3>{habit.name}</h3><span className="outline-label">{habit.completed ? "Concluído" : `Meta: ${Number(habit.target)} ${habit.unit}`}</span></div><form action={action} className="habit-record"><input type="hidden" name="id" value={habit.id} /><input type="hidden" name="date" value={date} /><input type="hidden" name="expectedVersion" value={habit.version} /><label>Quantidade ({habit.unit})<input name="quantity" defaultValue={String(Number(habit.quantity))} inputMode="decimal" required pattern="[0-9]+([.,][0-9]{1,6})?" disabled={future} /></label><button className="button quiet" disabled={pending || future}>{pending ? "Salvando…" : "Registrar"}</button></form><Feedback state={state} /></article>;
+}
+export function ArchiveHabitButton({ id, version }: { id: string; version: number }) {
+  const [state, action, pending] = useActionState(archiveHabitAction, initialState);
+  return <form action={action}><input type="hidden" name="id" value={id} /><input type="hidden" name="expectedVersion" value={version} /><button className="button quiet" disabled={pending}>Arquivar hábito</button><Feedback state={state} /></form>;
+}

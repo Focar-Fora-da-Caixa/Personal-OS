@@ -1,11 +1,16 @@
 import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
-import { ArrowUpRight, CalendarDays, Compass, Sprout } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Compass } from "lucide-react";
 import { requireOwnerSession } from "@/lib/auth/server";
 import { getDatabase } from "@/lib/db/client";
 import { personalValues, preferences } from "@/lib/db/schema";
 import { ensureUserDefaults } from "@/features/settings/bootstrap";
 import { listUserAreas } from "@/features/settings/repository";
+
+import { todayIn, shiftDate } from "@/features/daily/domain";
+import { listTasks, listHabitDays, readPlan } from "@/features/daily/repository";
+import { CaptureForm } from "@/features/daily/components/forms";
+import { HabitsForDay, TaskList } from "@/features/daily/components/views";
 
 export default async function HomePage() {
   const { user } = await requireOwnerSession();
@@ -17,10 +22,15 @@ export default async function HomePage() {
     db.select().from(preferences).where(eq(preferences.userId, user.id)),
   ]);
   const date = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: settings.timezone }).format(new Date());
+  const today = todayIn(settings.timezone);
+  const [allTasks, habitDays, { priorities }] = await Promise.all([listTasks(db, user.id), listHabitDays(db, user.id, today), readPlan(db, user.id, today)]);
+  const tasks = allTasks.filter(task => task.scheduledDate === today && task.status !== "canceled");
+  const main = tasks.find(task => task.id === priorities.find(priority => priority.slot === 0)?.taskId);
   return <>
     <div className="page-heading"><div><p className="eyebrow">{date}</p><h1>Um dia de cada vez.</h1><p>Seu espaço para manter o que importa em vista.</p></div><span className="outline-label">Início</span></div>
     <section className="values-strip" aria-label="Seus cinco valores fundamentais">{values.map((value, position) => <article key={value.id}><span className="value-number">0{position + 1}</span><h2>{value.name}</h2><p>{value.definition}</p></article>)}</section>
-    <div className="dashboard-grid"><section className="panel daily-panel"><div className="panel-heading"><h2>Seu dia</h2><CalendarDays size={18} aria-hidden="true" /></div><div className="empty-state"><span className="empty-icon"><Sprout size={28} aria-hidden="true" /></span><h3>Espaço para o próximo passo.</h3><p>O planejamento diário, as tarefas e os hábitos serão conectados na próxima entrega.</p><span className="outline-label">Em preparação</span></div></section>
+    <CaptureForm />
+    <div className="dashboard-grid"><div className="stack"><section className="panel daily-panel"><div className="panel-heading"><h2>Seu dia</h2><CalendarDays size={18} aria-hidden="true" /></div>{main && <div className="main-priority"><span className="eyebrow">Prioridade principal</span><p>{main.title}</p></div>}<TaskList tasks={tasks} today={today} empty="Seu dia ainda está livre. Adicione uma tarefa ou escolha o que fazer no Inbox." /><div className="form-actions"><Link className="text-link" href="/daily">Abrir planejamento<ArrowUpRight size={16} aria-hidden="true" /></Link><Link className="text-link" href={`/daily?date=${shiftDate(today, 1)}`}>Planejar amanhã</Link></div></section><section className="panel"><div className="panel-heading"><h2>Hábitos de hoje</h2><Link className="text-link" href="/habits">Ver hábitos</Link></div><HabitsForDay habits={habitDays} date={today} today={today} /></section></div>
     <section className="panel"><div className="panel-heading"><h2>Áreas da vida</h2><Compass size={18} aria-hidden="true" /></div><ul className="areas-list">{lifeAreas.map((area) => <li key={area.id}>{area.name}</li>)}</ul><Link className="text-link" href="/areas">Ver minhas áreas<ArrowUpRight size={16} aria-hidden="true" /></Link></section></div>
   </>;
 }

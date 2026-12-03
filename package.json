@@ -18,7 +18,9 @@
     "db:seed": "node --env-file=.env.local --import tsx scripts/seed.ts",
     "test:e2e": "playwright test",
     "start:local": "next start --hostname 127.0.0.1",
-    "db:bootstrap": "node --import tsx scripts/export-bootstrap.ts"
+    "db:bootstrap": "node --import tsx scripts/export-bootstrap.ts",
+    "test:daily": "node --env-file=.env.test node_modules/@playwright/test/cli.js test --config playwright.daily.config.ts",
+    "db:upgrade:export": "node --import tsx scripts/export-upgrade.ts"
   },
   "dependencies": {
     "@next/swc-wasm-nodejs": "16.5.0",

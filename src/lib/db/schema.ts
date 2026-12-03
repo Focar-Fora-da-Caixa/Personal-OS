@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, datetime, index, int, mysqlEnum, mysqlTable, text, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
+import { boolean, check, date, datetime, decimal, foreignKey, index, int, json, primaryKey, mysqlEnum, mysqlTable, text, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
 
 const id = () => varchar("id", { length: 36 }).primaryKey();
 const userId = () => varchar("user_id", { length: 36 }).notNull();
@@ -87,3 +87,73 @@ export const areas = mysqlTable("areas", {
   archivedAt: datetime("archived_at", { mode: "date", fsp: 3 }),
   ...timestamps(),
 }, (table) => [uniqueIndex("areas_user_code_uq").on(table.userId, table.code), uniqueIndex("areas_owner_id_uq").on(table.userId, table.id)]);
+
+// Daily use: dates are civil dates in the owner's timezone, never UTC instants.
+export const tasks = mysqlTable("tasks", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }),
+  title: varchar("title", { length: 240 }).notNull(), description: text("description"),
+  status: mysqlEnum("status", ["inbox", "todo", "in_progress", "done", "canceled"]).notNull().default("inbox"),
+  scheduledDate: date("scheduled_date", { mode: "string" }),
+  completedAt: datetime("completed_at", { mode: "date", fsp: 3 }),
+  archivedAt: datetime("archived_at", { mode: "date", fsp: 3 }),
+  version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("tasks_owner_id_uq").on(t.userId, t.id), index("tasks_day_idx").on(t.userId, t.scheduledDate),
+  check("tasks_completion", sql`(${t.status} = 'done' AND ${t.completedAt} IS NOT NULL) OR (${t.status} <> 'done' AND ${t.completedAt} IS NULL)`),
+  check("tasks_version_positive", sql`${t.version} > 0`)]);
+
+export const taskEvents = mysqlTable("task_events", {
+  id: id(), userId: userId(), taskId: varchar("task_id", { length: 36 }).notNull(),
+  kind: varchar("kind", { length: 30 }).notNull(),
+  details: json("details").$type<{ status: string; scheduledDate: string | null }>().notNull(),
+  recordedAt: datetime("recorded_at", { mode: "date", fsp: 3 }).notNull().$defaultFn(() => new Date()),
+}, t => [foreignKey({ columns: [t.userId, t.taskId], foreignColumns: [tasks.userId, tasks.id] }), index("task_events_owner_idx").on(t.userId, t.taskId)]);
+
+export const dailyPlans = mysqlTable("daily_plans", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }),
+  date: date("date", { mode: "string" }).notNull(), timezone: varchar("timezone", { length: 80 }).notNull(),
+  notes: text("notes"), version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("daily_owner_date_uq").on(t.userId, t.date), uniqueIndex("daily_owner_id_uq").on(t.userId, t.id)]);
+
+export const dailyPriorities = mysqlTable("daily_priorities", {
+  userId: userId(), planId: varchar("plan_id", { length: 36 }).notNull(),
+  taskId: varchar("task_id", { length: 36 }).notNull(), slot: int("slot").notNull(),
+}, t => [primaryKey({ columns: [t.userId, t.planId, t.slot] }),
+  uniqueIndex("daily_task_uq").on(t.userId, t.planId, t.taskId),
+  foreignKey({ columns: [t.userId, t.planId], foreignColumns: [dailyPlans.userId, dailyPlans.id] }),
+  foreignKey({ columns: [t.userId, t.taskId], foreignColumns: [tasks.userId, tasks.id] }),
+  check("daily_slot_range", sql`${t.slot} BETWEEN 0 AND 3`)]);
+
+export const habits = mysqlTable("habits", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }),
+  areaId: varchar("area_id", { length: 36 }).notNull(), name: varchar("name", { length: 240 }).notNull(),
+  startedOn: date("started_on", { mode: "string" }).notNull(),
+  archivedAt: datetime("archived_at", { mode: "date", fsp: 3 }),
+  version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("habits_owner_id_uq").on(t.userId, t.id),
+  foreignKey({ columns: [t.userId, t.areaId], foreignColumns: [areas.userId, areas.id] })]);
+
+export const habitSchedules = mysqlTable("habit_schedules", {
+  id: id(), userId: userId(), habitId: varchar("habit_id", { length: 36 }).notNull(),
+  effectiveFrom: date("effective_from", { mode: "string" }).notNull(),
+  effectiveUntil: date("effective_until", { mode: "string" }),
+  frequency: mysqlEnum("frequency", ["daily", "weekdays"]).notNull(),
+  weekdays: json("weekdays").$type<number[]>().notNull(),
+  timezone: varchar("timezone", { length: 80 }).notNull(),
+  target: decimal("target", { precision: 18, scale: 6 }).notNull(),
+  unit: varchar("unit", { length: 40 }).notNull(),
+  ...timestamps(),
+}, t => [uniqueIndex("schedule_owner_habit_id_uq").on(t.userId, t.habitId, t.id),
+  uniqueIndex("schedule_start_uq").on(t.userId, t.habitId, t.effectiveFrom),
+  foreignKey({ name: "schedules_habit_fk", columns: [t.userId, t.habitId], foreignColumns: [habits.userId, habits.id] }),
+  check("habit_target_positive", sql`${t.target} > 0`),
+  check("schedule_date_order", sql`${t.effectiveUntil} IS NULL OR ${t.effectiveUntil} >= ${t.effectiveFrom}`)]);
+
+export const habitLogs = mysqlTable("habit_logs", {
+  id: id(), userId: userId(), habitId: varchar("habit_id", { length: 36 }).notNull(),
+  scheduleId: varchar("schedule_id", { length: 36 }).notNull(),
+  date: date("date", { mode: "string" }).notNull(), quantity: decimal("quantity", { precision: 18, scale: 6 }).notNull(),
+  state: mysqlEnum("state", ["partial", "completed", "skipped"]).notNull(),
+  version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("habit_log_day_uq").on(t.userId, t.habitId, t.date),
+  foreignKey({ name: "habit_logs_schedule_fk", columns: [t.userId, t.habitId, t.scheduleId], foreignColumns: [habitSchedules.userId, habitSchedules.habitId, habitSchedules.id] }),
+  check("habit_quantity_nonnegative", sql`${t.quantity} >= 0`)]);

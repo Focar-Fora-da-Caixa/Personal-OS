@@ -15,7 +15,7 @@ Data: 03/12/2026. O escopo completo permanece válido. As etapas abaixo ordenam 
 | E6 — Experiência completa | Layouts persistentes, busca, notificações, visualizações restantes, mobile e refinamento | E4/E5; responsividade básica já existe desde E1 |
 | E7 — Entrega operacional | Deploy, backup/restauração demonstrados, exportação, segurança e percurso completo | Todas anteriores; infraestrutura escolhida |
 
-E0 preparada; E1 implementada parcialmente e validada localmente, com detalhes em [fundação](07-fundacao.md). OAuth real, gestão completa de sessões, backup/restauração e deploy ainda impedem considerar a fundação operacional concluída. E2–E7 permanecem futuras; estruturas de Home/áreas estão antecipadas, sem significar entrega do core diário completo.
+E0 documentada; E1 publicada com login Google e preferências. E2 tem o primeiro percurso implementado e testado: captura no Inbox, planejamento hoje/amanhã, prioridades, conclusão da mesma tarefa em todos os contextos e hábitos com quantidades e histórico. Ver [uso diário](10-uso-diario.md). A etapa E3 permanece futura, incluindo frequências por período, pausas e recorrências. Gestão completa de sessões, backups automáticos e exportação continuam pendentes nas respectivas etapas; publicação não significa conclusão do produto inteiro.
 
 ## 2. Backlog executável da fundação
 

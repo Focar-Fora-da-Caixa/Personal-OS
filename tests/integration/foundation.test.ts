@@ -8,6 +8,7 @@ import mysql from "mysql2/promise";
 import * as schema from "../../src/lib/db/schema";
 import { ensureUserDefaults } from "../../src/features/settings/bootstrap";
 import { listUserAreas } from "../../src/features/settings/repository";
+import { captureTask, createHabit, habitHistory, listHabitDays, listTasks, readPlan, recordHabit, savePlan, updateTask } from "../../src/features/daily/repository";
 
 test("MariaDB: seed idempotente, isolamento e edição concorrente", async () => {
   const url = new URL(process.env.DATABASE_URL || "http://invalid");
@@ -45,6 +46,66 @@ test("MariaDB: seed idempotente, isolamento e edição concorrente", async () =>
     for (const userId of [ownerA, ownerB]) {
       await db.delete(schema.personalValues).where(eq(schema.personalValues.userId, userId));
       await db.delete(schema.areas).where(eq(schema.areas.userId, userId));
+      await db.delete(schema.user).where(eq(schema.user.id, userId));
+    }
+    await client.end();
+  }
+});
+
+test("uso diário: captura → amanhã → prioridade → conclusão única; hábitos e isolamento", async () => {
+  const url = new URL(process.env.DATABASE_URL || "http://invalid");
+  assert.ok(["localhost", "127.0.0.1"].includes(url.hostname) && url.pathname.endsWith("_test"));
+  const client = await mysql.createConnection({ uri: url.toString(), timezone: "Z" });
+  const db = drizzle({ client, schema, mode: "default" });
+  const ownerA = randomUUID(); const ownerB = randomUUID();
+  const date = "2026-12-03"; const tomorrow = "2026-12-04";
+  try {
+    await migrate(db, { migrationsFolder: "db/migrations" });
+    await db.insert(schema.user).values([ownerA, ownerB].map(id => ({ id, name: "Teste diário", email: `${id}@example.com`, emailVerified: true })));
+    await ensureUserDefaults(db, ownerA); await ensureUserDefaults(db, ownerB);
+    const taskId = await captureTask(db, ownerA, { title: "Captura de teste", scheduledDate: null });
+    const edit = { id: taskId, expectedVersion: 1, title: "Captura de teste", description: "", scheduledDate: tomorrow, status: "todo" as const, archive: "no" as const };
+    await assert.rejects(updateTask(db, ownerB, edit));
+    await updateTask(db, ownerA, edit);
+    assert.equal((await listTasks(db, ownerA)).length, 1);
+    assert.equal((await listTasks(db, ownerB)).length, 0);
+    const plan = { date: tomorrow, expectedVersion: 0, notes: "Um foco", main: taskId, secondary1: "", secondary2: "", secondary3: "" };
+    await savePlan(db, ownerA, "America/Sao_Paulo", plan);
+    assert.equal((await readPlan(db, ownerA, tomorrow)).priorities[0].taskId, taskId);
+    await assert.rejects(savePlan(db, ownerA, "America/Sao_Paulo", plan));
+    await assert.rejects(savePlan(db, ownerB, "America/Sao_Paulo", plan));
+    await assert.rejects(savePlan(db, ownerA, "America/Sao_Paulo", { ...plan, expectedVersion: 1, secondary1: taskId }));
+    await updateTask(db, ownerA, { ...edit, expectedVersion: 2, status: "done" });
+    const completed = (await listTasks(db, ownerA))[0];
+    assert.equal(completed.status, "done"); assert.ok(completed.completedAt);
+    await assert.rejects(updateTask(db, ownerA, { ...edit, expectedVersion: 2, status: "done" }));
+    assert.equal((await listTasks(db, ownerA)).length, 1);
+    // Reopening and rescheduling preserves the ID and removes the old day's priority.
+    await updateTask(db, ownerA, { ...edit, expectedVersion: 3, scheduledDate: date });
+    const reopened = (await listTasks(db, ownerA))[0];
+    assert.equal(reopened.id, taskId); assert.equal(reopened.completedAt, null);
+    assert.equal((await readPlan(db, ownerA, tomorrow)).priorities.length, 0);
+    const [area] = await listUserAreas(db, ownerA);
+    const [otherArea] = await listUserAreas(db, ownerB);
+    const habitInput = { name: "Água de teste", areaId: area.id, frequency: "daily" as const, weekdays: [], target: "8", unit: "copos" };
+    await assert.rejects(createHabit(db, ownerA, "America/Sao_Paulo", date, { ...habitInput, areaId: otherArea.id }));
+    const habitId = await createHabit(db, ownerA, "America/Sao_Paulo", date, habitInput);
+    await recordHabit(db, ownerA, date, { id: habitId, date, quantity: "2.5", expectedVersion: 0 });
+    const [partial] = await listHabitDays(db, ownerA, date);
+    assert.equal(partial.log?.state, "partial"); assert.equal(Number(partial.log?.quantity), 2.5);
+    await recordHabit(db, ownerA, date, { id: habitId, date, quantity: "8", expectedVersion: 1 });
+    assert.equal((await listHabitDays(db, ownerA, date))[0].log?.state, "completed");
+    await assert.rejects(recordHabit(db, ownerA, date, { id: habitId, date, quantity: "9", expectedVersion: 1 }));
+    await assert.rejects(recordHabit(db, ownerA, date, { id: habitId, date: tomorrow, quantity: "8", expectedVersion: 0 }));
+    await assert.rejects(recordHabit(db, ownerB, date, { id: habitId, date, quantity: "8", expectedVersion: 0 }));
+    assert.equal((await habitHistory(db, ownerA, date)).length, 1);
+    assert.equal((await habitHistory(db, ownerB, date)).length, 0);
+    const [schedule] = await db.select().from(schema.habitSchedules).where(eq(schema.habitSchedules.habitId, habitId));
+    await assert.rejects(db.insert(schema.habitLogs).values({ id: randomUUID(), userId: ownerB, habitId, scheduleId: schedule.id, date, quantity: "1", state: "partial" }));
+    await assert.rejects(db.insert(schema.dailyPriorities).values({ userId: ownerB, planId: (await readPlan(db, ownerA, tomorrow)).plan!.id, taskId, slot: 0 }));
+  } finally {
+    for (const userId of [ownerA, ownerB]) {
+      for (const table of [schema.habitLogs, schema.habitSchedules, schema.habits, schema.dailyPriorities, schema.dailyPlans, schema.taskEvents, schema.tasks, schema.personalValues, schema.areas]) await db.delete(table).where(eq(table.userId, userId));
       await db.delete(schema.user).where(eq(schema.user.id, userId));
     }
     await client.end();

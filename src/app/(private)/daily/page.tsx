@@ -1,0 +1,19 @@
+import Link from "next/link";
+import { dailyContext } from "@/features/daily/context";
+import { civilDate, dayLabel } from "@/features/daily/domain";
+import { listHabitDays, listTasks, readPlan } from "@/features/daily/repository";
+import { CaptureForm, PlanForm } from "@/features/daily/components/forms";
+import { DayNavigation, HabitsForDay, TaskList } from "@/features/daily/components/views";
+
+export default async function DailyPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
+  const { db, userId, today } = await dailyContext();
+  const query = await searchParams;
+  const date = civilDate.safeParse(query.date).data ?? today;
+  const [allTasks, { plan, priorities }, habits] = await Promise.all([listTasks(db, userId), readPlan(db, userId, date), listHabitDays(db, userId, date)]);
+  const tasks = allTasks.filter(task => task.scheduledDate === date);
+  const slots = Array.from({ length: 4 }, (_, slot) => priorities.find(priority => priority.slot === slot)?.taskId ?? "");
+  return <><div className="page-heading"><div><p className="eyebrow">{dayLabel(date)}</p><h1>Planeje seu dia.</h1><p>Uma prioridade principal e espaço para o que vem depois.</p></div></div><DayNavigation date={date} today={today} path="/daily" />
+    <div className="daily-grid"><div className="stack"><section className="panel"><div className="panel-heading"><h2>Tarefas do dia</h2><span className="outline-label">{tasks.filter(task => task.status === "done").length} de {tasks.filter(task => task.status !== "canceled").length} concluídas</span></div><CaptureForm date={date} /><TaskList tasks={tasks} today={today} empty="Adicione uma tarefa para começar a planejar este dia." /><Link className="text-link" href="/inbox">Escolher tarefas do Inbox</Link></section><section className="panel"><div className="panel-heading"><h2>Hábitos previstos</h2><Link className="text-link" href="/habits">Gerenciar</Link></div><HabitsForDay habits={habits} date={date} today={today} /></section></div>
+    <section className="panel planning-panel"><div className="panel-heading"><h2>O que importa neste dia</h2></div><p className="panel-copy">Escolha entre as tarefas planejadas para esta data.</p><PlanForm key={date} date={date} version={plan?.version ?? 0} notes={plan?.notes ?? ""} slots={slots} tasks={tasks} /></section></div>
+  </>;
+}

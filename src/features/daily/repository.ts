@@ -1,0 +1,105 @@
+import { randomUUID } from "node:crypto";
+import { and, asc, desc, eq, gte, isNull, lte, or, sql } from "drizzle-orm";
+import type { MySql2Database } from "drizzle-orm/mysql2";
+import * as s from "@/lib/db/schema";
+import { isHabitDay, shiftDate } from "./domain";
+
+type Database = MySql2Database<typeof s>;
+export class DailyError extends Error {}
+const conflict = () => new DailyError("Este registro mudou em outra aba. Recarregue para continuar.");
+
+export function listTasks(db: Database, userId: string) {
+  return db.select().from(s.tasks).where(and(eq(s.tasks.userId, userId), isNull(s.tasks.archivedAt))).orderBy(desc(s.tasks.createdAt));
+}
+export async function captureTask(db: Database, userId: string, input: { title: string; scheduledDate: string | null }) {
+  const id = randomUUID();
+  await db.transaction(async tx => {
+    const status = input.scheduledDate ? "todo" as const : "inbox" as const;
+    await tx.insert(s.tasks).values({ id, userId, ...input, status });
+    await tx.insert(s.taskEvents).values({ id: randomUUID(), userId, taskId: id, kind: "created", details: { status, scheduledDate: input.scheduledDate } });
+  });
+  return id;
+}
+export async function updateTask(db: Database, userId: string, input: { id: string; expectedVersion: number; title: string; description: string; scheduledDate: string | null; status: typeof s.tasks.$inferSelect.status; archive: "yes" | "no" }) {
+  await db.transaction(async tx => {
+    const [current] = await tx.select().from(s.tasks).where(and(eq(s.tasks.userId, userId), eq(s.tasks.id, input.id), isNull(s.tasks.archivedAt))).for("update");
+    if (!current || current.version !== input.expectedVersion) throw conflict();
+    const status = input.scheduledDate && input.status === "inbox" ? "todo" : input.status;
+    const [result] = await tx.update(s.tasks).set({ title: input.title, description: input.description, scheduledDate: input.scheduledDate, status,
+      completedAt: status === "done" ? current.completedAt ?? new Date() : null,
+      archivedAt: input.archive === "yes" ? new Date() : null, version: current.version + 1,
+    }).where(and(eq(s.tasks.userId, userId), eq(s.tasks.id, input.id), eq(s.tasks.version, input.expectedVersion)));
+    if (result.affectedRows !== 1) throw conflict();
+    if (current.scheduledDate !== input.scheduledDate || input.archive === "yes" || status === "canceled") {
+      await tx.delete(s.dailyPriorities).where(and(eq(s.dailyPriorities.userId, userId), eq(s.dailyPriorities.taskId, input.id)));
+    }
+    await tx.insert(s.taskEvents).values({ id: randomUUID(), userId, taskId: input.id, kind: input.archive === "yes" ? "archived" : "updated", details: { status, scheduledDate: input.scheduledDate } });
+  });
+}
+
+export async function readPlan(db: Database, userId: string, date: string) {
+  const [plan] = await db.select().from(s.dailyPlans).where(and(eq(s.dailyPlans.userId, userId), eq(s.dailyPlans.date, date)));
+  const priorities = plan ? await db.select().from(s.dailyPriorities).where(and(eq(s.dailyPriorities.userId, userId), eq(s.dailyPriorities.planId, plan.id))).orderBy(asc(s.dailyPriorities.slot)) : [];
+  return { plan, priorities };
+}
+
+export async function savePlan(db: Database, userId: string, timezone: string, input: { date: string; expectedVersion: number; notes: string; main: string; secondary1: string; secondary2: string; secondary3: string }) {
+  const selected = [input.main, input.secondary1, input.secondary2, input.secondary3].map((taskId, slot) => ({ taskId, slot })).filter(value => value.taskId);
+  if (new Set(selected.map(value => value.taskId)).size !== selected.length) throw new DailyError("Escolha tarefas diferentes para cada prioridade.");
+  await db.transaction(async tx => {
+    // Serialize only this owner's planning writes, including first creation of a date.
+    await tx.select({ id: s.user.id }).from(s.user).where(eq(s.user.id, userId)).for("update");
+    const [existing] = await tx.select().from(s.dailyPlans).where(and(eq(s.dailyPlans.userId, userId), eq(s.dailyPlans.date, input.date))).for("update");
+    if ((existing?.version ?? 0) !== input.expectedVersion) throw conflict();
+    const id = existing?.id ?? randomUUID();
+    for (const item of [...selected].sort((a, b) => a.taskId.localeCompare(b.taskId))) {
+      const [task] = await tx.select().from(s.tasks).where(and(eq(s.tasks.userId, userId), eq(s.tasks.id, item.taskId), isNull(s.tasks.archivedAt))).for("update");
+      if (!task || task.scheduledDate !== input.date || task.status === "canceled") throw new DailyError("As prioridades devem ser tarefas deste dia. Recarregue a lista.");
+    }
+    if (!existing) await tx.insert(s.dailyPlans).values({ id, userId, date: input.date, timezone, notes: input.notes });
+    else await tx.update(s.dailyPlans).set({ notes: input.notes, version: existing.version + 1 }).where(and(eq(s.dailyPlans.userId, userId), eq(s.dailyPlans.id, id)));
+    await tx.delete(s.dailyPriorities).where(and(eq(s.dailyPriorities.userId, userId), eq(s.dailyPriorities.planId, id)));
+    if (selected.length) await tx.insert(s.dailyPriorities).values(selected.map(item => ({ ...item, userId, planId: id })));
+  });
+}
+
+export async function createHabit(db: Database, userId: string, timezone: string, date: string, input: { name: string; areaId: string; frequency: "daily" | "weekdays"; weekdays: number[]; target: string; unit: string }) {
+  const id = randomUUID();
+  await db.transaction(async tx => {
+    const [area] = await tx.select().from(s.areas).where(and(eq(s.areas.userId, userId), eq(s.areas.id, input.areaId), isNull(s.areas.archivedAt)));
+    if (!area) throw new DailyError("Escolha uma área da sua vida.");
+    await tx.insert(s.habits).values({ id, userId, name: input.name, areaId: input.areaId, startedOn: date });
+    await tx.insert(s.habitSchedules).values({ id: randomUUID(), userId, habitId: id, effectiveFrom: date, frequency: input.frequency, weekdays: [...new Set(input.weekdays)], timezone, target: input.target, unit: input.unit });
+  });
+  return id;
+}
+export async function listHabitDays(db: Database, userId: string, date: string) {
+  const rows = await db.select({ habit: s.habits, schedule: s.habitSchedules }).from(s.habits).innerJoin(s.habitSchedules, and(eq(s.habits.userId, s.habitSchedules.userId), eq(s.habits.id, s.habitSchedules.habitId)))
+    .where(and(eq(s.habits.userId, userId), isNull(s.habits.archivedAt), lte(s.habitSchedules.effectiveFrom, date), or(isNull(s.habitSchedules.effectiveUntil), gte(s.habitSchedules.effectiveUntil, date)))).orderBy(asc(s.habits.createdAt));
+  const logs = await db.select().from(s.habitLogs).where(and(eq(s.habitLogs.userId, userId), eq(s.habitLogs.date, date)));
+  return rows.filter(row => isHabitDay(row.schedule, date)).map(row => ({ ...row, log: logs.find(log => log.habitId === row.habit.id) }));
+}
+export async function recordHabit(db: Database, userId: string, today: string, input: { id: string; date: string; quantity: string; expectedVersion: number }) {
+  if (input.date > today) throw new DailyError("Registre somente hoje ou um dia que já passou.");
+  await db.transaction(async tx => {
+    const [habit] = await tx.select().from(s.habits).where(and(eq(s.habits.userId, userId), eq(s.habits.id, input.id), isNull(s.habits.archivedAt))).for("update");
+    if (!habit) throw new DailyError("Hábito não encontrado.");
+    const [schedule] = await tx.select().from(s.habitSchedules).where(and(eq(s.habitSchedules.userId, userId), eq(s.habitSchedules.habitId, input.id), lte(s.habitSchedules.effectiveFrom, input.date), or(isNull(s.habitSchedules.effectiveUntil), gte(s.habitSchedules.effectiveUntil, input.date))));
+    if (!schedule || !isHabitDay(schedule, input.date)) throw new DailyError("Este hábito não estava previsto para esse dia.");
+    const [log] = await tx.select().from(s.habitLogs).where(and(eq(s.habitLogs.userId, userId), eq(s.habitLogs.habitId, input.id), eq(s.habitLogs.date, input.date)));
+    if ((log?.version ?? 0) !== input.expectedVersion) throw conflict();
+    const state = Number(input.quantity) >= Number(schedule.target) ? "completed" as const : "partial" as const;
+    if (log) await tx.update(s.habitLogs).set({ quantity: input.quantity, state, version: log.version + 1 }).where(and(eq(s.habitLogs.userId, userId), eq(s.habitLogs.id, log.id)));
+    else await tx.insert(s.habitLogs).values({ id: randomUUID(), userId, habitId: input.id, scheduleId: schedule.id, date: input.date, quantity: input.quantity, state });
+  });
+}
+export async function archiveHabit(db: Database, userId: string, id: string, expectedVersion: number) {
+  const [result] = await db.update(s.habits).set({ archivedAt: new Date(), version: sql`${s.habits.version} + 1` }).where(and(eq(s.habits.userId, userId), eq(s.habits.id, id), eq(s.habits.version, expectedVersion), isNull(s.habits.archivedAt)));
+  if (result.affectedRows !== 1) throw conflict();
+}
+export function habitHistory(db: Database, userId: string, date: string) {
+  return db.select({ log: s.habitLogs, name: s.habits.name, unit: s.habitSchedules.unit, target: s.habitSchedules.target }).from(s.habitLogs)
+    .innerJoin(s.habits, and(eq(s.habits.userId, s.habitLogs.userId), eq(s.habits.id, s.habitLogs.habitId)))
+    .innerJoin(s.habitSchedules, and(eq(s.habitSchedules.userId, s.habitLogs.userId), eq(s.habitSchedules.id, s.habitLogs.scheduleId)))
+    .where(and(eq(s.habitLogs.userId, userId), gte(s.habitLogs.date, shiftDate(date, -29)), lte(s.habitLogs.date, date))).orderBy(desc(s.habitLogs.date), asc(s.habits.name));
+}
