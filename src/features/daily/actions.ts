@@ -1,20 +1,13 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { captureInput, habitInput, habitLogInput, planInput, taskInput, type ActionState } from "./domain";
-import { archiveHabit, captureTask, createHabit, DailyError, recordHabit, savePlan, updateTask } from "./repository";
+import { archiveHabit, captureTask, createHabit, recordHabit, savePlan, updateTask } from "./repository";
 import { z } from "zod";
 
 import { dailyContext } from "./context";
 
-async function mutate(work: () => Promise<void>, message: string): Promise<ActionState> {
-  try { await work(); }
-  catch (error) {
-    return { status: "error", message: error instanceof DailyError ? error.message : error instanceof z.ZodError ? "Confira os campos e tente novamente." : "Não foi possível salvar. Tente novamente; seus campos foram preservados." };
-  }
-  revalidatePath("/", "layout");
-  return { status: "success", message };
-}
+import { mutate } from "@/lib/server-action";
+
 export async function captureAction(_state: ActionState, form: FormData) {
   const ctx = await dailyContext();
   return mutate(async () => { await captureTask(ctx.db, ctx.userId, captureInput.parse(Object.fromEntries(form))); }, "Tarefa adicionada.");

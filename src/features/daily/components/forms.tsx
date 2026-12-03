@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Check } from "lucide-react";
 import { useActionState, useId, useRef } from "react";
 import { archiveHabitAction, captureAction, createHabitAction, habitLogAction, planAction, taskAction } from "../actions";
@@ -8,7 +9,7 @@ import { initialState, type ActionState } from "../domain";
 function Feedback({ state }: { state: ActionState }) {
   return state.message ? <p className={state.status === "error" ? "form-error" : "form-success"} role="status">{state.message}</p> : null;
 }
-export function CaptureForm({ date = "" }: { date?: string }) {
+export function CaptureForm({ date = "", projectId = "" }: { date?: string; projectId?: string }) {
   const form = useRef<HTMLFormElement>(null);
   const id = useId();
   const [state, action, pending] = useActionState(async (previous: ActionState, data: FormData) => {
@@ -17,10 +18,10 @@ export function CaptureForm({ date = "" }: { date?: string }) {
     return result;
   }, initialState);
   return <form ref={form} action={action} className="capture-form">
-    <input name="scheduledDate" type="hidden" value={date} />
+    <input name="scheduledDate" type="hidden" value={date} /><input name="projectId" type="hidden" value={projectId} />
     <label className="sr-only" htmlFor={id}>Nova tarefa</label>
     <div className="capture-line"><input id={id} name="title" placeholder="O que você precisa fazer?" required maxLength={240} autoComplete="off" /><button className="button primary" disabled={pending}>{pending ? "Adicionando…" : "Adicionar tarefa"}</button></div>
-    <Feedback state={state.status === "success" && !date ? { ...state, message: "Tarefa salva no Inbox." } : state} />
+    <Feedback state={state.status === "success" && !date ? { ...state, message: projectId ? "Tarefa adicionada ao projeto e ao Inbox." : "Tarefa salva no Inbox." } : state} />
   </form>;
 }
 
@@ -31,7 +32,7 @@ export function TaskRow({ task, today }: { task: TaskView; today: string }) {
     <form action={action} className="task-toggle"><input type="hidden" name="id" value={task.id} /><input type="hidden" name="expectedVersion" value={task.version} /><input type="hidden" name="title" value={task.title} /><input type="hidden" name="description" value={task.description ?? ""} /><input type="hidden" name="scheduledDate" value={task.scheduledDate ?? ""} /><input type="hidden" name="status" value={task.status === "done" ? "todo" : "done"} />
       <button className="completion-button" aria-label={`${task.status === "done" ? "Reabrir" : "Concluir"} ${task.title}`} aria-pressed={task.status === "done"} disabled={pending}>{task.status === "done" && <Check size={16} aria-hidden="true" />}</button>
     </form>
-    <div className="task-body"><strong>{task.title}</strong><div className="task-meta"><span>{({ inbox: "Inbox", todo: "A fazer", in_progress: "Em andamento", done: "Concluída", canceled: "Cancelada" })[task.status]}</span><span>{task.scheduledDate === today ? "Hoje" : task.scheduledDate ? task.scheduledDate.split("-").reverse().join("/") : "Sem data"}</span></div><Feedback state={state} />
+    <div className="task-body"><strong>{task.title}</strong><div className="task-meta"><span>{({ inbox: "Inbox", todo: "A fazer", in_progress: "Em andamento", done: "Concluída", canceled: "Cancelada" })[task.status]}</span><span>{task.scheduledDate === today ? "Hoje" : task.scheduledDate ? task.scheduledDate.split("-").reverse().join("/") : "Sem data"}</span></div><Link className="text-link task-context-link" href={`/tasks/${task.id}`}>Área, projeto e metas</Link><Feedback state={state} />
       <details className="task-details"><summary>Editar e planejar</summary><TaskEditor key={task.version} task={task} /></details>
     </div>
   </li>;

@@ -1,0 +1,109 @@
+import { randomUUID } from "node:crypto";
+import { and, asc, desc, eq, gte, isNotNull, isNull, lte, ne } from "drizzle-orm";
+import type { MySql2Database } from "drizzle-orm/mysql2";
+import * as s from "@/lib/db/schema";
+import { DomainError } from "@/lib/domain-error";
+import { shiftDate } from "@/features/daily/domain";
+import { startOfWeek, type goalInput, type projectInput, type taskLinksInput, type weekInput } from "./domain";
+import type { z } from "zod";
+
+type Database = MySql2Database<typeof s>;
+type Reader = Pick<Database, "select">;
+const conflict = () => new DomainError("Este registro mudou em outra aba. Recarregue para continuar.");
+async function requireArea(db: Reader, userId: string, id: string) {
+  const [area] = await db.select().from(s.areas).where(and(eq(s.areas.userId, userId), eq(s.areas.id, id), isNull(s.areas.archivedAt)));
+  if (!area) throw new DomainError("Escolha uma área ativa da sua vida.");
+}
+async function requireGoals(db: Reader, userId: string, ids: string[]) {
+  for (const id of new Set(ids)) {
+    const [goal] = await db.select().from(s.goals).where(and(eq(s.goals.userId, userId), eq(s.goals.id, id), isNull(s.goals.archivedAt)));
+    if (!goal) throw new DomainError("Uma das metas não está mais disponível. Recarregue a lista.");
+  }
+}
+export async function planningOptions(db: Database, userId: string) {
+  const [areas, projects, goals] = await Promise.all([
+    db.select().from(s.areas).where(and(eq(s.areas.userId, userId), isNull(s.areas.archivedAt))).orderBy(asc(s.areas.sortOrder)),
+    db.select().from(s.projects).where(and(eq(s.projects.userId, userId), isNull(s.projects.archivedAt))).orderBy(desc(s.projects.createdAt)),
+    db.select().from(s.goals).where(and(eq(s.goals.userId, userId), isNull(s.goals.archivedAt))).orderBy(desc(s.goals.createdAt)),
+  ]);
+  return { areas, projects, goals };
+}
+export async function saveGoal(db: Database, userId: string, input: z.infer<typeof goalInput>) {
+  const { id: givenId, expectedVersion, archive, ...values } = input;
+  const id = givenId || randomUUID();
+  await db.transaction(async tx => {
+    await requireArea(tx, userId, input.areaId);
+    if (!givenId) {
+      if (expectedVersion !== 0 || archive === "yes") throw conflict();
+      await tx.insert(s.goals).values({ id, userId, ...values });
+    } else {
+      const [result] = await tx.update(s.goals).set({ ...values, version: expectedVersion + 1, archivedAt: archive === "yes" ? new Date() : null }).where(and(eq(s.goals.userId, userId), eq(s.goals.id, id), eq(s.goals.version, expectedVersion), isNull(s.goals.archivedAt)));
+      if (result.affectedRows !== 1) throw conflict();
+    }
+  });
+  return id;
+}
+export async function saveProject(db: Database, userId: string, input: z.infer<typeof projectInput>) {
+  const { id: givenId, expectedVersion, archive, goalIds, ...values } = input;
+  const id = givenId || randomUUID();
+  await db.transaction(async tx => {
+    await requireArea(tx, userId, input.areaId); await requireGoals(tx, userId, goalIds);
+    if (!givenId) {
+      if (expectedVersion !== 0 || archive === "yes") throw conflict();
+      await tx.insert(s.projects).values({ id, userId, ...values });
+    } else {
+      const [result] = await tx.update(s.projects).set({ ...values, version: expectedVersion + 1, archivedAt: archive === "yes" ? new Date() : null }).where(and(eq(s.projects.userId, userId), eq(s.projects.id, id), eq(s.projects.version, expectedVersion), isNull(s.projects.archivedAt)));
+      if (result.affectedRows !== 1) throw conflict();
+    }
+    const archivedLinks = await tx.select({ goalId: s.projectGoals.goalId }).from(s.projectGoals).innerJoin(s.goals, and(eq(s.goals.userId, s.projectGoals.userId), eq(s.goals.id, s.projectGoals.goalId))).where(and(eq(s.projectGoals.userId, userId), eq(s.projectGoals.projectId, id), isNotNull(s.goals.archivedAt)));
+    const savedGoalIds = [...new Set([...goalIds, ...archivedLinks.map(link => link.goalId)])];
+    await tx.delete(s.projectGoals).where(and(eq(s.projectGoals.userId, userId), eq(s.projectGoals.projectId, id)));
+    if (savedGoalIds.length) await tx.insert(s.projectGoals).values(savedGoalIds.map(goalId => ({ userId, projectId: id, goalId })));
+  });
+  return id;
+}
+export async function saveTaskLinks(db: Database, userId: string, input: z.infer<typeof taskLinksInput>) {
+  await db.transaction(async tx => {
+    const [current] = await tx.select().from(s.tasks).where(and(eq(s.tasks.userId, userId), eq(s.tasks.id, input.id), isNull(s.tasks.archivedAt))).for("update");
+    if (!current || current.version !== input.expectedVersion) throw conflict();
+    if (input.areaId) await requireArea(tx, userId, input.areaId);
+    if (input.projectId) {
+      const [project] = await tx.select().from(s.projects).where(and(eq(s.projects.userId, userId), eq(s.projects.id, input.projectId)));
+      if (!project || (project.archivedAt && current.projectId !== project.id)) throw new DomainError("Escolha um projeto ativo.");
+    }
+    await requireGoals(tx, userId, input.goalIds);
+    const [result] = await tx.update(s.tasks).set({ areaId: input.areaId, projectId: input.projectId, version: input.expectedVersion + 1 }).where(and(eq(s.tasks.userId, userId), eq(s.tasks.id, input.id), eq(s.tasks.version, input.expectedVersion), isNull(s.tasks.archivedAt)));
+    if (result.affectedRows !== 1) throw conflict();
+    const archivedLinks = await tx.select({ goalId: s.taskGoals.goalId }).from(s.taskGoals).innerJoin(s.goals, and(eq(s.goals.userId, s.taskGoals.userId), eq(s.goals.id, s.taskGoals.goalId))).where(and(eq(s.taskGoals.userId, userId), eq(s.taskGoals.taskId, input.id), isNotNull(s.goals.archivedAt)));
+    const savedGoalIds = [...new Set([...input.goalIds, ...archivedLinks.map(link => link.goalId)])];
+    await tx.delete(s.taskGoals).where(and(eq(s.taskGoals.userId, userId), eq(s.taskGoals.taskId, input.id)));
+    if (savedGoalIds.length) await tx.insert(s.taskGoals).values(savedGoalIds.map(goalId => ({ userId, taskId: input.id, goalId })));
+  });
+}
+export async function readWeek(db: Database, userId: string, date: string, weekStartsOn: number) {
+  const [plan] = await db.select().from(s.weeklyPlans).where(and(eq(s.weeklyPlans.userId, userId), lte(s.weeklyPlans.startsOn, date), gte(s.weeklyPlans.endsOn, date)));
+  const startsOn = plan?.startsOn ?? startOfWeek(date, weekStartsOn);
+  const priorities = plan ? await db.select().from(s.weeklyPriorities).where(and(eq(s.weeklyPriorities.userId, userId), eq(s.weeklyPriorities.planId, plan.id))).orderBy(asc(s.weeklyPriorities.slot)) : [];
+  return { plan, priorities, startsOn, endsOn: shiftDate(startsOn, 6) };
+}
+export async function saveWeek(db: Database, userId: string, weekStartsOn: number, input: z.infer<typeof weekInput>) {
+  const endsOn = shiftDate(input.startsOn, 6);
+  const selected = [input.first, input.second, input.third].map((taskId, index) => ({ taskId, slot: index + 1 })).filter((value): value is { taskId: string; slot: number } => !!value.taskId);
+  if (new Set(selected.map(value => value.taskId)).size !== selected.length) throw new DomainError("Escolha prioridades diferentes.");
+  await db.transaction(async tx => {
+    await tx.select({ id: s.user.id }).from(s.user).where(eq(s.user.id, userId)).for("update");
+    const [existing] = await tx.select().from(s.weeklyPlans).where(and(eq(s.weeklyPlans.userId, userId), eq(s.weeklyPlans.startsOn, input.startsOn))).for("update");
+    if ((existing?.version ?? 0) !== input.expectedVersion) throw conflict();
+    const [overlap] = await tx.select().from(s.weeklyPlans).where(and(eq(s.weeklyPlans.userId, userId), ne(s.weeklyPlans.startsOn, input.startsOn), lte(s.weeklyPlans.startsOn, endsOn), gte(s.weeklyPlans.endsOn, input.startsOn)));
+    if (overlap) throw new DomainError("Esta semana cruza um planejamento já salvo. Abra a semana existente; o início dela foi preservado ao mudar as preferências.");
+    for (const item of [...selected].sort((a, b) => a.taskId.localeCompare(b.taskId))) {
+      const [task] = await tx.select().from(s.tasks).where(and(eq(s.tasks.userId, userId), eq(s.tasks.id, item.taskId), isNull(s.tasks.archivedAt))).for("update");
+      if (!task?.scheduledDate || task.scheduledDate < input.startsOn || task.scheduledDate > endsOn || task.status === "canceled") throw new DomainError("Escolha tarefas planejadas para esta semana.");
+    }
+    const id = existing?.id ?? randomUUID();
+    if (!existing) await tx.insert(s.weeklyPlans).values({ id, userId, startsOn: input.startsOn, endsOn, weekStartsOn, notes: input.notes });
+    else await tx.update(s.weeklyPlans).set({ notes: input.notes, version: existing.version + 1 }).where(and(eq(s.weeklyPlans.userId, userId), eq(s.weeklyPlans.id, id)));
+    await tx.delete(s.weeklyPriorities).where(and(eq(s.weeklyPriorities.userId, userId), eq(s.weeklyPriorities.planId, id)));
+    if (selected.length) await tx.insert(s.weeklyPriorities).values(selected.map(item => ({ ...item, userId, planId: id })));
+  });
+}

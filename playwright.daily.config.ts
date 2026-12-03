@@ -1,3 +1,5 @@
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { defineConfig } from "@playwright/test";
 
 // Test-only auth lives in the isolated MariaDB test database. No login bypass
@@ -6,6 +8,7 @@ export const TEST_SECRET = "personal-os-local-e2e-only-secret-2026";
 export const TEST_OWNER = "daily-ui@example.com";
 export default defineConfig({
   testDir: "./tests/daily-e2e",
+  outputDir: path.join(tmpdir(), "personal-os-daily-e2e"),
   testMatch: "**/*.spec.ts",
   testIgnore: "**/._*",
   workers: 1,

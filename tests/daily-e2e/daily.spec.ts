@@ -8,7 +8,7 @@ import * as s from "../../src/lib/db/schema";
 import { TEST_OWNER, TEST_SECRET } from "../../playwright.daily.config";
 import { shiftDate, todayIn } from "../../src/features/daily/domain";
 
-test("capturar, planejar amanhã, priorizar, concluir; hábito parcial e persistência", async ({ page, context }) => {
+test("uso diário, controles de teclado, metas, projetos e semana compartilhada", async ({ page, context }, testInfo) => {
   test.setTimeout(120000);
   const url = new URL(process.env.DATABASE_URL || "http://invalid");
   expect(["localhost", "127.0.0.1"].includes(url.hostname) && url.pathname.endsWith("_test")).toBeTruthy();
@@ -57,7 +57,60 @@ test("capturar, planejar amanhã, priorizar, concluir; hábito parcial e persist
     await page.getByLabel("Quantidade (copos)").fill("8");
     await page.getByRole("button", { name: "Registrar", exact: true }).click();
     await expect(page.getByText("8 / 8 copos · Concluído")).toBeVisible();
-    for (const route of ["/", "/daily", "/inbox", "/tasks", "/habits"]) {
+    // The redesigned controls remain usable with the keyboard.
+    await page.getByRole("checkbox", { name: "Seg", exact: true }).focus();
+    await page.getByRole("checkbox", { name: "Seg", exact: true }).press("Space");
+    await expect(page.getByRole("checkbox", { name: "Seg", exact: true })).toBeChecked();
+    await page.getByLabel("Frequência").focus();
+    await page.getByLabel("Frequência").press("Space");
+    await page.screenshot({ path: testInfo.outputPath("controls-select-checkbox.png"), fullPage: false });
+    await page.keyboard.press("Escape");
+    await page.goto("/goals");
+    await page.getByLabel("Título da meta").fill("Meta do percurso");
+    await page.getByLabel("Horizonte em meses").fill("24");
+    await page.getByLabel("Progresso informado (%)").fill("20");
+    await page.getByRole("button", { name: "Criar meta", exact: true }).click();
+    await expect(page.getByText("Meta salva.", { exact: true })).toBeVisible();
+    await page.goto("/projects");
+    await page.getByLabel("Título do projeto").fill("Projeto do percurso");
+    await page.getByRole("checkbox", { name: "Meta do percurso", exact: true }).check();
+    await page.getByRole("button", { name: "Criar projeto", exact: true }).click();
+    await expect(page.getByText("Projeto salvo.", { exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Abrir projeto", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Projeto do percurso", exact: true })).toBeVisible();
+    await page.getByLabel("Nova tarefa").fill("Tarefa compartilhada do projeto");
+    await page.getByRole("button", { name: "Adicionar tarefa", exact: true }).click();
+    await expect(page.getByText("Tarefa adicionada ao projeto e ao Inbox.", { exact: true })).toBeVisible();
+    await page.getByText("Editar e planejar", { exact: true }).click();
+    const today = todayIn("America/Sao_Paulo");
+    await page.getByLabel("Planejada para", { exact: true }).fill(today);
+    await page.getByRole("button", { name: "Salvar tarefa", exact: true }).click();
+    await expect(page.getByText("Hoje", { exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Área, projeto e metas", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Tarefa compartilhada do projeto", exact: true })).toBeVisible();
+    await page.getByRole("checkbox", { name: "Meta do percurso", exact: true }).check();
+    await page.getByRole("button", { name: "Salvar vínculos", exact: true }).click();
+    await expect(page.getByText("Vínculos salvos.")).toBeVisible();
+    expect((await db.select().from(s.taskGoals).where(eq(s.taskGoals.userId, userId))).length).toBe(1);
+    await page.goto("/weekly");
+    await page.getByLabel("Prioridade da semana 1").selectOption({ label: "Tarefa compartilhada do projeto" });
+    await page.getByLabel("Notas da semana").fill("Foco compartilhado.");
+    await page.getByRole("button", { name: "Salvar semana", exact: true }).click();
+    await expect(page.getByText("Semana salva.", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Concluir Tarefa compartilhada do projeto", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Reabrir Tarefa compartilhada do projeto", exact: true })).toBeVisible();
+    expect((await db.select().from(s.taskGoals).where(eq(s.taskGoals.userId, userId))).length).toBe(1);
+    await page.goto("/projects");
+    await expect(page.getByText("1 de 1 tarefas", { exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Abrir projeto", exact: true }).click();
+    await page.getByRole("link", { name: "Meta do percurso", exact: true }).click();
+    await expect(page.getByText("Progresso informado: 20%.", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Reabrir Tarefa compartilhada do projeto", exact: true })).toBeVisible();
+    await page.goto("/weekly");
+    await page.reload();
+    await expect(page.getByLabel("Notas da semana")).toHaveValue("Foco compartilhado.");
+    await page.screenshot({ path: testInfo.outputPath("weekly-desktop.png"), fullPage: true });
+    for (const route of ["/", "/daily", "/inbox", "/tasks", "/habits", "/weekly", "/projects", "/goals"]) {
       await page.goto(route);
       for (const width of [360, 768, 1280, 1440]) {
         await page.setViewportSize({ width, height: 1000 });
@@ -66,16 +119,16 @@ test("capturar, planejar amanhã, priorizar, concluir; hábito parcial e persist
     }
     await page.goto("/");
     for (const value of ["Disciplina", "Constância", "Confiança", "Confiabilidade", "Temperança"]) await expect(page.getByRole("heading", { name: value, exact: true })).toBeVisible();
-    await page.screenshot({ path: "test-results/daily-home-desktop.png", fullPage: true });
+    await page.screenshot({ path: testInfo.outputPath("daily-home-desktop.png"), fullPage: true });
     await page.setViewportSize({ width: 360, height: 900 });
     await expect(page.locator(".sidebar")).toHaveCSS("position", "relative");
-    await page.screenshot({ path: "test-results/daily-home-mobile.png", fullPage: false });
+    await page.screenshot({ path: testInfo.outputPath("daily-home-mobile.png"), fullPage: false });
     await page.goto(`/daily?date=${tomorrow}`);
-    await page.screenshot({ path: "test-results/daily-plan-mobile.png", fullPage: false });
+    await page.screenshot({ path: testInfo.outputPath("daily-plan-mobile.png"), fullPage: false });
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.screenshot({ path: "test-results/daily-plan-desktop.png", fullPage: true });
+    await page.screenshot({ path: testInfo.outputPath("daily-plan-desktop.png"), fullPage: true });
   } finally {
-    for (const table of [s.habitLogs, s.habitSchedules, s.habits, s.dailyPriorities, s.dailyPlans, s.taskEvents, s.tasks, s.personalValues, s.areas]) await db.delete(table).where(eq(table.userId, userId));
+    for (const table of [s.weeklyPriorities, s.weeklyPlans, s.taskGoals, s.projectGoals, s.habitLogs, s.habitSchedules, s.habits, s.dailyPriorities, s.dailyPlans, s.taskEvents, s.tasks, s.projects, s.goals, s.personalValues, s.areas]) await db.delete(table).where(eq(table.userId, userId));
     await db.delete(s.user).where(eq(s.user.id, userId));
     await client.end();
   }

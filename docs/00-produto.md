@@ -16,6 +16,6 @@ O produto contempla planejamento diário/semanal, hábitos com frequência e his
 
 Fundação publicada com login Google privado. O primeiro incremento diário implementa Inbox de tarefas, planejamento por data com uma prioridade principal e três secundárias, lista central de tarefas, hábitos diários ou em dias específicos, registro de quantidade e histórico de 30 dias. A Home consulta os mesmos dados e preserva os cinco valores.
 
-Frequências por período, pausas e edição de vigência dos hábitos, Weekly, metas/projetos e integrações Calendar/Drive/Sheets permanecem nas próximas etapas. O percurso de uso foi validado com sessão de teste local; isso não substitui o aceite de uso do proprietário. Nenhum dado fictício é apresentado como progresso pessoal real.
+O primeiro incremento de planejamento acrescenta Weekly, projetos e metas com vínculos à tarefa única. Frequências por período, pausas e edição de vigência dos hábitos, recorrências e integrações Calendar/Drive/Sheets permanecem nas próximas etapas. O percurso de uso foi validado com sessão de teste local; isso não substitui o aceite de uso do proprietário. Nenhum dado fictício é apresentado como progresso pessoal real.
 
 O anexo funcional original e os detalhes internos da infraestrutura são preservados localmente e não integram este repositório público. A arquitetura, o modelo de dados, os contratos e a matriz de aceite estão nos demais documentos técnicos.

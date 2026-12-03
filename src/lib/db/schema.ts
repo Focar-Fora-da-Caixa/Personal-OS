@@ -88,10 +88,40 @@ export const areas = mysqlTable("areas", {
   ...timestamps(),
 }, (table) => [uniqueIndex("areas_user_code_uq").on(table.userId, table.code), uniqueIndex("areas_owner_id_uq").on(table.userId, table.id)]);
 
+export const goals = mysqlTable("goals", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }),
+  areaId: varchar("area_id", { length: 36 }).notNull(), title: varchar("title", { length: 240 }).notNull(),
+  description: text("description"), horizonMonths: int("horizon_months").notNull().default(6),
+  dueDate: date("due_date", { mode: "string" }),
+  status: mysqlEnum("status", ["planned", "active", "paused", "completed", "canceled"]).notNull().default("planned"),
+  manualProgress: int("manual_progress").notNull().default(0),
+  archivedAt: datetime("archived_at", { mode: "date", fsp: 3 }), version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("goals_owner_id_uq").on(t.userId, t.id),
+  foreignKey({ name: "goals_area_fk", columns: [t.userId, t.areaId], foreignColumns: [areas.userId, areas.id] }),
+  check("goals_progress_range", sql`${t.manualProgress} BETWEEN 0 AND 100`),
+  check("goals_horizon_positive", sql`${t.horizonMonths} > 0`)]);
+
+export const projects = mysqlTable("projects", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }),
+  areaId: varchar("area_id", { length: 36 }).notNull(), title: varchar("title", { length: 240 }).notNull(),
+  description: text("description"), startDate: date("start_date", { mode: "string" }), dueDate: date("due_date", { mode: "string" }),
+  status: mysqlEnum("status", ["not_started", "planned", "in_progress", "paused", "completed"]).notNull().default("not_started"),
+  archivedAt: datetime("archived_at", { mode: "date", fsp: 3 }), version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("projects_owner_id_uq").on(t.userId, t.id),
+  foreignKey({ name: "projects_area_fk", columns: [t.userId, t.areaId], foreignColumns: [areas.userId, areas.id] }),
+  check("project_date_order", sql`${t.startDate} IS NULL OR ${t.dueDate} IS NULL OR ${t.startDate} <= ${t.dueDate}`)]);
+
+export const projectGoals = mysqlTable("project_goals", {
+  userId: userId(), projectId: varchar("project_id", { length: 36 }).notNull(), goalId: varchar("goal_id", { length: 36 }).notNull(),
+}, t => [primaryKey({ columns: [t.userId, t.projectId, t.goalId] }),
+  foreignKey({ name: "project_goals_project_fk", columns: [t.userId, t.projectId], foreignColumns: [projects.userId, projects.id] }),
+  foreignKey({ name: "project_goals_goal_fk", columns: [t.userId, t.goalId], foreignColumns: [goals.userId, goals.id] })]);
+
 // Daily use: dates are civil dates in the owner's timezone, never UTC instants.
 export const tasks = mysqlTable("tasks", {
   id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }),
   title: varchar("title", { length: 240 }).notNull(), description: text("description"),
+  areaId: varchar("area_id", { length: 36 }), projectId: varchar("project_id", { length: 36 }),
   status: mysqlEnum("status", ["inbox", "todo", "in_progress", "done", "canceled"]).notNull().default("inbox"),
   scheduledDate: date("scheduled_date", { mode: "string" }),
   completedAt: datetime("completed_at", { mode: "date", fsp: 3 }),
@@ -99,7 +129,15 @@ export const tasks = mysqlTable("tasks", {
   version: int("version").notNull().default(1), ...timestamps(),
 }, t => [uniqueIndex("tasks_owner_id_uq").on(t.userId, t.id), index("tasks_day_idx").on(t.userId, t.scheduledDate),
   check("tasks_completion", sql`(${t.status} = 'done' AND ${t.completedAt} IS NOT NULL) OR (${t.status} <> 'done' AND ${t.completedAt} IS NULL)`),
-  check("tasks_version_positive", sql`${t.version} > 0`)]);
+  check("tasks_version_positive", sql`${t.version} > 0`),
+  foreignKey({ name: "tasks_area_fk", columns: [t.userId, t.areaId], foreignColumns: [areas.userId, areas.id] }),
+  foreignKey({ name: "tasks_project_fk", columns: [t.userId, t.projectId], foreignColumns: [projects.userId, projects.id] })]);
+
+export const taskGoals = mysqlTable("task_goals", {
+  userId: userId(), taskId: varchar("task_id", { length: 36 }).notNull(), goalId: varchar("goal_id", { length: 36 }).notNull(),
+}, t => [primaryKey({ columns: [t.userId, t.taskId, t.goalId] }),
+  foreignKey({ name: "task_goals_task_fk", columns: [t.userId, t.taskId], foreignColumns: [tasks.userId, tasks.id] }),
+  foreignKey({ name: "task_goals_goal_fk", columns: [t.userId, t.goalId], foreignColumns: [goals.userId, goals.id] })]);
 
 export const taskEvents = mysqlTable("task_events", {
   id: id(), userId: userId(), taskId: varchar("task_id", { length: 36 }).notNull(),
@@ -157,3 +195,19 @@ export const habitLogs = mysqlTable("habit_logs", {
 }, t => [uniqueIndex("habit_log_day_uq").on(t.userId, t.habitId, t.date),
   foreignKey({ name: "habit_logs_schedule_fk", columns: [t.userId, t.habitId, t.scheduleId], foreignColumns: [habitSchedules.userId, habitSchedules.habitId, habitSchedules.id] }),
   check("habit_quantity_nonnegative", sql`${t.quantity} >= 0`)]);
+
+export const weeklyPlans = mysqlTable("weekly_plans", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }),
+  startsOn: date("starts_on", { mode: "string" }).notNull(), endsOn: date("ends_on", { mode: "string" }).notNull(),
+  weekStartsOn: int("week_starts_on").notNull(), notes: text("notes"),
+  version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("weekly_owner_start_uq").on(t.userId, t.startsOn), uniqueIndex("weekly_owner_id_uq").on(t.userId, t.id),
+  check("weekly_seven_days", sql`DATEDIFF(${t.endsOn}, ${t.startsOn}) = 6`),
+  check("weekly_start_range", sql`${t.weekStartsOn} BETWEEN 0 AND 6`)]);
+
+export const weeklyPriorities = mysqlTable("weekly_priorities", {
+  userId: userId(), planId: varchar("plan_id", { length: 36 }).notNull(), taskId: varchar("task_id", { length: 36 }).notNull(), slot: int("slot").notNull(),
+}, t => [primaryKey({ columns: [t.userId, t.planId, t.slot] }), uniqueIndex("weekly_task_uq").on(t.userId, t.planId, t.taskId),
+  foreignKey({ name: "weekly_priorities_plan_fk", columns: [t.userId, t.planId], foreignColumns: [weeklyPlans.userId, weeklyPlans.id] }),
+  foreignKey({ name: "weekly_priorities_task_fk", columns: [t.userId, t.taskId], foreignColumns: [tasks.userId, tasks.id] }),
+  check("weekly_slot_range", sql`${t.slot} BETWEEN 1 AND 3`)]);

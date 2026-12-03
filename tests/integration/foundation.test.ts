@@ -9,6 +9,7 @@ import * as schema from "../../src/lib/db/schema";
 import { ensureUserDefaults } from "../../src/features/settings/bootstrap";
 import { listUserAreas } from "../../src/features/settings/repository";
 import { captureTask, createHabit, habitHistory, listHabitDays, listTasks, readPlan, recordHabit, savePlan, updateTask } from "../../src/features/daily/repository";
+import { planningOptions, readWeek, saveGoal, saveProject, saveTaskLinks, saveWeek } from "../../src/features/planning/repository";
 
 test("MariaDB: seed idempotente, isolamento e edição concorrente", async () => {
   const url = new URL(process.env.DATABASE_URL || "http://invalid");
@@ -106,6 +107,56 @@ test("uso diário: captura → amanhã → prioridade → conclusão única; há
   } finally {
     for (const userId of [ownerA, ownerB]) {
       for (const table of [schema.habitLogs, schema.habitSchedules, schema.habits, schema.dailyPriorities, schema.dailyPlans, schema.taskEvents, schema.tasks, schema.personalValues, schema.areas]) await db.delete(table).where(eq(table.userId, userId));
+      await db.delete(schema.user).where(eq(schema.user.id, userId));
+    }
+    await client.end();
+  }
+});
+
+test("planejamento: relações isoladas, progresso compartilhado e semana sem cópias", async () => {
+  const url = new URL(process.env.DATABASE_URL || "http://invalid");
+  assert.ok(["localhost", "127.0.0.1"].includes(url.hostname) && url.pathname.endsWith("_test"));
+  const client = await mysql.createConnection({ uri: url.toString(), timezone: "Z" });
+  const db = drizzle({ client, schema, mode: "default" });
+  const a = randomUUID(); const b = randomUUID();
+  try {
+    await migrate(db, { migrationsFolder: "db/migrations" });
+    await db.insert(schema.user).values([a, b].map(id => ({ id, name: "Teste de planejamento", email: `${id}@example.com`, emailVerified: true })));
+    await ensureUserDefaults(db, a); await ensureUserDefaults(db, b);
+    const [area, secondArea] = await listUserAreas(db, a); const [foreignArea] = await listUserAreas(db, b);
+    const goal = { id: "", expectedVersion: 0, title: "Meta teste", description: "", areaId: area.id, horizonMonths: 24, dueDate: "2028-12-03", status: "active" as const, manualProgress: 20, archive: "no" as const };
+    const goalId = await saveGoal(db, a, goal);
+    await assert.rejects(saveGoal(db, b, { ...goal, areaId: area.id }));
+    const project = { id: "", expectedVersion: 0, title: "Projeto teste", description: "", areaId: area.id, startDate: null, dueDate: null, status: "in_progress" as const, archive: "no" as const, goalIds: [goalId] };
+    const projectId = await saveProject(db, a, project);
+    await assert.rejects(saveProject(db, b, { ...project, areaId: foreignArea.id }));
+    const taskId = await captureTask(db, a, { title: "Tarefa do projeto", scheduledDate: "2026-12-03", projectId });
+    assert.equal((await listTasks(db, a))[0].areaId, area.id);
+    await saveTaskLinks(db, a, { id: taskId, expectedVersion: 1, areaId: secondArea.id, projectId, goalIds: [goalId] });
+    assert.equal((await listTasks(db, a))[0].areaId, secondArea.id);
+    await assert.rejects(saveTaskLinks(db, b, { id: taskId, expectedVersion: 2, areaId: foreignArea.id, projectId: null, goalIds: [] }));
+    const week = { startsOn: "2026-11-30", expectedVersion: 0, notes: "Foco", first: taskId, second: null, third: null };
+    await saveWeek(db, a, 1, week);
+    const saved = await readWeek(db, a, "2026-12-03", 0);
+    assert.equal(saved.startsOn, "2026-11-30"); assert.equal(saved.priorities[0].taskId, taskId);
+    await assert.rejects(saveWeek(db, a, 1, week));
+    await assert.rejects(saveWeek(db, a, 0, { ...week, startsOn: "2026-12-06", first: null }));
+    await assert.rejects(saveWeek(db, b, 1, week));
+    const edit = { id: taskId, expectedVersion: 2, title: "Tarefa do projeto", description: "", scheduledDate: "2026-12-04", status: "done" as const, archive: "no" as const };
+    await updateTask(db, a, edit);
+    assert.equal((await readWeek(db, a, "2026-12-04", 1)).priorities.length, 1);
+    assert.equal((await listTasks(db, a)).filter(task => task.projectId === projectId && task.status === "done").length, 1);
+    assert.equal((await planningOptions(db, a)).goals[0].manualProgress, 20);
+    await updateTask(db, a, { ...edit, expectedVersion: 3, scheduledDate: "2026-12-10" });
+    assert.equal((await readWeek(db, a, "2026-12-03", 1)).priorities.length, 0);
+    await saveGoal(db, a, { ...goal, id: goalId, expectedVersion: 1, archive: "yes" });
+    await saveTaskLinks(db, a, { id: taskId, expectedVersion: 4, areaId: secondArea.id, projectId, goalIds: [] });
+    assert.equal((await db.select().from(schema.taskGoals).where(eq(schema.taskGoals.taskId, taskId))).length, 1);
+    await assert.rejects(db.insert(schema.taskGoals).values({ userId: b, taskId, goalId }));
+    await assert.rejects(db.insert(schema.projects).values({ id: randomUUID(), userId: b, areaId: area.id, title: "Relação proibida" }));
+  } finally {
+    for (const userId of [a, b]) {
+      for (const table of [schema.weeklyPriorities, schema.weeklyPlans, schema.taskGoals, schema.projectGoals, schema.taskEvents, schema.tasks, schema.projects, schema.goals, schema.personalValues, schema.areas]) await db.delete(table).where(eq(table.userId, userId));
       await db.delete(schema.user).where(eq(schema.user.id, userId));
     }
     await client.end();

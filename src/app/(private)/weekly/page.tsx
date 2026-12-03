@@ -1,0 +1,19 @@
+import Link from "next/link";
+import { dailyContext } from "@/features/daily/context";
+import { civilDate, dayLabel, shiftDate } from "@/features/daily/domain";
+import { listTasks } from "@/features/daily/repository";
+import { TaskList } from "@/features/daily/components/views";
+import { readWeek } from "@/features/planning/repository";
+import { WeekForm } from "@/features/planning/components/forms";
+
+export default async function WeeklyPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
+  const { db, userId, today, weekStartsOn } = await dailyContext();
+  const date = civilDate.safeParse((await searchParams).date).data ?? today;
+  const [week, allTasks] = await Promise.all([readWeek(db, userId, date, weekStartsOn), listTasks(db, userId)]);
+  const tasks = allTasks.filter(task => task.scheduledDate && task.scheduledDate >= week.startsOn && task.scheduledDate <= week.endsOn && task.status !== "canceled");
+  const slots = [1, 2, 3].map(slot => week.priorities.find(priority => priority.slot === slot)?.taskId ?? "");
+  return <><div className="page-heading"><div><p className="eyebrow">{dayLabel(week.startsOn)} a {dayLabel(week.endsOn)}</p><h1>Sua semana.</h1><p>Distribua o trabalho pelos dias e escolha até três prioridades.</p></div></div><nav className="day-navigation" aria-label="Selecionar semana"><div className="day-links"><Link className="button quiet" href={`/weekly?date=${shiftDate(week.startsOn, -7)}`}>Anterior</Link><Link className="button primary" href="/weekly">Esta semana</Link><Link className="button quiet" href={`/weekly?date=${shiftDate(week.startsOn, 7)}`}>Próxima</Link></div><Link className="text-link" href="/inbox">Organizar Inbox</Link></nav><div className="daily-grid"><div className="week-days">{Array.from({ length: 7 }, (_, offset) => {
+    const day = shiftDate(week.startsOn, offset); const planned = tasks.filter(task => task.scheduledDate === day);
+    return <section key={day} className={`panel week-day ${day === today ? "is-today" : ""}`}><div className="panel-heading"><h2>{dayLabel(day)}</h2><Link className="text-link" href={`/daily?date=${day}`}>Planejar dia</Link></div><TaskList tasks={planned} today={today} empty="Sem tarefas planejadas." /></section>;
+  })}</div><section className="panel planning-panel"><h2>Foco da semana</h2><p className="panel-copy">Escolha entre as tarefas distribuídas nos dias desta semana.</p><WeekForm key={week.startsOn} startsOn={week.startsOn} version={week.plan?.version ?? 0} notes={week.plan?.notes ?? ""} slots={slots} tasks={tasks} /></section></div></>;
+}

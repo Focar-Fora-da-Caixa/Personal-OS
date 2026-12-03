@@ -5,17 +5,24 @@ import * as s from "@/lib/db/schema";
 import { isHabitDay, shiftDate } from "./domain";
 
 type Database = MySql2Database<typeof s>;
-export class DailyError extends Error {}
+import { DomainError as DailyError } from "@/lib/domain-error";
+export { DomainError as DailyError } from "@/lib/domain-error";
 const conflict = () => new DailyError("Este registro mudou em outra aba. Recarregue para continuar.");
 
 export function listTasks(db: Database, userId: string) {
   return db.select().from(s.tasks).where(and(eq(s.tasks.userId, userId), isNull(s.tasks.archivedAt))).orderBy(desc(s.tasks.createdAt));
 }
-export async function captureTask(db: Database, userId: string, input: { title: string; scheduledDate: string | null }) {
+export async function captureTask(db: Database, userId: string, input: { title: string; scheduledDate: string | null; projectId?: string | null }) {
   const id = randomUUID();
   await db.transaction(async tx => {
     const status = input.scheduledDate ? "todo" as const : "inbox" as const;
-    await tx.insert(s.tasks).values({ id, userId, ...input, status });
+    let areaId: string | null = null;
+    if (input.projectId) {
+      const [project] = await tx.select().from(s.projects).where(and(eq(s.projects.userId, userId), eq(s.projects.id, input.projectId), isNull(s.projects.archivedAt)));
+      if (!project) throw new DailyError("Projeto não encontrado.");
+      areaId = project.areaId;
+    }
+    await tx.insert(s.tasks).values({ id, userId, ...input, projectId: input.projectId ?? null, areaId, status });
     await tx.insert(s.taskEvents).values({ id: randomUUID(), userId, taskId: id, kind: "created", details: { status, scheduledDate: input.scheduledDate } });
   });
   return id;
@@ -32,6 +39,11 @@ export async function updateTask(db: Database, userId: string, input: { id: stri
     if (result.affectedRows !== 1) throw conflict();
     if (current.scheduledDate !== input.scheduledDate || input.archive === "yes" || status === "canceled") {
       await tx.delete(s.dailyPriorities).where(and(eq(s.dailyPriorities.userId, userId), eq(s.dailyPriorities.taskId, input.id)));
+      const oldWeekly = await tx.select({ planId: s.weeklyPriorities.planId }).from(s.weeklyPriorities).innerJoin(s.weeklyPlans, and(eq(s.weeklyPlans.userId, s.weeklyPriorities.userId), eq(s.weeklyPlans.id, s.weeklyPriorities.planId))).where(and(eq(s.weeklyPriorities.userId, userId), eq(s.weeklyPriorities.taskId, input.id)));
+      for (const priority of oldWeekly) {
+        const [week] = await tx.select().from(s.weeklyPlans).where(and(eq(s.weeklyPlans.userId, userId), eq(s.weeklyPlans.id, priority.planId)));
+        if (input.archive === "yes" || status === "canceled" || !input.scheduledDate || input.scheduledDate < week.startsOn || input.scheduledDate > week.endsOn) await tx.delete(s.weeklyPriorities).where(and(eq(s.weeklyPriorities.userId, userId), eq(s.weeklyPriorities.planId, priority.planId), eq(s.weeklyPriorities.taskId, input.id)));
+      }
     }
     await tx.insert(s.taskEvents).values({ id: randomUUID(), userId, taskId: input.id, kind: input.archive === "yes" ? "archived" : "updated", details: { status, scheduledDate: input.scheduledDate } });
   });
