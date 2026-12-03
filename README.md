@@ -4,7 +4,9 @@ Sistema pessoal independente para planejamento, execução e desenvolvimento.
 
 Repositório: [nsleo/Personal-OS](https://github.com/nsleo/Personal-OS). Branch principal: `main`.
 
-**Estado em 03/12/2026:** especificação e fundação local implementadas. Há tela de entrada, proteção de rotas, estrutura de Home/áreas/preferências e migrations MariaDB testadas. OAuth Google real, módulos de execução, integrações e deploy permanecem pendentes. Nenhum serviço novo foi contratado.
+**Estado em 03/12/2026:** especificação e fundação implementadas; tela de entrada publicada na hospedagem existente, sem contratação adicional. Há proteção de rotas, estrutura de Home/áreas/preferências e migrations MariaDB testadas localmente. OAuth Google real, banco remoto, módulos de execução e integrações permanecem pendentes.
+
+Versão de teste: [Personal OS](https://ethical-plum-toad-20.hostingersite.com/login). O login permanece desabilitado até concluir a configuração OAuth e do banco remoto.
 
 ## Documentação
 
@@ -16,12 +18,13 @@ Repositório: [nsleo/Personal-OS](https://github.com/nsleo/Personal-OS). Branch 
 6. [Plano de implementação e aceite](docs/05-plano-e-aceite.md) — entregas, testes e decisões pendentes.
 7. [Custos e operação sem mensalidades adicionais](docs/06-custos.md) — restrição de orçamento e ajustes de infraestrutura em avaliação.
 8. [Fundação local e validação da hospedagem](docs/07-fundacao.md) — setup, decisões atuais, evidências e pendências.
+9. [Primeira publicação](docs/08-publicacao.md) — versão publicada, compatibilidade e limites da entrega.
 
 ## Direção recomendada
 
 Monólito modular em Next.js e TypeScript, MySQL/MariaDB como base central e executor agendado da fila usando os mesmos serviços de domínio. A sincronização será implementada posteriormente. Uma tarefa terá um único registro, apresentado no Daily, Weekly, projeto, meta e calendário.
 
-**Orçamento:** meta de R$ 0/mês adicional. O painel existente confirmou Business Web Hosting com Next.js/Node, MySQL e cron. Nenhum deploy ou banco de produção foi criado; a operação real do app nesse plano e o backup independente ainda precisam ser demonstrados.
+**Orçamento:** meta de R$ 0/mês adicional. A fundação roda no Business Web Hosting existente, em domínio temporário gratuito, sem usar domínio da agência. Banco remoto, cron e backup independente ainda precisam ser demonstrados. Domínio próprio será escolhido após consolidar o produto.
 
 Construir primeiro uma fatia utilizável: login privado → captura de tarefa → planejamento diário → hábito → Home com os cinco valores. A entrega completa continua incluindo os quinze módulos do escopo.
 

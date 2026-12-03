@@ -2,6 +2,8 @@
 
 Data: 03/12/2026. Esta entrega inicia E1; não conclui o Personal OS nem a operação em produção.
 
+Atualização: o código foi enviado ao GitHub, o CI passou e a fundação foi publicada. Ver [primeira publicação](08-publicacao.md). As verificações locais e pendências de dados/OAuth abaixo continuam aplicáveis.
+
 ## 1. Hospedagem existente
 
 A infraestrutura existente foi consultada e oferece Next.js/Node, MySQL, cron e backups. Os detalhes da conta, consumo e renovação são mantidos somente na documentação operacional local, fora do repositório público. O deploy e o teste real do cron/backup permanecem sujeitos à validação.
@@ -60,7 +62,7 @@ cp .env.test.example .env.test
 npm run test:integration
 ```
 
-O banco de teste já foi criado localmente nesta sessão. CI provisiona seu próprio MariaDB descartável, conforme `.github/workflows/ci.yml`. O workflow foi escrito, mas não executado no GitHub nesta entrega.
+O banco de teste foi criado localmente. CI provisiona seu próprio MariaDB descartável, conforme `.github/workflows/ci.yml`; o workflow também passou no GitHub após o primeiro envio.
 
 Para verificar entrada e bloqueio anônimo no Chrome instalado, executar `npm start` após build em um terminal e `npm run test:e2e` em outro. A suíte atual espera OAuth não configurado. Screenshots ficam em test-results (ignorado pelo Git). Não usar essa suíte específica contra ambiente com credenciais Google ativas sem ajustar o caso de configuração incompleta.
 
@@ -71,7 +73,7 @@ Para verificar entrada e bloqueio anônimo no Chrome instalado, executar `npm st
 - Um teste de integração real MariaDB: migrations, seeds repetidos sem perder personalização, isolamento de consulta entre dois usuários, FK de proprietário e concorrência por versão. Dados sintéticos identificados são criados exclusivamente no banco `_test` e removidos ao final.
 - Dois testes de navegador passaram: rotas privadas e API bloqueiam acesso anônimo; login sem credenciais desabilitado; sem overflow em 360/768/1280/1440 px; cinco valores presentes. Screenshots desktop e mobile foram inspecionados visualmente.
 - Dependência transitiva de esbuild da ferramenta Drizzle recebeu override exato 0.25.12; geração incremental deve ser validada com esse lockfile. A auditoria do lockfile limpo reportou zero vulnerabilidades conhecidas na instalação.
-- **Não validado:** OAuth Google real, criação/renovação/revogação real de sessão via Google, percurso autenticado no navegador, preferências pela UI autenticada, contraste/teclado completo, testes na Hostinger, cron, backup/restauração e carga/performance. Proteção contra acesso anônimo testada com configuração incompleta não substitui teste de sessão válida/inválida com OAuth configurado.
+- **Não validado:** OAuth Google real, criação/renovação/revogação real de sessão via Google, percurso autenticado no navegador, preferências pela UI autenticada, contraste/teclado completo, banco remoto, cron, backup/restauração e carga/performance. A página de entrada e o bloqueio anônimo também foram verificados na Hostinger, conforme documento de publicação. Isso não substitui teste de sessão válida/inválida com OAuth configurado.
 
 ## 6. Próximo incremento
 
