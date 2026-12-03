@@ -110,7 +110,43 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
     await page.reload();
     await expect(page.getByLabel("Notas da semana")).toHaveValue("Foco compartilhado.");
     await page.screenshot({ path: testInfo.outputPath("weekly-desktop.png"), fullPage: true });
-    for (const route of ["/", "/daily", "/inbox", "/tasks", "/habits", "/weekly", "/projects", "/goals"]) {
+    await page.goto("/tasks/recurring");
+    await expect(page.getByRole("heading", { name: "Tarefas recorrentes.", exact: true })).toBeVisible();
+    await page.getByLabel("Título da série").fill("Série do percurso");
+    await page.getByLabel("Última data (opcional)").fill(shiftDate(today, 2));
+    await page.getByRole("button", { name: "Criar série recorrente", exact: true }).click();
+    await expect(page.getByText("3 ocorrências criadas, incluindo arquivadas.", { exact: false })).toBeVisible();
+    await page.getByRole("button", { name: "Pausar geração", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Retomar geração", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Retomar geração", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Pausar geração", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Atualizar ocorrências", exact: true }).click();
+    await expect(page.getByText("Ocorrências dos próximos 30 dias atualizadas.", { exact: true })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("recurring-desktop.png"), fullPage: true });
+    await page.goto("/tasks");
+    await expect(page.getByRole("heading", { name: "Suas tarefas.", exact: true })).toBeVisible();
+    await expect(page.getByText("Série do percurso", { exact: true })).toHaveCount(3);
+    await page.goto("/habits");
+    await page.getByRole("link", { name: "Água do percurso · Gerenciar", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Água do percurso", exact: true })).toBeVisible();
+    const habitPath = new URL(page.url()).pathname;
+    await page.getByLabel("Nova meta por dia").fill("10");
+    await page.getByRole("button", { name: "Agendar nova regra", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Cancelar mudança agendada", exact: true })).toBeVisible();
+    await expect(page.getByText("8 / 8 copos · Concluído", { exact: true })).toBeVisible();
+    await page.getByLabel("Início da pausa").fill(tomorrow);
+    await page.getByRole("button", { name: "Salvar pausa", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Cancelar pausa futura", exact: true })).toBeVisible();
+    await page.goto(`/habits?date=${tomorrow}`);
+    await expect(page.getByRole("heading", { name: "Água do percurso", exact: true })).toHaveCount(0);
+    await page.getByRole("link", { name: "Água do percurso · Gerenciar", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Água do percurso", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Cancelar pausa futura", exact: true }).click();
+    await expect(page.getByText("Nenhuma pausa registrada.", { exact: true })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("habit-rules-desktop.png"), fullPage: true });
+    await page.goto(`/habits?date=${tomorrow}`);
+    await expect(page.getByText("Meta: 10 copos", { exact: true })).toBeVisible();
+    for (const route of ["/", "/daily", "/inbox", "/tasks", "/habits", "/weekly", "/projects", "/goals", "/tasks/recurring", habitPath]) {
       await page.goto(route);
       for (const width of [360, 768, 1280, 1440]) {
         await page.setViewportSize({ width, height: 1000 });
@@ -128,7 +164,7 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.screenshot({ path: testInfo.outputPath("daily-plan-desktop.png"), fullPage: true });
   } finally {
-    for (const table of [s.weeklyPriorities, s.weeklyPlans, s.taskGoals, s.projectGoals, s.habitLogs, s.habitSchedules, s.habits, s.dailyPriorities, s.dailyPlans, s.taskEvents, s.tasks, s.projects, s.goals, s.personalValues, s.areas]) await db.delete(table).where(eq(table.userId, userId));
+    for (const table of [s.weeklyPriorities, s.weeklyPlans, s.taskGoals, s.projectGoals, s.habitLogs, s.habitPauses, s.habitSchedules, s.habits, s.dailyPriorities, s.dailyPlans, s.taskEvents, s.tasks, s.taskRecurrenceRules, s.projects, s.goals, s.personalValues, s.areas]) await db.delete(table).where(eq(table.userId, userId));
     await db.delete(s.user).where(eq(s.user.id, userId));
     await client.end();
   }

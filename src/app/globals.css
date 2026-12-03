@@ -26,3 +26,5 @@
 @media(max-width:1100px){.planning-panel .entry-form>.check-list,.planning-panel .entry-form>.field-help{grid-column:1/-1}}
 @media(max-width:760px){.entity-footer{flex-wrap:wrap}.sidebar nav{overflow:visible}.week-day .panel-heading{align-items:flex-start;flex-wrap:wrap}.entity-card h2{font-size:22px}}
 @media(min-width:761px) and (max-height:900px){.sidebar-next{display:none}.brand-link{margin-bottom:26px}.sidebar{padding-top:24px}.sidebar nav{gap:2px}.sidebar nav a{padding-top:10px;padding-bottom:10px}.sidebar-user{padding-top:16px}}
+
+.routine-control{margin-top:20px}.schedule-history,.pause-list{list-style:none;padding:0;margin:0}.schedule-history li,.pause-list li{padding:18px 0;border-top:1px solid var(--border)}.schedule-history li:first-child,.pause-list li:first-child{border-top:0}.schedule-history li>div{display:grid;gap:8px}.schedule-history strong{font-size:13px;font-weight:500;color:var(--accent)}.schedule-history span{font-size:12px;color:var(--muted)}.schedule-history p,.pause-list p{font-size:13px;margin:10px 0 0;overflow-wrap:anywhere}.pause-list form{margin-top:16px}.entry-form>.weekday-field{grid-column:1/-1}

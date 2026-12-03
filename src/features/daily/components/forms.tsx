@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { WeekdayChoices } from "@/components/forms/weekday-choices";
 import { Check } from "lucide-react";
 import { useActionState, useId, useRef } from "react";
 import { archiveHabitAction, captureAction, createHabitAction, habitLogAction, planAction, taskAction } from "../actions";
@@ -59,7 +60,7 @@ export function HabitForm({ areas }: { areas: { id: string; name: string }[] }) 
   const [state, action, pending] = useActionState(createHabitAction, initialState);
   return <form action={action} className="entry-form"><label>Nome do hábito<input name="name" required maxLength={240} placeholder="Ex.: Caminhar" /></label><label>Área da vida<select name="areaId" required>{areas.map(area => <option key={area.id} value={area.id}>{area.name}</option>)}</select></label>
     <label>Frequência<select name="frequency"><option value="daily">Todos os dias</option><option value="weekdays">Dias específicos</option></select></label>
-    <fieldset className="weekday-field"><legend>Dias da semana <span className="muted">(para dias específicos)</span></legend><div>{["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((day, index) => <label key={day}><input type="checkbox" name="weekdays" value={index} />{day}</label>)}</div></fieldset>
+    <WeekdayChoices />
     <div className="field-pair"><label>Meta por dia<input name="target" defaultValue="1" inputMode="decimal" required pattern="[0-9]+([.,][0-9]{1,6})?" /></label><label>Unidade<input name="unit" defaultValue="vez" required maxLength={40} placeholder="minutos, copos, páginas…" /></label></div>
     <button className="button primary" disabled={pending}>{pending ? "Criando…" : "Criar hábito"}</button><Feedback state={state} />
   </form>;

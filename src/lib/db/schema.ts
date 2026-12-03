@@ -117,17 +117,38 @@ export const projectGoals = mysqlTable("project_goals", {
   foreignKey({ name: "project_goals_project_fk", columns: [t.userId, t.projectId], foreignColumns: [projects.userId, projects.id] }),
   foreignKey({ name: "project_goals_goal_fk", columns: [t.userId, t.goalId], foreignColumns: [goals.userId, goals.id] })]);
 
+export const taskRecurrenceRules = mysqlTable("task_recurrence_rules", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }),
+  title: varchar("title", { length: 240 }).notNull(), description: text("description"),
+  areaId: varchar("area_id", { length: 36 }), projectId: varchar("project_id", { length: 36 }),
+  frequency: mysqlEnum("frequency", ["daily", "weekdays", "monthly"]).notNull(),
+  interval: int("interval_count").notNull().default(1), weekdays: json("weekdays").$type<number[]>().notNull(), monthDay: int("month_day").notNull().default(1),
+  startsOn: date("starts_on", { mode: "string" }).notNull(), endsOn: date("ends_on", { mode: "string" }),
+  nextGenerationOn: date("next_generation_on", { mode: "string" }).notNull(),
+  timezone: varchar("timezone", { length: 80 }).notNull(), weekStartsOn: int("week_starts_on").notNull().default(1),
+  active: boolean("active").notNull().default(true), version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("recurrence_owner_id_uq").on(t.userId, t.id),
+  foreignKey({ name: "recurrence_area_fk", columns: [t.userId, t.areaId], foreignColumns: [areas.userId, areas.id] }),
+  foreignKey({ name: "recurrence_project_fk", columns: [t.userId, t.projectId], foreignColumns: [projects.userId, projects.id] }),
+  check("recurrence_interval_positive", sql`${t.interval} BETWEEN 1 AND 365`),
+  check("recurrence_month_day_range", sql`${t.monthDay} BETWEEN 1 AND 31`),
+  check("recurrence_date_order", sql`${t.endsOn} IS NULL OR ${t.endsOn} >= ${t.startsOn}`)]);
+
 // Daily use: dates are civil dates in the owner's timezone, never UTC instants.
 export const tasks = mysqlTable("tasks", {
   id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }),
   title: varchar("title", { length: 240 }).notNull(), description: text("description"),
   areaId: varchar("area_id", { length: 36 }), projectId: varchar("project_id", { length: 36 }),
+  recurrenceRuleId: varchar("recurrence_rule_id", { length: 36 }), occurrenceDate: date("occurrence_date", { mode: "string" }),
   status: mysqlEnum("status", ["inbox", "todo", "in_progress", "done", "canceled"]).notNull().default("inbox"),
   scheduledDate: date("scheduled_date", { mode: "string" }),
   completedAt: datetime("completed_at", { mode: "date", fsp: 3 }),
   archivedAt: datetime("archived_at", { mode: "date", fsp: 3 }),
   version: int("version").notNull().default(1), ...timestamps(),
 }, t => [uniqueIndex("tasks_owner_id_uq").on(t.userId, t.id), index("tasks_day_idx").on(t.userId, t.scheduledDate),
+  uniqueIndex("tasks_recurrence_date_uq").on(t.userId, t.recurrenceRuleId, t.occurrenceDate),
+  foreignKey({ name: "tasks_recurrence_fk", columns: [t.userId, t.recurrenceRuleId], foreignColumns: [taskRecurrenceRules.userId, taskRecurrenceRules.id] }),
+  check("tasks_occurrence_pair", sql`(${t.recurrenceRuleId} IS NULL AND ${t.occurrenceDate} IS NULL) OR (${t.recurrenceRuleId} IS NOT NULL AND ${t.occurrenceDate} IS NOT NULL)`),
   check("tasks_completion", sql`(${t.status} = 'done' AND ${t.completedAt} IS NOT NULL) OR (${t.status} <> 'done' AND ${t.completedAt} IS NULL)`),
   check("tasks_version_positive", sql`${t.version} > 0`),
   foreignKey({ name: "tasks_area_fk", columns: [t.userId, t.areaId], foreignColumns: [areas.userId, areas.id] }),
@@ -185,6 +206,14 @@ export const habitSchedules = mysqlTable("habit_schedules", {
   foreignKey({ name: "schedules_habit_fk", columns: [t.userId, t.habitId], foreignColumns: [habits.userId, habits.id] }),
   check("habit_target_positive", sql`${t.target} > 0`),
   check("schedule_date_order", sql`${t.effectiveUntil} IS NULL OR ${t.effectiveUntil} >= ${t.effectiveFrom}`)]);
+
+export const habitPauses = mysqlTable("habit_pauses", {
+  id: id(), userId: userId(), habitId: varchar("habit_id", { length: 36 }).notNull(),
+  startsOn: date("starts_on", { mode: "string" }).notNull(), endsOn: date("ends_on", { mode: "string" }),
+  reason: varchar("reason", { length: 500 }), ...timestamps(),
+}, t => [index("habit_pauses_owner_idx").on(t.userId, t.habitId),
+  foreignKey({ name: "habit_pauses_habit_fk", columns: [t.userId, t.habitId], foreignColumns: [habits.userId, habits.id] }),
+  check("habit_pause_date_order", sql`${t.endsOn} IS NULL OR ${t.endsOn} >= ${t.startsOn}`)]);
 
 export const habitLogs = mysqlTable("habit_logs", {
   id: id(), userId: userId(), habitId: varchar("habit_id", { length: 36 }).notNull(),

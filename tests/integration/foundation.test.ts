@@ -10,6 +10,8 @@ import { ensureUserDefaults } from "../../src/features/settings/bootstrap";
 import { listUserAreas } from "../../src/features/settings/repository";
 import { captureTask, createHabit, habitHistory, listHabitDays, listTasks, readPlan, recordHabit, savePlan, updateTask } from "../../src/features/daily/repository";
 import { planningOptions, readWeek, saveGoal, saveProject, saveTaskLinks, saveWeek } from "../../src/features/planning/repository";
+import { cancelPendingSchedule, changeHabitSchedule, createRecurrence, materializeRecurrences, pauseHabit, resumeHabit, toggleRecurrence } from "../../src/features/routines/repository";
+import { shiftDate, todayIn } from "../../src/features/daily/domain";
 
 test("MariaDB: seed idempotente, isolamento e edição concorrente", async () => {
   const url = new URL(process.env.DATABASE_URL || "http://invalid");
@@ -160,5 +162,70 @@ test("planejamento: relações isoladas, progresso compartilhado e semana sem c�
       await db.delete(schema.user).where(eq(schema.user.id, userId));
     }
     await client.end();
+  }
+});
+
+test("rotinas: geração concorrente idempotente e histórico de hábitos sem reescrita", async () => {
+  const url = new URL(process.env.DATABASE_URL || "http://invalid");
+  assert.ok(["localhost", "127.0.0.1"].includes(url.hostname) && url.pathname.endsWith("_test"));
+  const pool = mysql.createPool({ uri: url.toString(), timezone: "Z", connectionLimit: 3 });
+  const db = drizzle({ client: pool, schema, mode: "default" });
+  const a = randomUUID(); const b = randomUUID(); const today = todayIn("America/Sao_Paulo"); const tomorrow = shiftDate(today, 1);
+  const now = new Date(`${today}T15:00:00Z`);
+  try {
+    await migrate(db, { migrationsFolder: "db/migrations" });
+    await db.insert(schema.user).values([a, b].map(id => ({ id, name: "Teste de rotinas", email: `${id}@example.com`, emailVerified: true })));
+    await ensureUserDefaults(db, a); await ensureUserDefaults(db, b);
+    const [area] = await listUserAreas(db, a); const [other] = await listUserAreas(db, b);
+    const template = { title: "Recorrente", description: "", areaId: area.id, projectId: null, frequency: "daily" as const, interval: 1, weekdays: [], monthDay: 1, startsOn: today, endsOn: null };
+    const ruleId = await createRecurrence(db, a, "America/Sao_Paulo", 1, template);
+    await assert.rejects(createRecurrence(db, b, "America/Sao_Paulo", 1, template));
+    await Promise.all([materializeRecurrences(db, a, now), materializeRecurrences(db, a, now)]);
+    const generated = await db.select().from(schema.tasks).where(and(eq(schema.tasks.userId, a), eq(schema.tasks.recurrenceRuleId, ruleId)));
+    assert.equal(generated.length, 30); assert.equal(new Set(generated.map(task => task.occurrenceDate)).size, 30);
+    const first = generated[0];
+    await updateTask(db, a, { id: first.id, expectedVersion: 1, title: first.title, description: "", scheduledDate: first.scheduledDate, status: "done", archive: "yes" });
+    await db.update(schema.taskRecurrenceRules).set({ nextGenerationOn: today }).where(eq(schema.taskRecurrenceRules.id, ruleId));
+    await materializeRecurrences(db, a, now);
+    assert.equal((await db.select().from(schema.tasks).where(eq(schema.tasks.recurrenceRuleId, ruleId))).length, 30);
+    const [kept] = await db.select().from(schema.tasks).where(eq(schema.tasks.id, first.id));
+    assert.equal(kept.status, "done"); assert.ok(kept.archivedAt);
+    await assert.rejects(toggleRecurrence(db, b, ruleId, 1, false));
+    await toggleRecurrence(db, a, ruleId, 1, false);
+    const later = shiftDate(today, 60);
+    await materializeRecurrences(db, a, new Date(`${later}T15:00:00Z`));
+    assert.equal((await db.select().from(schema.tasks).where(eq(schema.tasks.recurrenceRuleId, ruleId))).length, 30);
+    await toggleRecurrence(db, a, ruleId, 2, true);
+    await materializeRecurrences(db, a, new Date(`${later}T15:00:00Z`));
+    const resumed = await db.select().from(schema.tasks).where(eq(schema.tasks.recurrenceRuleId, ruleId));
+    assert.equal(resumed.length, 60);
+    assert.equal(resumed.some(task => task.occurrenceDate! > shiftDate(today, 29) && task.occurrenceDate! < later), false);
+    const habitId = await createHabit(db, a, "America/Sao_Paulo", today, { name: "Meta versionada", areaId: area.id, frequency: "daily", weekdays: [], target: "8", unit: "copos" });
+    await recordHabit(db, a, today, { id: habitId, date: today, quantity: "4", expectedVersion: 0 });
+    const change = { id: habitId, expectedVersion: 1, effectiveFrom: tomorrow, frequency: "daily" as const, weekdays: [], target: "10", unit: "copos" };
+    await assert.rejects(changeHabitSchedule(db, b, "America/Sao_Paulo", today, change));
+    await assert.rejects(changeHabitSchedule(db, a, "America/Sao_Paulo", today, { ...change, effectiveFrom: today }));
+    await changeHabitSchedule(db, a, "America/Sao_Paulo", today, change);
+    const [historical] = await habitHistory(db, a, today);
+    assert.equal(Number(historical.target), 8); assert.equal(historical.log.state, "partial");
+    assert.equal(Number((await listHabitDays(db, a, tomorrow))[0].schedule.target), 10);
+    await cancelPendingSchedule(db, a, habitId, 2, today);
+    assert.equal(Number((await listHabitDays(db, a, tomorrow))[0].schedule.target), 8);
+    await assert.rejects(pauseHabit(db, a, today, { id: habitId, expectedVersion: 3, startsOn: today, endsOn: null, reason: "" }));
+    await pauseHabit(db, a, today, { id: habitId, expectedVersion: 3, startsOn: tomorrow, endsOn: null, reason: "Descanso" });
+    assert.equal((await listHabitDays(db, a, tomorrow)).length, 0);
+    await assert.rejects(recordHabit(db, a, tomorrow, { id: habitId, date: tomorrow, quantity: "8", expectedVersion: 0 }));
+    const [pause] = await db.select().from(schema.habitPauses).where(eq(schema.habitPauses.habitId, habitId));
+    await resumeHabit(db, a, habitId, 4, pause.id, today);
+    assert.equal((await listHabitDays(db, a, tomorrow)).length, 1);
+    await assert.rejects(db.insert(schema.habitPauses).values({ id: randomUUID(), userId: b, habitId, startsOn: tomorrow }));
+    await assert.rejects(db.insert(schema.tasks).values({ id: randomUUID(), userId: b, title: "Inválida", recurrenceRuleId: ruleId, occurrenceDate: tomorrow }));
+    assert.ok(other.id);
+  } finally {
+    for (const userId of [a, b]) {
+      for (const table of [schema.habitLogs, schema.habitPauses, schema.habitSchedules, schema.habits, schema.taskEvents, schema.tasks, schema.taskRecurrenceRules, schema.personalValues, schema.areas]) await db.delete(table).where(eq(table.userId, userId));
+      await db.delete(schema.user).where(eq(schema.user.id, userId));
+    }
+    await pool.end();
   }
 });

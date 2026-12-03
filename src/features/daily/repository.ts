@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, gte, isNull, lte, or, sql } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import * as s from "@/lib/db/schema";
+import { materializeRecurrences } from "@/features/routines/repository";
 import { isHabitDay, shiftDate } from "./domain";
 
 type Database = MySql2Database<typeof s>;
@@ -9,7 +10,8 @@ import { DomainError as DailyError } from "@/lib/domain-error";
 export { DomainError as DailyError } from "@/lib/domain-error";
 const conflict = () => new DailyError("Este registro mudou em outra aba. Recarregue para continuar.");
 
-export function listTasks(db: Database, userId: string) {
+export async function listTasks(db: Database, userId: string) {
+  await materializeRecurrences(db, userId);
   return db.select().from(s.tasks).where(and(eq(s.tasks.userId, userId), isNull(s.tasks.archivedAt))).orderBy(desc(s.tasks.createdAt));
 }
 export async function captureTask(db: Database, userId: string, input: { title: string; scheduledDate: string | null; projectId?: string | null }) {
@@ -89,13 +91,17 @@ export async function listHabitDays(db: Database, userId: string, date: string) 
   const rows = await db.select({ habit: s.habits, schedule: s.habitSchedules }).from(s.habits).innerJoin(s.habitSchedules, and(eq(s.habits.userId, s.habitSchedules.userId), eq(s.habits.id, s.habitSchedules.habitId)))
     .where(and(eq(s.habits.userId, userId), isNull(s.habits.archivedAt), lte(s.habitSchedules.effectiveFrom, date), or(isNull(s.habitSchedules.effectiveUntil), gte(s.habitSchedules.effectiveUntil, date)))).orderBy(asc(s.habits.createdAt));
   const logs = await db.select().from(s.habitLogs).where(and(eq(s.habitLogs.userId, userId), eq(s.habitLogs.date, date)));
-  return rows.filter(row => isHabitDay(row.schedule, date)).map(row => ({ ...row, log: logs.find(log => log.habitId === row.habit.id) }));
+  const pauses = await db.select({ habitId: s.habitPauses.habitId }).from(s.habitPauses).where(and(eq(s.habitPauses.userId, userId), lte(s.habitPauses.startsOn, date), or(isNull(s.habitPauses.endsOn), gte(s.habitPauses.endsOn, date))));
+  const paused = new Set(pauses.map(pause => pause.habitId));
+  return rows.filter(row => !paused.has(row.habit.id) && isHabitDay(row.schedule, date)).map(row => ({ ...row, log: logs.find(log => log.habitId === row.habit.id) }));
 }
 export async function recordHabit(db: Database, userId: string, today: string, input: { id: string; date: string; quantity: string; expectedVersion: number }) {
   if (input.date > today) throw new DailyError("Registre somente hoje ou um dia que já passou.");
   await db.transaction(async tx => {
     const [habit] = await tx.select().from(s.habits).where(and(eq(s.habits.userId, userId), eq(s.habits.id, input.id), isNull(s.habits.archivedAt))).for("update");
     if (!habit) throw new DailyError("Hábito não encontrado.");
+    const [pause] = await tx.select().from(s.habitPauses).where(and(eq(s.habitPauses.userId, userId), eq(s.habitPauses.habitId, input.id), lte(s.habitPauses.startsOn, input.date), or(isNull(s.habitPauses.endsOn), gte(s.habitPauses.endsOn, input.date))));
+    if (pause) throw new DailyError("Este hábito está pausado nessa data.");
     const [schedule] = await tx.select().from(s.habitSchedules).where(and(eq(s.habitSchedules.userId, userId), eq(s.habitSchedules.habitId, input.id), lte(s.habitSchedules.effectiveFrom, input.date), or(isNull(s.habitSchedules.effectiveUntil), gte(s.habitSchedules.effectiveUntil, input.date))));
     if (!schedule || !isHabitDay(schedule, input.date)) throw new DailyError("Este hábito não estava previsto para esse dia.");
     const [log] = await tx.select().from(s.habitLogs).where(and(eq(s.habitLogs.userId, userId), eq(s.habitLogs.habitId, input.id), eq(s.habitLogs.date, input.date)));
