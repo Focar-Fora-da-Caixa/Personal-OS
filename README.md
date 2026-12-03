@@ -19,6 +19,7 @@ Versão de teste: [Personal OS](https://ethical-plum-toad-20.hostingersite.com/l
 7. [Custos e operação sem mensalidades adicionais](docs/06-custos.md) — restrição de orçamento e ajustes de infraestrutura em avaliação.
 8. [Fundação local e validação da hospedagem](docs/07-fundacao.md) — setup, decisões atuais, evidências e pendências.
 9. [Primeira publicação](docs/08-publicacao.md) — versão publicada, compatibilidade e limites da entrega.
+10. [Configuração do primeiro acesso](docs/09-configuracao-acesso.md) — bootstrap do banco e contrato OAuth.
 
 ## Direção recomendada
 
