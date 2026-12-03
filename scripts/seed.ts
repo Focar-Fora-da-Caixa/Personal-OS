@@ -3,10 +3,12 @@ import mysql from "mysql2/promise";
 import { eq } from "drizzle-orm";
 import * as schema from "../src/lib/db/schema";
 import { ensureUserDefaults } from "../src/features/settings/bootstrap";
+import { readDatabaseConfig } from "../src/lib/db/config";
 
 async function main() {
-  if (!process.env.DATABASE_URL || !process.env.OWNER_EMAIL) throw new Error("Configure DATABASE_URL e OWNER_EMAIL.");
-  const client = await mysql.createConnection({ uri: process.env.DATABASE_URL, timezone: "Z" });
+  const { config } = readDatabaseConfig();
+  if (!config || !process.env.OWNER_EMAIL) throw new Error("Configure banco e OWNER_EMAIL.");
+  const client = await mysql.createConnection({ ...config, timezone: "Z" });
   try {
     const db = drizzle({ client, schema, mode: "default" });
     const [owner] = await db.select().from(schema.user).where(eq(schema.user.email, process.env.OWNER_EMAIL.toLowerCase())).limit(1);

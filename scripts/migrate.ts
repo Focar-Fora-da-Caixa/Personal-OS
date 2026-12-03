@@ -1,10 +1,12 @@
 import { drizzle } from "drizzle-orm/mysql2";
 import { migrate } from "drizzle-orm/mysql2/migrator";
 import mysql from "mysql2/promise";
+import { readDatabaseConfig } from "../src/lib/db/config";
 
 async function main() {
-  if (!process.env.DATABASE_URL?.startsWith("mysql://")) throw new Error("Configure DATABASE_URL.");
-  const client = await mysql.createConnection({ uri: process.env.DATABASE_URL, timezone: "Z", multipleStatements: false });
+  const { config } = readDatabaseConfig();
+  if (!config) throw new Error("Configure a conexão do banco.");
+  const client = await mysql.createConnection({ ...config, timezone: "Z", multipleStatements: false });
   try {
     await migrate(drizzle({ client }), { migrationsFolder: "db/migrations" });
     console.log("Migrations aplicadas.");

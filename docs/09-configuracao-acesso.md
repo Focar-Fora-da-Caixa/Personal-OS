@@ -37,7 +37,7 @@ O projeto Google deve ser separado dos outros projetos pessoais/profissionais e 
 ## Ativação e verificação
 
 1. Banco e migrations aplicados, versão do servidor confirmada.
-2. DATABASE_URL, BETTER_AUTH_URL, BETTER_AUTH_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET e OWNER_EMAIL configurados no ambiente seguro.
+2. DATABASE_URL **ou** DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD, mais BETTER_AUTH_URL, BETTER_AUTH_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET e OWNER_EMAIL configurados no ambiente seguro. Com campos separados, a senha é literal e não precisa ser codificada para URL. Se DATABASE_URL estiver preenchida, ela tem precedência; não misturar os dois modos.
 3. Reiniciar aplicação sem mostrar valores de variáveis em logs.
 4. Confirmar retorno Google, persistência de sessão, login com conta permitida, recusa de outra conta e logout.
 5. Fixar OWNER_GOOGLE_SUB após primeiro vínculo verificado, preservando a identidade original do provedor.
