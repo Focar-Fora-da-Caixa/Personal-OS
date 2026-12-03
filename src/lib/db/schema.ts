@@ -87,4 +87,3 @@ export const areas = mysqlTable("areas", {
   archivedAt: datetime("archived_at", { mode: "date", fsp: 3 }),
   ...timestamps(),
 }, (table) => [uniqueIndex("areas_user_code_uq").on(table.userId, table.code), uniqueIndex("areas_owner_id_uq").on(table.userId, table.id)]);
-
