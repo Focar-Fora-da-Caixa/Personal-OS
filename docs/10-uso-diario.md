@@ -33,7 +33,7 @@ npm run db:upgrade:export -- 1 /tmp/personal-os-daily-upgrade.sql
 
 O SQL exige o journal exato das duas migrations anteriores antes do primeiro DDL persistente. Fazer backup privado, selecionar o banco correto e configurar o importador para parar no primeiro erro. DDL MySQL não é atômico: em caso de falha parcial, inspecionar antes de tentar novamente. Testado restaurando o backup real em banco local isolado, aplicando a atualização e recusando reaplicação; nenhum job externo foi executado. Isso valida este backup pontual, sem prometer rotina automática ou RPO/RTO.
 
-A migration foi aplicada pelo phpMyAdmin de produção: 24 consultas, importação concluída com sucesso. O backup permanece em `docs/local/backups/`, ignorado pelo Git. A publicação do novo código deve ocorrer depois dessa atualização, preservando as variáveis preenchidas no painel.
+A migration foi aplicada pelo phpMyAdmin de produção: 24 consultas, importação concluída com sucesso. O backup permanece em `docs/local/backups/`, ignorado pelo Git. O código do commit `431b2a9` foi publicado após essa atualização, preservando as variáveis preenchidas no painel. O build da Hostinger concluiu em 1m35s; Home, Daily, Inbox, tarefas e hábitos foram abertos com a sessão real existente, sem inserir registros fictícios em produção. A CI do GitHub passou para esse commit. O percurso de escrita em produção fica para o primeiro uso real do proprietário.
 
 ## Próximos incrementos
 
