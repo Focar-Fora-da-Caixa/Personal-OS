@@ -17,9 +17,9 @@ export function shiftDate(value: string, days: number) {
 export function dayLabel(value: string) {
   return new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${value}T12:00:00Z`));
 }
-export function isHabitDay(schedule: { effectiveFrom: string; effectiveUntil: string | null; frequency: "daily" | "weekdays"; weekdays: number[] }, date: string) {
+export function isHabitDay(schedule: { effectiveFrom: string; effectiveUntil: string | null; frequency: "daily" | "weekdays" | "weekly" | "monthly"; weekdays: number[] }, date: string) {
   return date >= schedule.effectiveFrom && (!schedule.effectiveUntil || date <= schedule.effectiveUntil) &&
-    (schedule.frequency === "daily" || schedule.weekdays.includes(new Date(`${date}T12:00:00Z`).getUTCDay()));
+    (schedule.frequency !== "weekdays" || schedule.weekdays.includes(new Date(`${date}T12:00:00Z`).getUTCDay()));
 }
 
 const optionalDate = z.preprocess(value => value === "" ? null : value, civilDate.nullable());
@@ -30,7 +30,7 @@ export const planInput = z.object({ date: civilDate, expectedVersion: z.coerce.n
   return ids.length === new Set(ids).size;
 }, { message: "Uma tarefa não pode ocupar duas prioridades." });
 export const quantityInput = z.string().trim().regex(/^\d{1,9}([.,]\d{1,6})?$/).transform(value => value.replace(",", "."));
-export const habitInput = z.object({ name: z.string().trim().min(1).max(240), areaId: z.uuid(), frequency: z.enum(["daily", "weekdays"]), weekdays: z.array(z.coerce.number().int().min(0).max(6)), target: quantityInput.refine(value => Number(value) > 0), unit: z.string().trim().min(1).max(40) }).refine(value => value.frequency === "daily" || value.weekdays.length > 0);
+export const habitInput = z.object({ name: z.string().trim().min(1).max(240), areaId: z.uuid(), frequency: z.enum(["daily", "weekdays", "weekly", "monthly"]), weekdays: z.array(z.coerce.number().int().min(0).max(6)), target: quantityInput.refine(value => Number(value) > 0), unit: z.string().trim().min(1).max(40) }).refine(value => value.frequency !== "weekdays" || value.weekdays.length > 0);
 export const habitLogInput = z.object({ id: z.uuid(), date: civilDate, quantity: quantityInput, expectedVersion: z.coerce.number().int().nonnegative() });
 export type ActionState = { status: "idle" | "error" | "success"; message: string };
 export const initialState: ActionState = { status: "idle", message: "" };

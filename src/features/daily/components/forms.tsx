@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import type { HabitFrequency } from "../habit-period";
 import { WeekdayChoices } from "@/components/forms/weekday-choices";
 import { Check } from "lucide-react";
-import { useActionState, useId, useRef } from "react";
+import { useActionState, useId, useRef, useState } from "react";
 import { archiveHabitAction, captureAction, createHabitAction, habitLogAction, planAction, taskAction } from "../actions";
 import { initialState, type ActionState } from "../domain";
 
@@ -58,16 +59,22 @@ export function PlanForm({ date, version, notes, slots, tasks }: { date: string;
 }
 export function HabitForm({ areas }: { areas: { id: string; name: string }[] }) {
   const [state, action, pending] = useActionState(createHabitAction, initialState);
+  const [frequency, setFrequency] = useState<HabitFrequency>("daily");
+  const period = frequency === "weekly" ? "semana" : frequency === "monthly" ? "mês" : "dia";
   return <form action={action} className="entry-form"><label>Nome do hábito<input name="name" required maxLength={240} placeholder="Ex.: Caminhar" /></label><label>Área da vida<select name="areaId" required>{areas.map(area => <option key={area.id} value={area.id}>{area.name}</option>)}</select></label>
-    <label>Frequência<select name="frequency"><option value="daily">Todos os dias</option><option value="weekdays">Dias específicos</option></select></label>
-    <WeekdayChoices />
-    <div className="field-pair"><label>Meta por dia<input name="target" defaultValue="1" inputMode="decimal" required pattern="[0-9]+([.,][0-9]{1,6})?" /></label><label>Unidade<input name="unit" defaultValue="vez" required maxLength={40} placeholder="minutos, copos, páginas…" /></label></div>
+    <label>Frequência<select name="frequency" value={frequency} onChange={event => setFrequency(event.target.value as HabitFrequency)}><option value="daily">Todos os dias</option><option value="weekdays">Dias específicos</option><option value="weekly">Meta por semana</option><option value="monthly">Meta por mês</option></select></label>
+    {frequency === "weekdays" && <WeekdayChoices />}
+    <div className="field-pair"><label>Meta por {period}<input name="target" defaultValue="1" inputMode="decimal" required pattern="[0-9]+([.,][0-9]{1,6})?" /></label><label>Unidade<input name="unit" defaultValue="vez" required maxLength={40} placeholder="minutos, copos, páginas…" /></label></div>
+    {(frequency === "weekly" || frequency === "monthly") && <p className="field-help">Registre a quantidade em cada data. O app soma o período; dias sem registro não são tratados como falha. A semana segue suas preferências. Períodos parciais e pausas não reduzem a meta automaticamente.</p>}
     <button className="button primary" disabled={pending}>{pending ? "Criando…" : "Criar hábito"}</button><Feedback state={state} />
   </form>;
 }
-export function HabitCheck({ habit, date, future }: { habit: { id: string; name: string; target: string; unit: string; quantity: string; version: number; completed: boolean }; date: string; future: boolean }) {
+export function HabitCheck({ habit, date, future, period }: { period?: { startsOn: string; endsOn: string; total: string; completed: boolean }; habit: { id: string; name: string; target: string; unit: string; quantity: string; version: number; completed: boolean; frequency?: HabitFrequency }; date: string; future: boolean }) {
   const [state, action, pending] = useActionState(habitLogAction, initialState);
-  return <article className="habit-row"><div className="habit-heading"><h3>{habit.name}</h3><span className="outline-label">{habit.completed ? "Concluído" : `Meta: ${Number(habit.target)} ${habit.unit}`}</span></div><form action={action} className="habit-record"><input type="hidden" name="id" value={habit.id} /><input type="hidden" name="date" value={date} /><input type="hidden" name="expectedVersion" value={habit.version} /><label>Quantidade ({habit.unit})<input name="quantity" defaultValue={String(Number(habit.quantity))} inputMode="decimal" required pattern="[0-9]+([.,][0-9]{1,6})?" disabled={future} /></label><button className="button quiet" disabled={pending || future}>{pending ? "Salvando…" : "Registrar"}</button></form><Feedback state={state} /></article>;
+  const grouped = habit.frequency === "weekly" || habit.frequency === "monthly";
+  const periodLabel = habit.frequency === "weekly" ? "semana" : "mês";
+  const completed = grouped && period ? period.completed : habit.completed;
+  return <article className="habit-row"><div className="habit-heading"><h3>{habit.name}</h3><span className="outline-label">{completed ? grouped ? "Meta do período atingida" : "Concluído" : `Meta: ${Number(habit.target)} ${habit.unit}${grouped ? ` / ${periodLabel}` : ""}`}</span></div>{grouped && period && <div className="habit-period-summary"><strong>{period.total} / {Number(habit.target)} {habit.unit} {periodLabel === "semana" ? "na semana" : "no mês"}</strong><progress value={Math.min(Number(period.total), Number(habit.target))} max={Number(habit.target)} aria-label={`Progresso ${habit.name} no período`} /><span>{period.startsOn.split("-").reverse().join("/")} a {period.endsOn.split("-").reverse().join("/")} · Até esta data</span></div>}<form action={action} className="habit-record"><input type="hidden" name="id" value={habit.id} /><input type="hidden" name="date" value={date} /><input type="hidden" name="expectedVersion" value={habit.version} /><label>{grouped ? "Quantidade nesta data" : "Quantidade"} ({habit.unit})<input name="quantity" defaultValue={String(Number(habit.quantity))} inputMode="decimal" required pattern="[0-9]+([.,][0-9]{1,6})?" disabled={future} /></label><button className="button quiet" disabled={pending || future}>{pending ? "Salvando…" : "Registrar"}</button></form><Feedback state={state} /></article>;
 }
 export function ArchiveHabitButton({ id, version }: { id: string; version: number }) {
   const [state, action, pending] = useActionState(archiveHabitAction, initialState);

@@ -19,7 +19,7 @@ export async function generateRecurrencesAction() {
 }
 export async function changeScheduleAction(_state: ActionState, form: FormData) {
   const ctx = await dailyContext();
-  return mutate(async () => { await changeHabitSchedule(ctx.db, ctx.userId, ctx.timezone, ctx.today, scheduleInput.parse({ ...Object.fromEntries(form), weekdays: form.getAll("weekdays") })); }, "Nova regra agendada. O histórico anterior foi preservado.");
+  return mutate(async () => { await changeHabitSchedule(ctx.db, ctx.userId, ctx.timezone, ctx.today, scheduleInput.parse({ ...Object.fromEntries(form), weekdays: form.getAll("weekdays") }), ctx.weekStartsOn); }, "Nova regra agendada. O histórico anterior foi preservado.");
 }
 export async function cancelScheduleAction(_state: ActionState, form: FormData) {
   const ctx = await dailyContext();

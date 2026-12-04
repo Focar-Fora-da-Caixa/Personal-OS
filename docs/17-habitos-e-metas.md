@@ -30,4 +30,4 @@ O script exige o journal exato das cinco migrations anteriores. Interromper no p
 
 Integração MariaDB cobre isolamento na aplicação e nas FKs, vínculo múltiplo, versões desatualizadas, desvinculação sem perda de logs, arquivo e preservação do progresso manual. E2E autenticado local cobre seleção persistente, navegação nos dois sentidos, registro pela meta refletido na tela de hábitos, ausência de duplicação e remoção do vínculo. Lint, tipos, build e layouts desktop/mobile complementam a verificação.
 
-Continuam pendentes: frequências de hábitos por período e regras customizadas, edição dos modelos recorrentes, hierarquias, marcos, métricas e revisões. Calendar, Drive e Sheets permanecem em E4; finanças e revisões completas, em E5.
+Metas semanais/mensais avançam em [hábitos por período](18-habitos-por-periodo.md). Continuam pendentes regras customizadas, edição dos modelos recorrentes, hierarquias, marcos, métricas e revisões. Calendar, Drive e Sheets permanecem em E4; finanças e revisões completas, em E5.

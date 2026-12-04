@@ -342,3 +342,41 @@ test("hábitos e metas: vínculo múltiplo isolado, sem cópias e com histórico
     await client.end();
   }
 });
+
+test("hábitos por período: acumulação exata, corte por data, nova regra e pausas", async () => {
+  const url = new URL(process.env.DATABASE_URL || "http://invalid");
+  assert.ok(["localhost", "127.0.0.1"].includes(url.hostname) && url.pathname.endsWith("_test"));
+  const client = await mysql.createConnection({ uri: url.toString(), timezone: "Z" });
+  const db = drizzle({ client, schema, mode: "default" });
+  const owner = randomUUID();
+  try {
+    await migrate(db, { migrationsFolder: "db/migrations" });
+    await db.insert(schema.user).values({ id: owner, name: "Teste por período", email: `${owner}@example.com`, emailVerified: true });
+    await ensureUserDefaults(db, owner);
+    const [area] = await listUserAreas(db, owner);
+    const id = await createHabit(db, owner, "America/Sao_Paulo", "2026-12-07", { name: "Prática semanal", areaId: area.id, frequency: "weekly", weekdays: [], target: "0.3", unit: "hora", weekStartsOn: 1 });
+    for (const [date, quantity] of [["2026-12-07", "0.1"], ["2026-12-08", "0.2"], ["2026-12-09", "0.1"]]) await recordHabit(db, owner, "2026-12-31", { id, date, quantity, expectedVersion: 0 });
+    assert.equal((await listHabitDays(db, owner, "2026-12-08"))[0].period.total, "0.3");
+    assert.equal((await listHabitDays(db, owner, "2026-12-08"))[0].period.completed, true);
+    assert.equal((await listHabitDays(db, owner, "2026-12-09"))[0].period.total, "0.4");
+    assert.equal((await listHabitDays(db, owner, "2026-12-14"))[0].period.total, "0");
+    await db.update(schema.preferences).set({ weekStartsOn: 0 }).where(eq(schema.preferences.userId, owner));
+    assert.equal((await listHabitDays(db, owner, "2026-12-13"))[0].period.startsOn, "2026-12-07");
+    await changeHabitSchedule(db, owner, "America/Sao_Paulo", "2026-12-13", { id, expectedVersion: 1, effectiveFrom: "2026-12-14", frequency: "monthly", weekdays: [], target: "1", unit: "hora" }, 0);
+    for (const [date, quantity] of [["2026-12-14", "0.25"], ["2026-12-15", "0.75"]]) await recordHabit(db, owner, "2026-12-31", { id, date, quantity, expectedVersion: 0 });
+    assert.equal((await listHabitDays(db, owner, "2026-12-13"))[0].period.total, "0.4");
+    const monthly = (await listHabitDays(db, owner, "2026-12-15"))[0];
+    assert.equal(monthly.period.total, "1"); assert.equal(monthly.period.completed, true);
+    assert.equal(monthly.period.startsOn, "2026-12-14"); assert.equal(monthly.period.endsOn, "2026-12-31");
+    assert.equal((await listHabitDays(db, owner, "2027-01-01"))[0].period.total, "0");
+    await pauseHabit(db, owner, "2026-12-15", { id, expectedVersion: 2, startsOn: "2026-12-16", endsOn: "2026-12-17", reason: "Pausa de teste" });
+    assert.equal((await listHabitDays(db, owner, "2026-12-16")).length, 0);
+    await assert.rejects(recordHabit(db, owner, "2026-12-31", { id, date: "2026-12-16", quantity: "1", expectedVersion: 0 }));
+    assert.equal((await listHabitDays(db, owner, "2026-12-18"))[0].period.total, "1");
+    assert.equal((await db.select().from(schema.habitLogs).where(eq(schema.habitLogs.userId, owner))).length, 5);
+  } finally {
+    for (const table of [schema.habitGoals, schema.habitLogs, schema.habitPauses, schema.habitSchedules, schema.habits, schema.personalValues, schema.areas]) await db.delete(table).where(eq(table.userId, owner));
+    await db.delete(schema.user).where(eq(schema.user.id, owner));
+    await client.end();
+  }
+});

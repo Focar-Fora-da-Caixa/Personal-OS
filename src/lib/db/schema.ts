@@ -201,7 +201,8 @@ export const habitSchedules = mysqlTable("habit_schedules", {
   id: id(), userId: userId(), habitId: varchar("habit_id", { length: 36 }).notNull(),
   effectiveFrom: date("effective_from", { mode: "string" }).notNull(),
   effectiveUntil: date("effective_until", { mode: "string" }),
-  frequency: mysqlEnum("frequency", ["daily", "weekdays"]).notNull(),
+  frequency: mysqlEnum("frequency", ["daily", "weekdays", "weekly", "monthly"]).notNull(),
+  weekStartsOn: int("week_starts_on").notNull().default(1),
   weekdays: json("weekdays").$type<number[]>().notNull(),
   timezone: varchar("timezone", { length: 80 }).notNull(),
   target: decimal("target", { precision: 18, scale: 6 }).notNull(),
@@ -210,6 +211,7 @@ export const habitSchedules = mysqlTable("habit_schedules", {
 }, t => [uniqueIndex("schedule_owner_habit_id_uq").on(t.userId, t.habitId, t.id),
   uniqueIndex("schedule_start_uq").on(t.userId, t.habitId, t.effectiveFrom),
   foreignKey({ name: "schedules_habit_fk", columns: [t.userId, t.habitId], foreignColumns: [habits.userId, habits.id] }),
+  check("habit_schedule_week_start_range", sql`${t.weekStartsOn} BETWEEN 0 AND 6`),
   check("habit_target_positive", sql`${t.target} > 0`),
   check("schedule_date_order", sql`${t.effectiveUntil} IS NULL OR ${t.effectiveUntil} >= ${t.effectiveFrom}`)]);
 

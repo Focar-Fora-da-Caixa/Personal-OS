@@ -58,11 +58,12 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
     await page.getByRole("button", { name: "Registrar", exact: true }).click();
     await expect(page.getByText("8 / 8 copos · Concluído")).toBeVisible();
     // The redesigned controls remain usable with the keyboard.
+    await page.getByRole("combobox", { name: "Frequência", exact: true }).selectOption("weekdays");
     await page.getByRole("checkbox", { name: "Seg", exact: true }).focus();
     await page.getByRole("checkbox", { name: "Seg", exact: true }).press("Space");
     await expect(page.getByRole("checkbox", { name: "Seg", exact: true })).toBeChecked();
-    await page.getByLabel("Frequência").focus();
-    await page.getByLabel("Frequência").press("Space");
+    await page.getByRole("combobox", { name: "Frequência", exact: true }).focus();
+    await page.getByRole("combobox", { name: "Frequência", exact: true }).press("Space");
     await page.screenshot({ path: testInfo.outputPath("controls-select-checkbox.png"), fullPage: false });
     await page.keyboard.press("Escape");
     await page.goto("/goals");
@@ -320,6 +321,59 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
 
     for (const value of ["Disciplina", "Constância", "Confiança", "Confiabilidade", "Temperança"]) await expect(page.getByRole("heading", { name: value, exact: true })).toBeVisible();
 
+    await page.goto("/habits");
+    await page.getByLabel("Nome do hábito").fill("Treino semanal");
+    await page.getByRole("combobox", { name: "Frequência", exact: true }).selectOption("weekly");
+    await page.getByLabel("Meta por semana", { exact: true }).fill("3");
+    await page.getByLabel("Unidade", { exact: true }).fill("treinos");
+    await page.getByRole("button", { name: "Criar hábito", exact: true }).click();
+    const weeklyHabit = page.locator(".habit-row").filter({ has: page.getByRole("heading", { name: "Treino semanal", exact: true }) });
+    await expect(weeklyHabit.getByText("0 / 3 treinos na semana", { exact: true })).toBeVisible();
+    await weeklyHabit.getByLabel("Quantidade nesta data (treinos)", { exact: true }).fill("1");
+    await weeklyHabit.getByRole("button", { name: "Registrar", exact: true }).click();
+    await expect(weeklyHabit.getByText("1 / 3 treinos na semana", { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(weeklyHabit.getByLabel("Quantidade nesta data (treinos)", { exact: true })).toHaveValue("1");
+    await page.getByLabel("Nome do hábito").fill("Estudo mensal");
+    await page.getByRole("combobox", { name: "Frequência", exact: true }).selectOption("monthly");
+    await page.getByLabel("Meta por mês", { exact: true }).fill("120");
+    await page.getByLabel("Unidade", { exact: true }).fill("minutos");
+    await page.getByRole("button", { name: "Criar hábito", exact: true }).click();
+    const monthlyHabit = page.locator(".habit-row").filter({ has: page.getByRole("heading", { name: "Estudo mensal", exact: true }) });
+    await monthlyHabit.getByLabel("Quantidade nesta data (minutos)", { exact: true }).fill("60");
+    await monthlyHabit.getByRole("button", { name: "Registrar", exact: true }).click();
+    await expect(monthlyHabit.getByText("60 / 120 minutos no mês", { exact: true })).toBeVisible();
+    await monthlyHabit.getByLabel("Quantidade nesta data (minutos)", { exact: true }).fill("120");
+    await monthlyHabit.getByRole("button", { name: "Registrar", exact: true }).click();
+    await expect(monthlyHabit.getByText("Meta do período atingida", { exact: true })).toBeVisible();
+    await expect(page.getByText("Registro: 120 minutos · Meta mensal: 120 minutos", { exact: true })).toBeVisible();
+    expect((await db.select().from(s.habitLogs).where(eq(s.habitLogs.userId, userId))).filter(log => log.date === today)).toHaveLength(3);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.screenshot({ path: testInfo.outputPath("habit-periods-desktop.png"), fullPage: true });
+    await page.setViewportSize({ width: 360, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+    await monthlyHabit.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: testInfo.outputPath("habit-periods-mobile.png"), fullPage: false });
+    await page.getByRole("link", { name: "Treino semanal · Gerenciar", exact: true }).click();
+    await expect(page).toHaveURL(/\/habits\/[0-9a-f-]{36}$/);
+    const weeklyHabitPath = new URL(page.url()).pathname;
+    await page.getByRole("checkbox", { name: "Meta do percurso", exact: true }).check();
+    await page.getByRole("button", { name: "Salvar metas do hábito", exact: true }).click();
+    await expect(page.getByText("Metas do hábito atualizadas.", { exact: true })).toBeVisible();
+    await page.goto(`/goals/${linkedGoal.id}`);
+    await expect(page.locator(".goal-habits").getByText("1 / 3 treinos na semana", { exact: true })).toBeVisible();
+    await page.goto("/");
+    await expect(page.getByText("1 / 3 treinos na semana", { exact: true })).toBeVisible();
+    await page.goto(weeklyHabitPath);
+    await page.getByRole("combobox", { name: "Nova frequência", exact: true }).selectOption("monthly");
+    await page.getByLabel("Nova meta por mês", { exact: true }).fill("120");
+    await page.getByLabel("Nova unidade", { exact: true }).fill("minutos");
+    await page.getByRole("button", { name: "Agendar nova regra", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Cancelar mudança agendada", exact: true })).toBeVisible();
+    await page.goto(`/habits?date=${tomorrow}`);
+    const tomorrowHabit = page.locator(".habit-row").filter({ has: page.getByRole("heading", { name: "Treino semanal", exact: true }) });
+    await expect(tomorrowHabit.getByText("0 / 120 minutos no mês", { exact: true })).toBeVisible();
+    await expect(tomorrowHabit.getByLabel("Quantidade nesta data (minutos)", { exact: true })).toBeDisabled();
 
   } finally {
     for (const table of [s.habitGoals, s.weeklyPriorities, s.weeklyPlans, s.taskGoals, s.projectGoals, s.habitLogs, s.habitPauses, s.habitSchedules, s.habits, s.dailyPriorities, s.dailyPlans, s.taskEvents, s.tasks, s.taskRecurrenceRules, s.projects, s.goals, s.personalValues, s.areas]) await db.delete(table).where(eq(table.userId, userId));

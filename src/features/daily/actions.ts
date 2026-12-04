@@ -24,7 +24,7 @@ export async function createHabitAction(_state: ActionState, form: FormData) {
   const ctx = await dailyContext();
   return mutate(async () => {
     const input = habitInput.parse({ ...Object.fromEntries(form), weekdays: form.getAll("weekdays") });
-    await createHabit(ctx.db, ctx.userId, ctx.timezone, ctx.today, input);
+    await createHabit(ctx.db, ctx.userId, ctx.timezone, ctx.today, { ...input, weekStartsOn: ctx.weekStartsOn });
   }, "Hábito criado.");
 }
 export async function habitLogAction(_state: ActionState, form: FormData) {

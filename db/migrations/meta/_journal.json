@@ -43,6 +43,13 @@
       "when": 1796388840892,
       "tag": "0005_serious_newton_destine",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1796390131205,
+      "tag": "0006_wild_psynapse",
+      "breakpoints": true
     }
   ]
 }
