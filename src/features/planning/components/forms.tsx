@@ -4,7 +4,7 @@ import type { goals, projects } from "@/lib/db/schema";
 import { initialState, type ActionState } from "@/features/daily/domain";
 import { goalAction, habitGoalsAction, projectAction, taskLinksAction, weekAction } from "../actions";
 
-export type Options = { areas: { id: string; name: string; archivedAt?: Date | null }[]; projects: { id: string; title: string }[]; goals: { id: string; title: string }[] };
+export type Options = { areas: { id: string; name: string; archivedAt?: Date | null }[]; projects: { id: string; title: string; archivedAt?: Date | null }[]; goals: { id: string; title: string }[] };
 function AreaChoices({ areas, selected }: { areas: Options["areas"]; selected?: string | null }) {
   return <>{areas.filter(area => !area.archivedAt || area.id === selected).map(area => <option key={area.id} value={area.id}>{area.name}{area.archivedAt ? " (arquivada)" : ""}</option>)}</>;
 }

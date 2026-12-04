@@ -5,11 +5,25 @@ import type { z } from "zod";
 import * as s from "@/lib/db/schema";
 import { DomainError } from "@/lib/domain-error";
 import { shiftDate, todayIn } from "@/features/daily/domain";
-import { occurrenceDates, RECURRENCE_WINDOW_DAYS, type pauseInput, type recurrenceInput, type scheduleInput } from "./domain";
+import { occurrenceDates, RECURRENCE_WINDOW_DAYS, type pauseInput, type recurrenceInput, type recurrenceEditInput, type scheduleInput } from "./domain";
 
 type Database = MySql2Database<typeof s>;
 const conflict = () => new DomainError("Esta configuração mudou em outra aba. Recarregue para continuar.");
 const MAX_ACTIVE_RULES = 50;
+type Reader = Pick<Database, "select">;
+async function recurrenceArea(db: Reader, userId: string, input: { areaId: string | null; projectId: string | null }, previous?: { areaId: string | null; projectId: string | null }) {
+  let areaId = input.areaId;
+  if (input.projectId) {
+    const [project] = await db.select().from(s.projects).where(and(eq(s.projects.userId, userId), eq(s.projects.id, input.projectId)));
+    if (!project || (project.archivedAt && previous?.projectId !== project.id)) throw new DomainError("Escolha um projeto ativo.");
+    areaId ??= project.areaId;
+  }
+  if (areaId) {
+    const [area] = await db.select().from(s.areas).where(and(eq(s.areas.userId, userId), eq(s.areas.id, areaId)));
+    if (!area || (area.archivedAt && previous?.areaId !== areaId)) throw new DomainError("Escolha uma área ativa.");
+  }
+  return areaId;
+}
 export function listRecurrences(db: Database, userId: string) {
   return db.select().from(s.taskRecurrenceRules).where(eq(s.taskRecurrenceRules.userId, userId)).orderBy(desc(s.taskRecurrenceRules.createdAt));
 }
@@ -19,19 +33,27 @@ export async function createRecurrence(db: Database, userId: string, timezone: s
   await db.transaction(async tx => {
     const [{ count }] = await tx.select({ count: sql<number>`count(*)` }).from(s.taskRecurrenceRules).where(and(eq(s.taskRecurrenceRules.userId, userId), eq(s.taskRecurrenceRules.active, true), or(isNull(s.taskRecurrenceRules.endsOn), gte(s.taskRecurrenceRules.endsOn, todayIn(timezone)))));
     if (Number(count) >= MAX_ACTIVE_RULES) throw new DomainError("Pause uma série antes de criar outra. O limite inicial é de 50 séries ativas.");
-    let areaId = input.areaId;
-    if (input.projectId) {
-      const [project] = await tx.select().from(s.projects).where(and(eq(s.projects.userId, userId), eq(s.projects.id, input.projectId), isNull(s.projects.archivedAt)));
-      if (!project) throw new DomainError("Escolha um projeto ativo.");
-      areaId ??= project.areaId;
-    }
-    if (areaId) {
-      const [area] = await tx.select().from(s.areas).where(and(eq(s.areas.userId, userId), eq(s.areas.id, areaId), isNull(s.areas.archivedAt)));
-      if (!area) throw new DomainError("Escolha uma área ativa.");
-    }
+    const areaId = await recurrenceArea(tx, userId, input);
     await tx.insert(s.taskRecurrenceRules).values({ ...input, id, userId, areaId, weekdays: [...new Set(input.weekdays)], timezone, weekStartsOn, nextGenerationOn: input.startsOn });
   });
   return id;
+}
+
+export async function editRecurrence(db: Database, userId: string, input: z.infer<typeof recurrenceEditInput>) {
+  const { id, expectedVersion } = input;
+  await db.transaction(async tx => {
+    const [rule] = await tx.select().from(s.taskRecurrenceRules).where(and(eq(s.taskRecurrenceRules.userId, userId), eq(s.taskRecurrenceRules.id, id))).for("update");
+    if (!rule || rule.version !== expectedVersion) throw conflict();
+    if (input.endsOn && input.endsOn < rule.startsOn) throw new DomainError("A data final não pode ser anterior à primeira data da série.");
+    const today = todayIn(rule.timezone);
+    if (rule.active && rule.endsOn && rule.endsOn < today && (!input.endsOn || input.endsOn >= today)) {
+      const [{ count }] = await tx.select({ count: sql<number>`count(*)` }).from(s.taskRecurrenceRules).where(and(eq(s.taskRecurrenceRules.userId, userId), eq(s.taskRecurrenceRules.active, true), or(isNull(s.taskRecurrenceRules.endsOn), gte(s.taskRecurrenceRules.endsOn, today))));
+      if (Number(count) >= MAX_ACTIVE_RULES) throw new DomainError("Pause outra série antes de estender esta.");
+    }
+    const areaId = await recurrenceArea(tx, userId, input, rule);
+    await tx.update(s.taskRecurrenceRules).set({ title: input.title, description: input.description, areaId, projectId: input.projectId, frequency: input.frequency, interval: input.interval, monthDay: input.monthDay, endsOn: input.endsOn, weekdays: [...new Set(input.weekdays)], version: expectedVersion + 1 })
+      .where(and(eq(s.taskRecurrenceRules.userId, userId), eq(s.taskRecurrenceRules.id, id), eq(s.taskRecurrenceRules.version, expectedVersion)));
+  });
 }
 
 // Called when task lists are opened, after owner authentication. No paid worker

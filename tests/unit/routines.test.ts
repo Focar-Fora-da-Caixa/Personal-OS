@@ -34,3 +34,17 @@ test("entradas rejeitam intervalos vazios, série semanal sem dias e alvo zero",
   assert.equal(recurrenceInput.safeParse({ ...input, weekdays: [1], endsOn: "2025-12-31" }).success, false);
   assert.equal(scheduleInput.safeParse({ id: "ba83db23-914b-47aa-af8f-0bdf0f5e762d", expectedVersion: 1, effectiveFrom: "2026-12-04", frequency: "daily", weekdays: [], target: "0", unit: "vez" }).success, false);
 });
+
+test("edição e prévia preservam a âncora e ignoram a janela já gerada", async () => {
+  const { recurrenceEditInput, recurrencePreview } = await import("../../src/features/routines/domain");
+  const input = { id: "ba83db23-914b-47aa-af8f-0bdf0f5e762d", expectedVersion: 2, title: "Modelo", description: "", areaId: "", projectId: "", frequency: "daily", interval: 1, weekdays: [], monthDay: 1, endsOn: "", startsOn: "2026-12-20", active: true, nextGenerationOn: "2026-12-01" };
+  const parsed = recurrenceEditInput.parse(input);
+  assert.equal(Object.hasOwn(parsed, "startsOn"), false);
+  assert.equal(Object.hasOwn(parsed, "active"), false);
+  assert.equal(Object.hasOwn(parsed, "nextGenerationOn"), false);
+  assert.equal(recurrenceEditInput.safeParse({ ...input, frequency: "weekdays" }).success, false);
+  const rule = { startsOn: "2026-12-01", endsOn: null, nextGenerationOn: "2026-12-31", frequency: "daily" as const, interval: 1, weekdays: [], monthDay: 1, weekStartsOn: 1 };
+  assert.deepEqual(recurrencePreview(rule, "2026-12-04").dates, ["2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04"]);
+  assert.deepEqual(recurrencePreview({ ...rule, endsOn: "2026-12-15" }, "2026-12-04").dates, []);
+  assert.deepEqual(recurrencePreview({ ...rule, startsOn: "2199-12-01", nextGenerationOn: "2199-12-31" }, "2199-12-30").dates, ["2199-12-31"]);
+});

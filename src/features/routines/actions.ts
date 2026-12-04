@@ -2,8 +2,8 @@
 import type { ActionState } from "@/features/daily/domain";
 import { dailyContext } from "@/features/daily/context";
 import { mutate } from "@/lib/server-action";
-import { pauseEndInput, pauseInput, recurrenceInput, recurrenceToggleInput, scheduleInput, versionInput } from "./domain";
-import { cancelPendingSchedule, changeHabitSchedule, createRecurrence, materializeRecurrences, pauseHabit, resumeHabit, toggleRecurrence } from "./repository";
+import { pauseEndInput, pauseInput, recurrenceEditInput, recurrenceInput, recurrenceToggleInput, scheduleInput, versionInput } from "./domain";
+import { cancelPendingSchedule, changeHabitSchedule, createRecurrence, editRecurrence, materializeRecurrences, pauseHabit, resumeHabit, toggleRecurrence } from "./repository";
 
 export async function createRecurrenceAction(_state: ActionState, form: FormData) {
   const ctx = await dailyContext();
@@ -32,4 +32,9 @@ export async function pauseHabitAction(_state: ActionState, form: FormData) {
 export async function resumeHabitAction(_state: ActionState, form: FormData) {
   const ctx = await dailyContext();
   return mutate(async () => { const input = pauseEndInput.parse(Object.fromEntries(form)); await resumeHabit(ctx.db, ctx.userId, input.id, input.expectedVersion, input.pauseId, ctx.today); }, "Pausa atualizada. Consulte as datas abaixo.");
+}
+
+export async function editRecurrenceAction(_state: ActionState, form: FormData) {
+  const ctx = await dailyContext();
+  return mutate(async () => { await editRecurrence(ctx.db, ctx.userId, recurrenceEditInput.parse({ ...Object.fromEntries(form), weekdays: form.getAll("weekdays") })); }, "Modelo atualizado. As tarefas já criadas foram preservadas.");
 }

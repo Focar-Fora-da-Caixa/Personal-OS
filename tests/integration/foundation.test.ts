@@ -12,7 +12,7 @@ import { ensureUserDefaults } from "../../src/features/settings/bootstrap";
 import { listUserAreas } from "../../src/features/settings/repository";
 import { archiveHabit, captureTask, createHabit, habitHistory, listHabitDays, listTasks, readPlan, recordHabit, savePlan, updateTask } from "../../src/features/daily/repository";
 import { planningOptions, readWeek, saveGoal, saveProject, saveTaskLinks, saveWeek } from "../../src/features/planning/repository";
-import { cancelPendingSchedule, changeHabitSchedule, createRecurrence, materializeRecurrences, pauseHabit, resumeHabit, toggleRecurrence } from "../../src/features/routines/repository";
+import { cancelPendingSchedule, changeHabitSchedule, createRecurrence, editRecurrence, materializeRecurrences, pauseHabit, resumeHabit, toggleRecurrence } from "../../src/features/routines/repository";
 import { shiftDate, todayIn } from "../../src/features/daily/domain";
 
 test("MariaDB: seed idempotente, isolamento e edição concorrente", async () => {
@@ -377,6 +377,59 @@ test("hábitos por período: acumulação exata, corte por data, nova regra e pa
   } finally {
     for (const table of [schema.habitGoals, schema.habitLogs, schema.habitPauses, schema.habitSchedules, schema.habits, schema.personalValues, schema.areas]) await db.delete(table).where(eq(table.userId, owner));
     await db.delete(schema.user).where(eq(schema.user.id, owner));
+    await client.end();
+  }
+});
+
+test("modelos recorrentes: editar preserva ocorrências, cursor, pausas e isolamento", async () => {
+  const url = new URL(process.env.DATABASE_URL || "http://invalid");
+  assert.ok(["localhost", "127.0.0.1"].includes(url.hostname) && url.pathname.endsWith("_test"));
+  const client = await mysql.createConnection({ uri: url.toString(), timezone: "Z" });
+  const db = drizzle({ client, schema, mode: "default" });
+  const a = randomUUID(), b = randomUUID();
+  const today = todayIn("America/Sao_Paulo");
+  try {
+    await migrate(db, { migrationsFolder: "db/migrations" });
+    await db.insert(schema.user).values([a, b].map(id => ({ id, name: "Teste modelos", email: `${id}@example.com`, emailVerified: true })));
+    await ensureUserDefaults(db, a); await ensureUserDefaults(db, b);
+    const [, area] = await listUserAreas(db, a);
+    const project = { id: "", expectedVersion: 0, title: "Novo contexto", description: "", areaId: area.id, startDate: null, dueDate: null, status: "planned" as const, archive: "no" as const, goalIds: [] };
+    const projectId = await saveProject(db, a, project);
+    const original = { title: "Original", description: "Texto original", areaId: null, projectId: null, frequency: "daily" as const, interval: 1, weekdays: [], monthDay: 1, startsOn: today, endsOn: shiftDate(today, 2) };
+    const id = await createRecurrence(db, a, "America/Sao_Paulo", 1, original);
+    await materializeRecurrences(db, a);
+    const originalTasks = await listTasks(db, a);
+    await updateTask(db, a, { id: originalTasks[0].id, expectedVersion: 1, title: "Execução concluída", description: "", scheduledDate: originalTasks[0].scheduledDate, status: "done", archive: "no" });
+    await updateTask(db, a, { id: originalTasks[1].id, expectedVersion: 1, title: "Exceção arquivada", description: "", scheduledDate: shiftDate(today, 5), status: "todo", archive: "yes" });
+    const before = await db.select().from(schema.tasks).where(eq(schema.tasks.userId, a));
+    const [oldRule] = await db.select().from(schema.taskRecurrenceRules).where(eq(schema.taskRecurrenceRules.id, id));
+    const edit = { ...original, id, expectedVersion: 1, startsOn: shiftDate(today, 9), nextGenerationOn: today, active: false, timezone: "Pacific/Auckland", weekStartsOn: 0, title: "Modelo novo", description: "Novas tarefas", frequency: "monthly" as const, monthDay: Number(shiftDate(today, 5).slice(-2)), projectId, endsOn: shiftDate(today, 60) };
+    await assert.rejects(editRecurrence(db, b, edit));
+    await assert.rejects(editRecurrence(db, a, { ...edit, endsOn: shiftDate(today, -1) }));
+    await editRecurrence(db, a, edit);
+    await assert.rejects(editRecurrence(db, a, edit));
+    const [changed] = await db.select().from(schema.taskRecurrenceRules).where(eq(schema.taskRecurrenceRules.id, id));
+    assert.equal(changed.startsOn, oldRule.startsOn); assert.equal(changed.nextGenerationOn, oldRule.nextGenerationOn);
+    assert.equal(changed.timezone, oldRule.timezone); assert.equal(changed.weekStartsOn, oldRule.weekStartsOn);
+    assert.deepEqual(await db.select().from(schema.tasks).where(eq(schema.tasks.userId, a)), before);
+    await materializeRecurrences(db, a);
+    const after = await db.select().from(schema.tasks).where(eq(schema.tasks.userId, a));
+    const fresh = after.filter(task => !before.some(old => old.id === task.id));
+    assert.ok(fresh.length > 0);
+    assert.ok(fresh.every(task => task.title === "Modelo novo" && task.projectId === projectId && task.areaId === area.id));
+    assert.deepEqual(after.filter(task => before.some(old => old.id === task.id)).sort((x,y) => x.id.localeCompare(y.id)), [...before].sort((x,y) => x.id.localeCompare(y.id)));
+    assert.equal(new Set(after.map(task => task.occurrenceDate)).size, after.length);
+    await toggleRecurrence(db, a, id, 2, false);
+    await editRecurrence(db, a, { ...edit, expectedVersion: 3, title: "Ainda pausada" });
+    const [paused] = await db.select().from(schema.taskRecurrenceRules).where(eq(schema.taskRecurrenceRules.id, id));
+    assert.equal(paused.active, false);
+    await materializeRecurrences(db, a);
+    assert.equal((await db.select().from(schema.tasks).where(eq(schema.tasks.userId, a))).length, after.length);
+  } finally {
+    for (const owner of [a, b]) {
+      for (const table of [schema.taskGoals, schema.projectGoals, schema.taskEvents, schema.tasks, schema.taskRecurrenceRules, schema.projects, schema.personalValues, schema.areas]) await db.delete(table).where(eq(table.userId, owner));
+      await db.delete(schema.user).where(eq(schema.user.id, owner));
+    }
     await client.end();
   }
 });

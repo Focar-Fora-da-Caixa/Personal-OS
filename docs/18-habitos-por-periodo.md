@@ -36,4 +36,4 @@ Testes unitários: limites de semana, virada do ano, fevereiro bissexto, vigênc
 
 A entrega também retira áreas arquivadas das opções de novas séries recorrentes, conforme a autorização já aplicada no servidor.
 
-Continuam pendentes regras totalmente customizadas de hábitos, modelos recorrentes editáveis, alterações de ocorrências em lote, hierarquias, marcos, métricas e revisões. As integrações Google permanecem em E4.
+A edição dos modelos recorrentes avança em [modelos](19-modelos-recorrentes.md). Continuam pendentes regras totalmente customizadas de hábitos, alterações de ocorrências em lote, hierarquias, marcos, métricas e revisões. As integrações Google permanecem em E4.
