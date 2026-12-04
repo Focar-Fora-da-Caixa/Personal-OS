@@ -6,9 +6,19 @@ import { DomainError } from "@/lib/domain-error";
 import { shiftDate } from "@/features/daily/domain";
 import { startOfWeek, type goalInput, type projectInput, type taskLinksInput, type weekInput } from "./domain";
 import type { z } from "zod";
+import { goalJourney } from "./journey";
 
 type Database = MySql2Database<typeof s>;
 type Reader = Pick<Database, "select">;
+export async function readGoalJourneys(db: Database, userId: string, tasks: typeof s.tasks.$inferSelect[], today: string, timezone: string) {
+  const [goals, projects, taskLinks, projectLinks] = await Promise.all([
+    db.select().from(s.goals).where(eq(s.goals.userId, userId)),
+    db.select().from(s.projects).where(eq(s.projects.userId, userId)),
+    db.select().from(s.taskGoals).where(eq(s.taskGoals.userId, userId)),
+    db.select().from(s.projectGoals).where(eq(s.projectGoals.userId, userId)),
+  ]);
+  return goals.map(goal => goalJourney(goal, tasks, projects, taskLinks, projectLinks, today, timezone));
+}
 const conflict = () => new DomainError("Este registro mudou em outra aba. Recarregue para continuar.");
 async function requireArea(db: Reader, userId: string, id: string) {
   const [area] = await db.select().from(s.areas).where(and(eq(s.areas.userId, userId), eq(s.areas.id, id), isNull(s.areas.archivedAt)));

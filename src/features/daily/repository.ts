@@ -14,7 +14,7 @@ export async function listTasks(db: Database, userId: string) {
   await materializeRecurrences(db, userId);
   return db.select().from(s.tasks).where(and(eq(s.tasks.userId, userId), isNull(s.tasks.archivedAt))).orderBy(desc(s.tasks.createdAt));
 }
-export async function captureTask(db: Database, userId: string, input: { title: string; scheduledDate: string | null; projectId?: string | null }) {
+export async function captureTask(db: Database, userId: string, input: { title: string; scheduledDate: string | null; projectId?: string | null; goalId?: string | null }) {
   const id = randomUUID();
   await db.transaction(async tx => {
     const status = input.scheduledDate ? "todo" as const : "inbox" as const;
@@ -24,7 +24,14 @@ export async function captureTask(db: Database, userId: string, input: { title: 
       if (!project) throw new DailyError("Projeto não encontrado.");
       areaId = project.areaId;
     }
-    await tx.insert(s.tasks).values({ id, userId, ...input, projectId: input.projectId ?? null, areaId, status });
+    const { goalId, ...taskInput } = input;
+    if (goalId) {
+      const [goal] = await tx.select().from(s.goals).where(and(eq(s.goals.userId, userId), eq(s.goals.id, goalId), isNull(s.goals.archivedAt))).for("update");
+      if (!goal || goal.status === "canceled" || goal.status === "completed") throw new DailyError("Escolha uma meta disponível para novas ações.");
+      areaId ??= goal.areaId;
+    }
+    await tx.insert(s.tasks).values({ id, userId, ...taskInput, projectId: input.projectId ?? null, areaId, status });
+    if (goalId) await tx.insert(s.taskGoals).values({ userId, taskId: id, goalId });
     await tx.insert(s.taskEvents).values({ id: randomUUID(), userId, taskId: id, kind: "created", details: { status, scheduledDate: input.scheduledDate } });
   });
   return id;

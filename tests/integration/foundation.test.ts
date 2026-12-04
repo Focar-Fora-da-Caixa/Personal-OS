@@ -129,6 +129,12 @@ test("planejamento: relações isoladas, progresso compartilhado e semana sem c�
     const goal = { id: "", expectedVersion: 0, title: "Meta teste", description: "", areaId: area.id, horizonMonths: 24, dueDate: "2028-12-03", status: "active" as const, manualProgress: 20, archive: "no" as const };
     const goalId = await saveGoal(db, a, goal);
     await assert.rejects(saveGoal(db, b, { ...goal, areaId: area.id }));
+    const countBefore = (await listTasks(db, b)).length;
+    await assert.rejects(captureTask(db, b, { title: "Foreign goal", scheduledDate: null, goalId }));
+    assert.equal((await listTasks(db, b)).length, countBefore);
+    const directTask = await captureTask(db, a, { title: "Ação direta", scheduledDate: null, goalId });
+    assert.equal((await db.select().from(schema.taskGoals).where(and(eq(schema.taskGoals.userId, a), eq(schema.taskGoals.taskId, directTask))))[0].goalId, goalId);
+
     const project = { id: "", expectedVersion: 0, title: "Projeto teste", description: "", areaId: area.id, startDate: null, dueDate: null, status: "in_progress" as const, archive: "no" as const, goalIds: [goalId] };
     const projectId = await saveProject(db, a, project);
     await assert.rejects(saveProject(db, b, { ...project, areaId: foreignArea.id }));

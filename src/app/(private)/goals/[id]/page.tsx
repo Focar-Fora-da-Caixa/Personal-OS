@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { readGoalJourneys } from "@/features/planning/repository";
+import { GoalJourneyPanel } from "@/features/planning/components/goal-journey";
+import { CaptureForm } from "@/features/daily/components/forms";
 import { and, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { dailyContext } from "@/features/daily/context";
@@ -10,10 +13,11 @@ import { goalStatus } from "@/features/planning/components/entity-list";
 import { goals, projectGoals, projects, taskGoals } from "@/lib/db/schema";
 
 export default async function GoalPage({ params }: { params: Promise<{ id: string }> }) {
-  const { db, userId, today } = await dailyContext(); const { id } = await params;
+  const { db, userId, today, timezone } = await dailyContext(); const { id } = await params;
   const [goal] = await db.select().from(goals).where(and(eq(goals.userId, userId), eq(goals.id, id)));
   if (!goal) notFound();
   const [options, allTasks, links, linkedProjects] = await Promise.all([planningOptions(db, userId), listTasks(db, userId), db.select().from(taskGoals).where(and(eq(taskGoals.userId, userId), eq(taskGoals.goalId, id))), db.select({ id: projects.id, title: projects.title }).from(projectGoals).innerJoin(projects, and(eq(projects.userId, projectGoals.userId), eq(projects.id, projectGoals.projectId))).where(and(eq(projectGoals.userId, userId), eq(projectGoals.goalId, id)))]);
   const tasks = allTasks.filter(task => links.some(link => link.taskId === task.id));
-  return <><div className="page-heading"><div><p className="eyebrow">{goal.archivedAt ? "Meta arquivada" : goalStatus[goal.status]} · Horizonte de {goal.horizonMonths} meses</p><h1>{goal.title}</h1><p>Progresso informado: {goal.manualProgress}%.</p></div><Link className="text-link" href="/goals">Todas as metas</Link></div><div className="daily-grid"><div className="stack"><section className="panel"><h2>Projetos que contribuem</h2>{linkedProjects.length ? <ul className="linked-list">{linkedProjects.map(project => <li key={project.id}><Link className="text-link" href={`/projects/${project.id}`}>{project.title}</Link></li>)}</ul> : <p className="panel-copy">Vincule esta meta no formulário de um projeto.</p>}</section><section className="panel"><h2>Tarefas vinculadas diretamente</h2><TaskList tasks={tasks} today={today} empty="Abra uma tarefa para vinculá-la diretamente a esta meta." /></section></div><section className="panel planning-panel"><h2>Detalhes da meta</h2>{goal.archivedAt ? <p className="panel-copy">A meta foi arquivada. Seus vínculos continuam preservados.</p> : <GoalForm value={goal} options={options} />}</section></div></>;
+  const journey = (await readGoalJourneys(db, userId, allTasks, today, timezone)).find(item => item.goal.id === id)!;
+  return <><div className="page-heading"><div><p className="eyebrow">{goal.archivedAt ? "Meta arquivada" : goalStatus[goal.status]} · Horizonte de {goal.horizonMonths} meses</p><h1>{goal.title}</h1><p>Progresso informado: {goal.manualProgress}%.</p></div><Link className="text-link" href="/goals">Todas as metas</Link></div><GoalJourneyPanel journey={journey} /><div className="daily-grid"><div className="stack"><section className="panel"><h2>Projetos que contribuem</h2>{linkedProjects.length ? <ul className="linked-list">{linkedProjects.map(project => <li key={project.id}><Link className="text-link" href={`/projects/${project.id}`}>{project.title}</Link></li>)}</ul> : <p className="panel-copy">Vincule esta meta no formulário de um projeto.</p>}</section><section className="panel" id="goal-plan"><h2>Próximas ações da meta</h2>{!goal.archivedAt && goal.status !== "canceled" && goal.status !== "completed" && <CaptureForm goalId={id} />}<p className="field-help">Crie uma ação aqui ou vincule tarefas existentes pelos detalhes de cada tarefa. As tarefas dos projetos também contribuem para o percurso acima.</p><h3>Tarefas vinculadas diretamente</h3><TaskList tasks={tasks} today={today} empty="Abra uma tarefa para vinculá-la diretamente a esta meta." /></section></div><section className="panel planning-panel" id="goal-details"><h2>Detalhes da meta</h2>{goal.archivedAt ? <p className="panel-copy">A meta foi arquivada. Seus vínculos continuam preservados.</p> : <GoalForm value={goal} options={options} />}</section></div></>;
 }

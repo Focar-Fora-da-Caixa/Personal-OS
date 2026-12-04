@@ -23,7 +23,7 @@ export function isHabitDay(schedule: { effectiveFrom: string; effectiveUntil: st
 }
 
 const optionalDate = z.preprocess(value => value === "" ? null : value, civilDate.nullable());
-export const captureInput = z.object({ title: z.string().trim().min(1).max(240), scheduledDate: optionalDate, projectId: z.union([z.uuid(), z.literal("")]).optional().transform(value => value || null) });
+export const captureInput = z.object({ goalId: z.union([z.uuid(), z.literal("")]).optional().transform(value => value || null), title: z.string().trim().min(1).max(240), scheduledDate: optionalDate, projectId: z.union([z.uuid(), z.literal("")]).optional().transform(value => value || null) });
 export const taskInput = z.object({ id: z.uuid(), expectedVersion: z.coerce.number().int().positive(), title: z.string().trim().min(1).max(240), description: z.string().trim().max(20000), scheduledDate: optionalDate, status: z.enum(["inbox", "todo", "in_progress", "done", "canceled"]), archive: z.enum(["yes", "no"]).default("no") });
 export const planInput = z.object({ date: civilDate, expectedVersion: z.coerce.number().int().nonnegative(), notes: z.string().trim().max(20000), main: z.union([z.uuid(), z.literal("")]), secondary1: z.union([z.uuid(), z.literal("")]), secondary2: z.union([z.uuid(), z.literal("")]), secondary3: z.union([z.uuid(), z.literal("")]) }).refine(value => {
   const ids = [value.main, value.secondary1, value.secondary2, value.secondary3].filter(Boolean);

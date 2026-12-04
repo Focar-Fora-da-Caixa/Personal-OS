@@ -10,7 +10,7 @@ import { initialState, type ActionState } from "../domain";
 function Feedback({ state }: { state: ActionState }) {
   return state.message ? <p className={state.status === "error" ? "form-error" : "form-success"} role="status">{state.message}</p> : null;
 }
-export function CaptureForm({ date = "", projectId = "" }: { date?: string; projectId?: string }) {
+export function CaptureForm({ date = "", projectId = "", goalId = "" }: { date?: string; projectId?: string; goalId?: string }) {
   const form = useRef<HTMLFormElement>(null);
   const id = useId();
   const [state, action, pending] = useActionState(async (previous: ActionState, data: FormData) => {
@@ -19,10 +19,10 @@ export function CaptureForm({ date = "", projectId = "" }: { date?: string; proj
     return result;
   }, initialState);
   return <form ref={form} action={action} className="capture-form">
-    <input name="scheduledDate" type="hidden" value={date} /><input name="projectId" type="hidden" value={projectId} />
+    <input name="goalId" type="hidden" value={goalId} /><input name="scheduledDate" type="hidden" value={date} /><input name="projectId" type="hidden" value={projectId} />
     <label className="sr-only" htmlFor={id}>Nova tarefa</label>
     <div className="capture-line"><input id={id} name="title" placeholder="O que você precisa fazer?" required maxLength={240} autoComplete="off" /><button className="button primary" disabled={pending}>{pending ? "Adicionando…" : "Adicionar tarefa"}</button></div>
-    <Feedback state={state.status === "success" && !date ? { ...state, message: projectId ? "Tarefa adicionada ao projeto e ao Inbox." : "Tarefa salva no Inbox." } : state} />
+    <Feedback state={state.status === "success" && !date ? { ...state, message: goalId ? "Tarefa adicionada à meta e ao Inbox." : projectId ? "Tarefa adicionada ao projeto e ao Inbox." : "Tarefa salva no Inbox." } : state} />
   </form>;
 }
 

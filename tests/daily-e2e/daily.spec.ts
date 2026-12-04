@@ -105,6 +105,24 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
     await page.getByRole("link", { name: "Abrir projeto", exact: true }).click();
     await page.getByRole("link", { name: "Meta do percurso", exact: true }).click();
     await expect(page.getByText("Progresso informado: 20%.", { exact: true })).toBeVisible();
+    const journey = page.getByRole("region", { name: "Percurso da meta", exact: true });
+    await expect(journey.getByText("Sua meta ainda precisa de um prazo.", { exact: true })).toBeVisible();
+    await journey.getByRole("link", { name: "Definir prazo", exact: true }).click();
+    await page.getByLabel("Prazo da meta", { exact: true }).fill(shiftDate(today, 30));
+    await page.getByRole("button", { name: "Salvar meta", exact: true }).click();
+    await expect(journey.getByText("Revisar resultado", { exact: true })).toBeVisible();
+    await page.getByLabel("Nova tarefa", { exact: true }).fill("Próxima ação da meta");
+    await page.getByRole("button", { name: "Adicionar tarefa", exact: true }).click();
+    await expect(page.getByText("Tarefa adicionada à meta e ao Inbox.", { exact: true })).toBeVisible();
+    await expect(journey.getByText("Sua próxima ação ainda precisa de uma data.", { exact: true })).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 1000 });
+    await page.screenshot({ path: testInfo.outputPath("goal-journey-desktop.png"), fullPage: true });
+    await page.setViewportSize({ width: 360, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+    await page.screenshot({ path: testInfo.outputPath("goal-journey-mobile.png"), fullPage: true });
+    await page.goto("/");
+    await expect(page.getByRole("region", { name: "Da intenção à realização", exact: true }).getByText("Meta do percurso", { exact: true })).toBeVisible();
+
     await expect(page.getByRole("button", { name: "Reabrir Tarefa compartilhada do projeto", exact: true })).toBeVisible();
     await page.goto("/weekly");
     await page.reload();
