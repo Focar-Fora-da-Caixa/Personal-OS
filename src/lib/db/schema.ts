@@ -273,3 +273,31 @@ export const reviewEvents = mysqlTable("review_events", {
 }, t => [uniqueIndex("review_events_version_uq").on(t.userId, t.reviewId, t.reviewVersion),
   foreignKey({ name: "review_events_review_fk", columns: [t.userId, t.reviewId], foreignColumns: [reviews.userId, reviews.id] }),
   check("review_events_completed_snapshot", sql`${t.kind} <> 'completed' OR (${t.answers} IS NOT NULL AND ${t.metricsSnapshot} IS NOT NULL)`)]);
+
+// Separate Calendar grant: login permissions and credentials remain independent.
+export const googleConnections = mysqlTable("google_connections", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "cascade" }),
+  subject: varchar("subject", { length: 255 }),
+  state: mysqlEnum("state", ["active", "needs_reauth", "disconnected"]).notNull().default("disconnected"),
+  generation: int("generation").notNull().default(0), version: int("version").notNull().default(0),
+  scopes: json("scopes").$type<string[]>().notNull(),
+  accessToken: text("access_token"), refreshToken: text("refresh_token"),
+  expiresAt: datetime("expires_at", { mode: "date", fsp: 3 }),
+  refreshExpiresAt: datetime("refresh_expires_at", { mode: "date", fsp: 3 }),
+  lease: varchar("lease", { length: 36 }), leaseUntil: datetime("lease_until", { mode: "date", fsp: 3 }),
+  ...timestamps(),
+}, t => [uniqueIndex("google_connection_owner_uq").on(t.userId)]);
+
+export const googleOAuthStates = mysqlTable("google_oauth_states", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "cascade" }),
+  stateHash: varchar("state_hash", { length: 64 }).notNull(),
+  sessionHash: varchar("session_hash", { length: 64 }).notNull(), payload: text("payload").notNull(),
+  expiresAt: datetime("expires_at", { mode: "date", fsp: 3 }).notNull(),
+}, t => [uniqueIndex("google_oauth_state_uq").on(t.stateHash), index("google_oauth_owner_idx").on(t.userId)]);
+
+export const googleCalendarSelections = mysqlTable("google_calendar_selections", {
+  connectionId: varchar("connection_id", { length: 36 }).notNull(),
+  calendarKey: varchar("calendar_key", { length: 64 }).notNull(),
+  calendarId: varchar("calendar_id", { length: 1024 }).notNull(),
+  title: varchar("title", { length: 240 }).notNull(), color: varchar("color", { length: 7 }),
+}, t => [primaryKey({ columns: [t.connectionId, t.calendarKey] }), foreignKey({ name: "calendar_selection_connection_fk", columns: [t.connectionId], foreignColumns: [googleConnections.id] }).onDelete("cascade")]);

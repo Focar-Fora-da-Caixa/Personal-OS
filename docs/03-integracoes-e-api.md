@@ -1,5 +1,7 @@
 # Contratos de API e integrações — versão 0.1
 
+> Arquitetura alvo. O incremento atual de Calendar é uma consulta semanal somente de leitura, sem fila ou `syncToken`: ver [entrega Calendar](21-google-calendar.md).
+
 Contratos propostos, ainda não implementados. As regras específicas do Google foram verificadas na documentação oficial; links ao final. Revalidar limites, escopos e políticas na implementação.
 
 ## 1. API interna

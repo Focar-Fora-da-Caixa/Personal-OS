@@ -503,3 +503,76 @@ test("revisões: rascunho, conclusão imutável, reabertura, busca e isolamento"
     await client.end();
   }
 });
+
+test("Calendar: state single use, session and subject binding, encrypted grants, refresh lease, disconnect fence", async () => {
+  const { beginAuthorization, finishAuthorization, calendarToken, disconnectCalendar, connectionStatus, selectedCalendars, saveSelections, invalidateAccess } = await import("../../src/features/calendar/repository");
+  const { CALENDAR_SCOPES } = await import("../../src/features/calendar/provider");
+  const { ResponseBodyError } = await import("openid-client");
+  const url = new URL(process.env.DATABASE_URL || "http://invalid");
+  assert.ok(["localhost", "127.0.0.1"].includes(url.hostname) && url.pathname.endsWith("_test"));
+  const client = mysql.createPool({ uri: url.toString(), timezone: "Z", connectionLimit: 4 });
+  const db = drizzle({ client, schema, mode: "default" });
+  const a = randomUUID(), b = randomUUID(), sessionId = randomUUID();
+  const config = { BETTER_AUTH_URL: "http://localhost:3100", BETTER_AUTH_SECRET: "integration-calendar-secret-".repeat(3), GOOGLE_CLIENT_ID: "client", GOOGLE_CLIENT_SECRET: "secret", OWNER_EMAIL: `${a}@example.com` };
+  let state = "", exchanges = 0, refreshes = 0;
+  let grantedSubject = "google-owner", grantedScopes = CALENDAR_SCOPES, failure: Error | null = null;
+  let releaseRefresh: (() => void) | undefined;
+  let waitRefresh: Promise<void> | undefined;
+  const provider = {
+    async authorize(_config: unknown, nextState: string) { state = nextState; return "https://accounts.google.com/o/oauth2/v2/auth"; },
+    async exchange() { exchanges++; return { accessToken: "access-plaintext", refreshToken: "refresh-plaintext", expiresIn: 3600, scopes: grantedScopes, subject: grantedSubject, email: config.OWNER_EMAIL, emailVerified: true }; },
+    async refresh() { refreshes++; if (waitRefresh) await waitRefresh; if (failure) throw failure; return { accessToken: "renewed-plaintext", expiresIn: 3600 }; },
+  };
+  const begin = () => beginAuthorization(db, config, a, sessionId, config.OWNER_EMAIL, provider);
+  const finish = (sid = sessionId, owner = a, rawState = state) => finishAuthorization(db, config, owner, sid, config.OWNER_EMAIL, new URLSearchParams({ state: rawState, code: "one-use-code" }), provider);
+  try {
+    await migrate(db, { migrationsFolder: "db/migrations" });
+    await db.insert(schema.user).values([a, b].map(id => ({ id, name: "Calendar test", email: `${id}@example.com`, emailVerified: true })));
+    await db.insert(schema.account).values({ id: randomUUID(), userId: a, providerId: "google", accountId: "google-owner" });
+    await db.insert(schema.session).values({ id: sessionId, userId: a, token: randomUUID(), expiresAt: new Date(Date.now() + 3600000) });
+    await begin(); await assert.rejects(finish(randomUUID())); await assert.rejects(finish(sessionId, b)); assert.equal(exchanges, 0);
+    const initialState = state;
+    assert.equal(await finish(), "connected"); await assert.rejects(finish(sessionId, a, initialState)); assert.equal(exchanges, 1);
+    let [row] = await db.select().from(schema.googleConnections).where(eq(schema.googleConnections.userId, a));
+    assert.equal(row.accessToken!.includes("access-plaintext"), false); assert.equal(row.refreshToken!.includes("refresh-plaintext"), false);
+    assert.equal((await calendarToken(db, config, a, provider)).token, "access-plaintext"); assert.equal(refreshes, 0);
+    await assert.rejects(calendarToken(db, config, b, provider));
+    await saveSelections(db, a, row.generation, row.version, [{ calendarId: "Owner@Google", title: "Personal", color: null }]);
+    await assert.rejects(saveSelections(db, a, row.generation, row.version, [])); assert.equal((await selectedCalendars(db, b)).length, 0);
+    assert.equal((await selectedCalendars(db, a)).length, 1);
+    await invalidateAccess(db, a, row.generation);
+    const [t1, t2] = await Promise.all([calendarToken(db, config, a, provider), calendarToken(db, config, a, provider)]);
+    assert.equal(t1.token, "renewed-plaintext"); assert.equal(t2.token, "renewed-plaintext"); assert.equal(refreshes, 1);
+    await begin(); grantedSubject = "wrong-google-account"; await assert.rejects(finish()); grantedSubject = "google-owner";
+    await begin(); grantedScopes = [CALENDAR_SCOPES[0]]; await assert.rejects(finish()); grantedScopes = CALENDAR_SCOPES;
+    await begin(); const staleState = state; await disconnectCalendar(db, a); await assert.rejects(finish(sessionId, a, staleState));
+    assert.equal((await connectionStatus(db, a)).state, "disconnected"); assert.equal((await selectedCalendars(db, a)).length, 0);
+    await begin(); await finish();
+    [row] = await db.select().from(schema.googleConnections).where(eq(schema.googleConnections.userId, a));
+    await invalidateAccess(db, a, row.generation);
+    waitRefresh = new Promise<void>(resolve => { releaseRefresh = resolve; });
+    const inFlight = calendarToken(db, config, a, provider);
+    while (refreshes < 2) await new Promise(r => setTimeout(r, 10));
+    await disconnectCalendar(db, a); releaseRefresh!(); await assert.rejects(inFlight); waitRefresh = undefined;
+    assert.equal((await connectionStatus(db, a)).state, "disconnected");
+    await begin(); await finish(); [row] = await db.select().from(schema.googleConnections).where(eq(schema.googleConnections.userId, a));
+    await invalidateAccess(db, a, row.generation);
+    // The SDK error carries only a classification here; no remote body is surfaced.
+    failure = new ResponseBodyError("revoked", { cause: { error: "invalid_grant" }, response: new Response(null, { status: 400 }) });
+    await assert.rejects(calendarToken(db, config, a, provider));
+    assert.equal((await connectionStatus(db, a)).state, "needs_reauth");
+    let signalAuthorize!: () => void, finishAuthorize!: () => void;
+    const enteredAuthorize = new Promise<void>(resolve => { signalAuthorize = resolve; });
+    const pausedAuthorize = new Promise<void>(resolve => { finishAuthorize = resolve; });
+    const starting = beginAuthorization(db, config, a, sessionId, config.OWNER_EMAIL, { ...provider, async authorize(c, nextState) {
+      const authUrl = await provider.authorize(c, nextState); signalAuthorize(); await pausedAuthorize; return authUrl;
+    } });
+    await enteredAuthorize; await disconnectCalendar(db, a); finishAuthorize(); await starting;
+    await assert.rejects(finish()); assert.equal((await connectionStatus(db, a)).state, "disconnected");
+    await begin(); await db.delete(schema.session).where(eq(schema.session.id, sessionId)); await assert.rejects(finish());
+    assert.equal((await connectionStatus(db, a)).state, "disconnected");
+  } finally {
+    releaseRefresh?.();
+    await db.delete(schema.user).where(eq(schema.user.id, a)); await db.delete(schema.user).where(eq(schema.user.id, b)); await client.end();
+  }
+});

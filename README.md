@@ -4,9 +4,9 @@ Sistema pessoal independente para planejamento, execução e desenvolvimento.
 
 Repositório: [nsleo/Personal-OS](https://github.com/nsleo/Personal-OS). Branch principal: `main`.
 
-**Estado em 03/12/2026:** especificação e fundação implementadas; tela de entrada publicada na hospedagem existente, sem contratação adicional. Há proteção de rotas, estrutura de Home/áreas/preferências e migrations MariaDB testadas localmente. OAuth Google real, banco remoto, módulos de execução e integrações permanecem pendentes.
+**Estado em 04/12/2026:** login privado e banco remoto em uso; planejamento diário/semanal, tarefas, projetos, metas, hábitos, áreas e revisão semanal publicados na hospedagem existente. A primeira integração Calendar está implementada em branch, aguardando migração, configuração e consentimento real. Demais módulos continuam no plano de entregas.
 
-Versão de teste: [Personal OS](https://ethical-plum-toad-20.hostingersite.com/login). O login permanece desabilitado até concluir a configuração OAuth e do banco remoto.
+Versão de teste: [Personal OS](https://ethical-plum-toad-20.hostingersite.com/login), com acesso restrito à conta proprietária.
 
 ## Documentação
 
@@ -20,12 +20,13 @@ Versão de teste: [Personal OS](https://ethical-plum-toad-20.hostingersite.com/l
 8. [Fundação local e validação da hospedagem](docs/07-fundacao.md) — setup, decisões atuais, evidências e pendências.
 9. [Primeira publicação](docs/08-publicacao.md) — versão publicada, compatibilidade e limites da entrega.
 10. [Configuração do primeiro acesso](docs/09-configuracao-acesso.md) — bootstrap do banco e contrato OAuth.
+11. [Google Calendar: primeira integração](docs/21-google-calendar.md) — autorização separada, leitura semanal e configuração pendente.
 
 ## Direção recomendada
 
 Monólito modular em Next.js e TypeScript, MySQL/MariaDB como base central e executor agendado da fila usando os mesmos serviços de domínio. A sincronização será implementada posteriormente. Uma tarefa terá um único registro, apresentado no Daily, Weekly, projeto, meta e calendário.
 
-**Orçamento:** meta de R$ 0/mês adicional. A fundação roda no Business Web Hosting existente, em domínio temporário gratuito, sem usar domínio da agência. Banco remoto, cron e backup independente ainda precisam ser demonstrados. Domínio próprio será escolhido após consolidar o produto.
+**Orçamento:** meta de R$ 0/mês adicional. A fundação roda no Business Web Hosting existente, em domínio temporário gratuito, sem usar domínio da agência. Banco remoto em uso; cron e backup independente continuam pendentes. Domínio próprio será escolhido após consolidar o produto.
 
 Construir primeiro uma fatia utilizável: login privado → captura de tarefa → planejamento diário → hábito → Home com os cinco valores. A entrega completa continua incluindo os quinze módulos do escopo.
 

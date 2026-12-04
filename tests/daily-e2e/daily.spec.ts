@@ -1,3 +1,7 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { AgendaDays } from "../../src/features/calendar/components/agenda";
+import { calendarEvent, calendarWindow } from "../../src/features/calendar/domain";
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { serializeSignedCookie } from "better-call";
@@ -487,6 +491,37 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
     await expect(page.getByLabel("O que funcionou nesta semana?", { exact: true })).toBeVisible();
     const currentReviewEnd = await page.locator('input[name="endsOn"]').inputValue();
     if (currentReviewEnd > today) await expect(page.getByRole("button", { name: "Concluir revisão", exact: true })).toBeDisabled();
+
+    await page.goto("/settings");
+    await expect(page.getByRole("link", { name: "Google Calendar", exact: true })).toBeVisible();
+    await page.goto("/calendar");
+    await expect(page.getByRole("heading", { name: "Traga seus compromissos para cá.", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Conectar Google Calendar", exact: true })).toBeEnabled();
+    await page.goto("/api/integrations/google/calendar/callback?state=invalid&code=never-exchange");
+    await expect(page).toHaveURL(/calendar\?notice=failed/);
+    await expect(page.getByRole("status")).toContainText("Não foi possível concluir a autorização");
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `agenda em ${width}px`).toBeTruthy();
+      await page.screenshot({ path: testInfo.outputPath(`calendar-disconnected-${width}.png`), fullPage: false });
+    }
+
+    // Synthetic rendering checks the shared agenda view without a real Google grant.
+    const agendaWindow = calendarWindow("2026-12-04", "America/Sao_Paulo", 1);
+    const fixtureEvents = [
+      calendarEvent({ id: "all-day", summary: "Compromisso de teste de dia inteiro", start: { date: "2026-12-01" }, end: { date: "2026-12-03" } }, agendaWindow, "fixture"),
+      calendarEvent({ id: "overnight", summary: "Compromisso de teste que atravessa a meia-noite", start: { dateTime: "2026-12-01T23:30:00-03:00" }, end: { dateTime: "2026-12-02T01:00:00-03:00" }, htmlLink: "https://www.google.com/calendar/event?eid=fixture" }, agendaWindow, "fixture"),
+    ].filter(event => event !== null);
+    const fixtureMarkup = renderToStaticMarkup(createElement(AgendaDays, { days: agendaWindow.days, today: "2026-12-04", results: [{ source: { calendarId: "fixture", title: "Calendário de teste", color: "#002fa7" }, events: fixtureEvents, error: "" }] }));
+    await page.locator("main").evaluate((node, html) => { node.innerHTML = html; }, fixtureMarkup);
+    await expect(page.locator(".calendar-day")).toHaveCount(7);
+    await expect(page.locator(".calendar-event-time").filter({ hasText: "23:30 – 24:00" })).toBeVisible();
+    await expect(page.locator(".calendar-event-time").filter({ hasText: "00:00 – 01:00" })).toBeVisible();
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `agenda com eventos em ${width}px`).toBeTruthy();
+      await page.screenshot({ path: testInfo.outputPath(`calendar-fixture-${width}.png`), fullPage: true });
+    }
 
   } finally {
     for (const table of [s.reviewEvents, s.reviews, s.habitGoals, s.weeklyPriorities, s.weeklyPlans, s.taskGoals, s.projectGoals, s.habitLogs, s.habitPauses, s.habitSchedules, s.habits, s.dailyPriorities, s.dailyPlans, s.taskEvents, s.tasks, s.taskRecurrenceRules, s.projects, s.goals, s.personalValues, s.areas]) await db.delete(table).where(eq(table.userId, userId));

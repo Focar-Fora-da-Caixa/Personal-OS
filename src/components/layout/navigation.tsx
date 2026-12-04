@@ -8,6 +8,7 @@ const links = [
   { href: "/daily", label: "Meu dia", icon: CalendarDays },
   { href: "/inbox", label: "Inbox", icon: Inbox },
   { href: "/weekly", label: "Minha semana", icon: CalendarRange },
+  { href: "/calendar", label: "Agenda Google", icon: CalendarDays },
   { href: "/reviews", label: "Revisões", icon: ClipboardCheck },
   { href: "/projects", label: "Projetos", icon: FolderOpen },
   { href: "/goals", label: "Metas", icon: Target },
@@ -18,5 +19,5 @@ const links = [
 ];
 export function Navigation() {
   const pathname = usePathname();
-  return <nav aria-label="Navegação principal">{links.map(({ href, label, icon: Icon }) => <Link key={href} href={href} aria-current={(pathname === href || (href !== "/" && pathname.startsWith(`${href}/`))) ? "page" : undefined}><Icon size={18} aria-hidden="true" />{label}</Link>)}</nav>;
+  return <nav aria-label="Navegação principal">{links.map(({ href, label, icon: Icon }) => <Link key={href} href={href} prefetch={href === "/calendar" ? false : undefined} aria-current={(pathname === href || (href !== "/" && pathname.startsWith(`${href}/`))) ? "page" : undefined}><Icon size={18} aria-hidden="true" />{label}</Link>)}</nav>;
 }

@@ -1,0 +1,11 @@
+import Link from "next/link";
+import { dayLabel } from "@/features/daily/domain";
+import type { CalendarEvent } from "../domain";
+export type AgendaResult = { source: { calendarId: string; title: string; color: string | null }; events: CalendarEvent[]; error: string };
+export function AgendaDays({ days, today, results }: { days: string[]; today: string; results: AgendaResult[] }) {
+  const failed = results.filter(r => r.error);
+  return <div className="calendar-days">{days.map(day => {
+            const entries = results.flatMap(r => r.events.filter(e => e.days.includes(day)).map(event => ({ ...event, source: r.source }))).sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start - b.start || a.title.localeCompare(b.title));
+            return <section key={day} className={`panel calendar-day ${day === today ? "is-today" : ""}`}><div className="panel-heading"><h2>{dayLabel(day)}</h2><Link className="text-link" href={`/daily?date=${day}`}>Planejar dia</Link></div>{entries.length ? <ul className="calendar-events">{entries.map(e => <li key={e.key}><div className="calendar-event-time">{e.allDay ? "Dia inteiro" : `${e.startDay === day ? e.time : "00:00"} – ${e.endDay === day ? e.endTime : "24:00"}`}{e.days.length > 1 && <small>Mais de um dia</small>}</div><div><h3>{e.href ? <a href={e.href} target="_blank" rel="noopener noreferrer">{e.title}<span className="sr-only"> (abrir no Google Calendar)</span></a> : e.title}</h3><p><span className="calendar-dot" style={{ backgroundColor: e.source.color ?? "var(--accent)" }} aria-hidden="true" />{e.source.title}</p>{e.location && <p>{e.location}</p>}</div></li>)}</ul> : <p className="panel-copy">{failed.length ? "Nenhum evento carregado. Há calendários com falha de consulta." : "Sem compromissos neste dia."}</p>}</section>;
+          })}</div>;
+}

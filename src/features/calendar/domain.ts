@@ -1,0 +1,35 @@
+import { DateTime } from "luxon";
+import { z } from "zod";
+import { startOfWeek } from "@/features/planning/domain";
+
+export function calendarWindow(date: string, timezone: string, weekStartsOn: number) {
+  const startsOn = startOfWeek(date, weekStartsOn);
+  const start = DateTime.fromISO(startsOn, { zone: timezone }).startOf("day"), end = start.plus({ days: 7 });
+  if (!start.isValid || !end.isValid) throw new Error("Invalid calendar window");
+  return { startsOn, endsOn: end.minus({ days: 1 }).toISODate()!, timeMin: start.toUTC().toISO()!, timeMax: end.toUTC().toISO()!, timezone,
+    days: Array.from({ length: 7 }, (_, i) => start.plus({ days: i }).toISODate()!) };
+}
+const point = z.object({ date: z.string().optional(), dateTime: z.string().optional(), timeZone: z.string().optional() });
+export const eventSchema = z.object({ id: z.string(), status: z.string().optional(), summary: z.string().optional(), location: z.string().optional(),
+  htmlLink: z.string().optional(), start: point.optional(), end: point.optional() });
+export type CalendarEvent = { key: string; title: string; location: string | null; href: string | null; allDay: boolean; start: number; end: number; days: string[]; time: string; endTime: string; startDay: string; endDay: string };
+export function safeEventLink(input?: string) {
+  try { const u = new URL(input!); return u.protocol === "https:" && !u.username && !u.password && !u.port && (u.hostname === "calendar.google.com" || (u.hostname === "www.google.com" && u.pathname.startsWith("/calendar/"))) ? u.href : null; } catch { return null; }
+}
+export function calendarEvent(event: z.infer<typeof eventSchema>, window: ReturnType<typeof calendarWindow>, calendarId: string): CalendarEvent | null {
+  if (event.status === "cancelled") return null;
+  const allDay = Boolean(event.start?.date && event.end?.date);
+  if (!event.start || !event.end) throw new Error("Missing event dates");
+  const parse = (p: z.infer<typeof point>) => allDay
+    ? DateTime.fromISO(p.date ?? "", { zone: window.timezone }).startOf("day")
+    : DateTime.fromISO(p.dateTime ?? "", { zone: p.timeZone ?? window.timezone, setZone: true }).setZone(window.timezone);
+  const start = parse(event.start), end = parse(event.end);
+  if (!start.isValid || !end.isValid || end.toMillis() <= start.toMillis()) throw new Error("Invalid event dates");
+  const days = window.days.filter(day => {
+    const d = DateTime.fromISO(day, { zone: window.timezone }).startOf("day");
+    return start.toMillis() < d.plus({ days: 1 }).toMillis() && end.toMillis() > d.toMillis();
+  });
+  return { key: JSON.stringify([calendarId, event.id]), title: event.summary?.trim().slice(0, 500) || "Sem título", location: event.location?.slice(0, 500) || null,
+    href: safeEventLink(event.htmlLink), allDay, start: start.toMillis(), end: end.toMillis(), days,
+    time: start.toFormat("HH:mm"), endTime: end.toFormat("HH:mm"), startDay: start.toISODate()!, endDay: end.toISODate()! };
+}
