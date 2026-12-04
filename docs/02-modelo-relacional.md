@@ -98,6 +98,8 @@ Evento temporizado exige par starts_at/ends_at e ausência das datas de dia inte
 
 ## 6. Financeiro
 
+O primeiro incremento implementado e suas decisões específicas estão em [finanças](25-financas.md). O modelo abaixo inclui também as extensões ainda previstas.
+
 | Tabela | Campos específicos e restrições |
 |---|---|
 | `finance_accounts` | `name`, `kind text` checking/cash/savings/investment, `currency`, `opening_balance_minor bigint`, `opening_date date`, `is_reserve boolean`, `archived_at?` |

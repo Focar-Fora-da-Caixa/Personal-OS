@@ -4,9 +4,9 @@ Sistema pessoal independente para planejamento, execução e desenvolvimento.
 
 Repositório: [nsleo/Personal-OS](https://github.com/nsleo/Personal-OS). Branch principal: `main`.
 
-**Estado em 04/12/2026:** módulos de planejamento e agendas Google/iCloud publicados. O beta gratuito com contas Google individuais está preparado para publicação conforme [beta gratuito](docs/24-beta-gratuito.md). A admissão automática substitui o piloto de proprietário único; módulos restantes e operação comercial continuam no roteiro.
+**Estado em 04/12/2026:** beta gratuito com contas Google individuais e módulos de planejamento/agendas publicado. O primeiro módulo financeiro está implementado em branch, aguardando importação da migration e publicação conforme [finanças](docs/25-financas.md). Os demais módulos continuam no roteiro.
 
-Versão de teste: [Personal OS](https://ethical-plum-toad-20.hostingersite.com/login). A validação de um login real externo faz parte do aceite após a publicação.
+Versão de teste: [Personal OS](https://ethical-plum-toad-20.hostingersite.com/login).
 
 ## Documentação
 
@@ -24,6 +24,7 @@ Versão de teste: [Personal OS](https://ethical-plum-toad-20.hostingersite.com/l
 12. [Agenda iCloud](docs/22-icloud-calendar.md) — leitura direta e configuração no app.
 13. [Evolução comercial](docs/23-evolucao-comercial.md) — critérios para beta e venda.
 14. [Beta gratuito](docs/24-beta-gratuito.md) — contas individuais, bootstrap automático e evidências de isolamento.
+15. [Finanças](docs/25-financas.md) — contas, lançamentos, transferências e resumo mensal.
 
 ## Direção recomendada
 

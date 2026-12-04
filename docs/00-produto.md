@@ -23,3 +23,7 @@ O anexo funcional original e os detalhes internos da infraestrutura são preserv
 ## Distribuição futura
 
 O produto deverá poder ser distribuído/vendido após o piloto privado. Acesso gratuito por conta Google individual foi priorizado; planos e cobrança continuam pendentes. Ver [evolução comercial](23-evolucao-comercial.md) e [conexão direta iCloud](22-icloud-calendar.md).
+
+## Primeiro incremento financeiro
+
+Contas, categorias, receitas/despesas, transferências atômicas e resumo mensal foram implementados em branch; dependem da migration 0010 e da publicação. Ver [finanças](25-financas.md). Orçamentos, recorrências financeiras e planilhas continuam pendentes.

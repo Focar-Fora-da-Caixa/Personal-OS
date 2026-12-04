@@ -313,3 +313,43 @@ export const icloudCalendarSelections = mysqlTable("icloud_calendar_selections",
   connectionId: varchar("connection_id", { length: 36 }).notNull(), calendarKey: varchar("calendar_key", { length: 64 }).notNull(),
   calendarId: varchar("calendar_id", { length: 1024 }).notNull(), title: varchar("title", { length: 240 }).notNull(), color: varchar("color", { length: 7 }),
 }, t => [primaryKey({ columns: [t.connectionId, t.calendarKey] }), foreignKey({ name: "icloud_selection_connection_fk", columns: [t.connectionId], foreignColumns: [icloudConnections.id] }).onDelete("cascade")]);
+
+// Monetary amounts are exact integer cents, serialized as strings by the driver.
+export const financeAccounts = mysqlTable("finance_accounts", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }), name: varchar("name", { length: 120 }).notNull(),
+  kind: mysqlEnum("kind", ["checking", "cash", "savings", "investment"]).notNull(), currency: varchar("currency", { length: 3 }).notNull().default("BRL"),
+  openingBalanceMinor: decimal("opening_balance_minor", { precision: 18, scale: 0 }).notNull(), openingDate: date("opening_date", { mode: "string" }).notNull(),
+  isReserve: boolean("is_reserve").notNull().default(false), archivedAt: datetime("archived_at", { mode: "date", fsp: 3 }), version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("finance_accounts_owner_id_uq").on(t.userId, t.id), check("finance_accounts_brl", sql`${t.currency} = 'BRL'`)]);
+export const financeCategories = mysqlTable("finance_categories", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }), name: varchar("name", { length: 120 }).notNull(),
+  kind: mysqlEnum("kind", ["income", "expense"]).notNull(), archivedAt: datetime("archived_at", { mode: "date", fsp: 3 }), version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("finance_categories_owner_id_uq").on(t.userId, t.id), uniqueIndex("finance_categories_name_uq").on(t.userId, t.kind, t.name)]);
+export const financeTransfers = mysqlTable("finance_transfers", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }), fromAccountId: varchar("from_account_id", { length: 36 }).notNull(), toAccountId: varchar("to_account_id", { length: 36 }).notNull(),
+  description: varchar("description", { length: 240 }).notNull(), amountMinor: decimal("amount_minor", { precision: 18, scale: 0 }).notNull(), occurredOn: date("occurred_on", { mode: "string" }).notNull(),
+  status: mysqlEnum("status", ["settled", "void"]).notNull().default("settled"), version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("finance_transfers_owner_id_uq").on(t.userId, t.id),
+  foreignKey({ name: "finance_transfer_from_fk", columns: [t.userId, t.fromAccountId], foreignColumns: [financeAccounts.userId, financeAccounts.id] }),
+  foreignKey({ name: "finance_transfer_to_fk", columns: [t.userId, t.toAccountId], foreignColumns: [financeAccounts.userId, financeAccounts.id] }),
+  check("finance_transfer_accounts", sql`${t.fromAccountId} <> ${t.toAccountId}`), check("finance_transfer_amount", sql`${t.amountMinor} > 0`)]);
+export const financeTransactions = mysqlTable("finance_transactions", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }), accountId: varchar("account_id", { length: 36 }).notNull(), categoryId: varchar("category_id", { length: 36 }), transferId: varchar("transfer_id", { length: 36 }),
+  description: varchar("description", { length: 240 }).notNull(), amountMinor: decimal("amount_minor", { precision: 18, scale: 0 }).notNull(), currency: varchar("currency", { length: 3 }).notNull().default("BRL"),
+  kind: mysqlEnum("kind", ["income", "expense", "transfer_in", "transfer_out"]).notNull(), status: mysqlEnum("status", ["planned", "settled", "void"]).notNull(),
+  occurredOn: date("occurred_on", { mode: "string" }).notNull(), settledOn: date("settled_on", { mode: "string" }), notes: text("notes"), version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("finance_transactions_owner_id_uq").on(t.userId, t.id), index("finance_transactions_period_idx").on(t.userId, t.settledOn),
+  uniqueIndex("finance_transfer_leg_uq").on(t.userId, t.transferId, t.kind),
+  foreignKey({ name: "finance_transaction_account_fk", columns: [t.userId, t.accountId], foreignColumns: [financeAccounts.userId, financeAccounts.id] }),
+  foreignKey({ name: "finance_transaction_category_fk", columns: [t.userId, t.categoryId], foreignColumns: [financeCategories.userId, financeCategories.id] }),
+  foreignKey({ name: "finance_transaction_transfer_fk", columns: [t.userId, t.transferId], foreignColumns: [financeTransfers.userId, financeTransfers.id] }),
+  check("finance_transaction_positive", sql`${t.amountMinor} > 0`), check("finance_transaction_brl", sql`${t.currency} = 'BRL'`),
+  check("finance_transaction_settlement", sql`(${t.status} <> 'settled' OR ${t.settledOn} IS NOT NULL) AND (${t.status} <> 'planned' OR ${t.settledOn} IS NULL)`),
+  check("finance_transaction_shape", sql`((${t.kind} IN ('income','expense')) AND ${t.transferId} IS NULL AND ${t.categoryId} IS NOT NULL) OR ((${t.kind} IN ('transfer_in','transfer_out')) AND ${t.transferId} IS NOT NULL AND ${t.categoryId} IS NULL AND ${t.status} <> 'planned')`)]);
+export const financeEvents = mysqlTable("finance_events", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }), transactionId: varchar("transaction_id", { length: 36 }).notNull(),
+  transactionVersion: int("transaction_version").notNull(), kind: mysqlEnum("kind", ["created", "updated", "void"]).notNull(),
+  snapshot: json("snapshot").$type<{ kind: "income" | "expense" | "transfer_in" | "transfer_out"; transferId: string | null; amountMinor: string; accountId: string; categoryId: string | null; description: string; status: string; occurredOn: string; settledOn: string | null; notes: string | null }>().notNull(),
+  occurredAt: datetime("occurred_at", { mode: "date", fsp: 3 }).notNull().$defaultFn(() => new Date()),
+}, t => [uniqueIndex("finance_events_version_uq").on(t.userId, t.transactionId, t.transactionVersion),
+  foreignKey({ name: "finance_event_transaction_fk", columns: [t.userId, t.transactionId], foreignColumns: [financeTransactions.userId, financeTransactions.id] })]);

@@ -705,3 +705,68 @@ test("beta Google: real OAuth handler registers two users, rejects forged/unveri
     await client.end();
   }
 });
+
+test("finance: exact monthly cash, planned amounts, atomic transfers, corrections, idempotency and tenant isolation", async () => {
+  const { accountInput, entryInput, transferInput, categoryInput } = await import("../../src/features/finance/domain");
+  const { ensureFinanceDefaults, financeOptions, financeSummary, saveAccount, saveEntry, saveCategory, createTransfer, readEntry, listEntries, archiveFinanceItem, voidEntry } = await import("../../src/features/finance/repository");
+  const url = new URL(process.env.DATABASE_URL || "http://invalid"); assert.ok(["localhost", "127.0.0.1"].includes(url.hostname) && url.pathname.endsWith("_test"));
+  const client = mysql.createPool({ uri: url.toString(), timezone: "Z", connectionLimit: 4 }), db = drizzle({ client, schema, mode: "default" });
+  const a = randomUUID(), b = randomUUID(), today = "2026-12-04";
+  const checking = randomUUID(), reserve = randomUUID(), other = randomUUID();
+  const accountData = (id: string, name: string, isReserve = false) => accountInput.parse({ id, expectedVersion: 0, name, kind: "checking", openingBalanceMinor: "0,00", openingDate: "2026-11-01", isReserve: isReserve ? "yes" : "no" });
+  try {
+    await migrate(db, { migrationsFolder: "db/migrations" });
+    await db.insert(schema.user).values([a, b].map(id => ({ id, email: `${id}@example.com`, name: "Finance test", emailVerified: true })));
+    await Promise.all([ensureFinanceDefaults(db, a), ensureFinanceDefaults(db, a), ensureFinanceDefaults(db, b)]);
+    const ca = (await financeOptions(db, a)).categories, cb = (await financeOptions(db, b)).categories; assert.equal(ca.length, 7);
+    const incomeCategory = ca.find(c => c.kind === "income")!, expenseCategory = ca.find(c => c.kind === "expense")!;
+    await saveAccount(db, a, today, accountData(checking, "Corrente")); await saveAccount(db, a, today, accountData(reserve, "Reserva", true)); await saveAccount(db, b, today, accountData(other, "B"));
+    const incomeId = randomUUID(), expenseId = randomUUID();
+    const income = entryInput.parse({ id: incomeId, expectedVersion: 0, accountId: checking, categoryId: incomeCategory.id, description: "Recebido em dezembro", amountMinor: "1.000,00", kind: "income", status: "settled", occurredOn: "2026-11-30", settledOn: today, notes: "" });
+    const expense = entryInput.parse({ ...income, id: expenseId, amountMinor: "600,00", categoryId: expenseCategory.id, kind: "expense", occurredOn: today, description: "Pago" });
+    await Promise.all([saveEntry(db, a, today, income), saveEntry(db, a, today, income)]); await saveEntry(db, a, today, expense);
+    await saveEntry(db, a, today, entryInput.parse({ ...income, id: randomUUID(), amountMinor: "500,00", status: "planned", occurredOn: "2026-12-20", settledOn: "", description: "A receber" }));
+    await saveEntry(db, a, today, entryInput.parse({ ...expense, id: randomUUID(), amountMinor: "200,00", status: "planned", occurredOn: "2026-12-20", settledOn: "", description: "A pagar" }));
+    const transfer = transferInput.parse({ id: randomUUID(), fromAccountId: checking, toAccountId: reserve, amountMinor: "200,00", occurredOn: today, description: "Aporte na reserva" });
+    await Promise.all([createTransfer(db, a, today, transfer), createTransfer(db, a, today, transfer)]);
+    const legs = await db.select().from(schema.financeTransactions).where(eq(schema.financeTransactions.transferId, transfer.id)); assert.equal(legs.length, 2);
+    let summary = await financeSummary(db, a, "2026-12", today);
+    assert.equal(summary.income, "100000"); assert.equal(summary.expense, "60000"); assert.equal(summary.net, "40000"); assert.equal(summary.reference, "20000"); assert.equal(summary.rate, "40,00%");
+    assert.equal(summary.reserve, "20000"); assert.equal(summary.totalBalance, "40000"); assert.equal(summary.balances.find(c => c.id === checking)!.balance, "20000");
+    assert.equal(summary.plannedIncome, "50000"); assert.equal(summary.plannedExpense, "20000");
+    assert.equal((await financeSummary(db, a, "2026-11", today)).income, "0"); assert.equal((await financeSummary(db, b, "2026-12", today)).totalBalance, "0");
+    assert.equal(await readEntry(db, b, incomeId), null); assert.equal((await listEntries(db, b, "2026-12")).length, 0);
+    await assert.rejects(saveEntry(db, b, today, { ...expense, expectedVersion: 1 }));
+    await assert.rejects(saveEntry(db, a, today, { ...income, id: randomUUID(), accountId: other }));
+    await assert.rejects(saveEntry(db, a, today, { ...income, id: randomUUID(), categoryId: cb[0].id }));
+    await assert.rejects(saveEntry(db, a, today, { ...income, id: randomUUID(), categoryId: expenseCategory.id }));
+    await assert.rejects(saveEntry(db, a, today, { ...income, id: randomUUID(), settledOn: "2026-12-05" }));
+    await assert.rejects(saveEntry(db, a, today, { ...income, id: randomUUID(), occurredOn: "2026-10-31" }));
+    await assert.rejects(createTransfer(db, a, today, { ...transfer, id: randomUUID(), toAccountId: other }));
+    await assert.rejects(saveEntry(db, a, today, { ...expense, id: legs[0].id, expectedVersion: 1 }));
+    await assert.rejects(saveAccount(db, a, today, { ...accountData(checking, "Corrente"), expectedVersion: 1, openingBalanceMinor: "100" }));
+    await assert.rejects(saveCategory(db, a, categoryInput.parse({ id: incomeCategory.id, expectedVersion: 1, name: "Novo tipo", kind: "expense" })));
+    await saveEntry(db, a, today, { ...expense, expectedVersion: 1, amountMinor: "65000" });
+    const edits = await Promise.allSettled([saveEntry(db, a, today, { ...expense, expectedVersion: 2, amountMinor: "70000" }), saveEntry(db, a, today, { ...expense, expectedVersion: 2, amountMinor: "80000" })]);
+    assert.equal(edits.filter(e => e.status === "fulfilled").length, 1);
+    const corrected = await readEntry(db, a, expenseId); assert.equal(corrected!.history.length, 3); assert.equal(corrected!.history.at(-1)!.snapshot.amountMinor, "60000");
+    summary = await financeSummary(db, a, "2026-12", today); assert.equal(summary.net, (100000n - BigInt(corrected!.entry.amountMinor)).toString());
+    await archiveFinanceItem(db, a, "account", reserve, 1, true); assert.equal((await financeSummary(db, a, "2026-12", today)).reserve, "20000");
+    await assert.rejects(createTransfer(db, a, today, { ...transfer, id: randomUUID() }));
+    await voidEntry(db, a, legs[0].id, 1);
+    const voidLegs = await db.select().from(schema.financeTransactions).where(eq(schema.financeTransactions.transferId, transfer.id)); assert.ok(voidLegs.every(l => l.status === "void" && l.version === 2));
+    assert.equal((await financeSummary(db, a, "2026-12", today)).reserve, "0"); await assert.rejects(createTransfer(db, a, today, transfer));
+    await voidEntry(db, a, incomeId, 1); assert.equal((await financeSummary(db, a, "2026-12", today)).rate, null);
+    await assert.rejects(voidEntry(db, b, expenseId, corrected!.entry.version));
+    // Monthly totals must include more than the visible page.
+    for (let i = 0; i < 51; i++) await saveEntry(db, a, today, { ...income, id: randomUUID(), amountMinor: "1", description: `Centavo ${i}` });
+    assert.equal((await listEntries(db, a, "2026-12")).length, 51); assert.equal((await financeSummary(db, a, "2026-12", today)).income, "51");
+    await assert.rejects(db.insert(schema.financeTransactions).values({ id: randomUUID(), userId: a, accountId: other, categoryId: incomeCategory.id, description: "Foreign account", amountMinor: "100", kind: "income", status: "settled", occurredOn: today, settledOn: today }));
+  } finally {
+    for (const owner of [a, b]) {
+      for (const table of [schema.financeEvents, schema.financeTransactions, schema.financeTransfers, schema.financeCategories, schema.financeAccounts]) await db.delete(table).where(eq(table.userId, owner));
+      await db.delete(schema.user).where(eq(schema.user.id, owner));
+    }
+    await client.end();
+  }
+});

@@ -71,6 +71,13 @@
       "when": 1796420719316,
       "tag": "0009_familiar_speedball",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "5",
+      "when": 1796424741997,
+      "tag": "0010_careful_sharon_carter",
+      "breakpoints": true
     }
   ]
 }
