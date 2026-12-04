@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getOwnerSession } from "@/lib/auth/server";
+import { getUserSession } from "@/lib/auth/server";
 import { getDatabase } from "@/lib/db/client";
 import { readConfig } from "@/lib/env";
 import { finishAuthorization } from "@/features/calendar/repository";
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const { config } = readConfig();
   if (!config) return new Response("Configuração indisponível.", { status: 503 });
-  const current = await getOwnerSession();
+  const current = await getUserSession();
   let target = "/login";
   if (current) {
     let notice = "failed";

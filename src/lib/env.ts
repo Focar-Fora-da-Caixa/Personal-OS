@@ -6,14 +6,15 @@ const configSchema = z.object({
   BETTER_AUTH_SECRET: z.string().min(32),
   GOOGLE_CLIENT_ID: z.string().min(1),
   GOOGLE_CLIENT_SECRET: z.string().min(1),
-  OWNER_EMAIL: z.email().transform((value) => value.trim().toLowerCase()),
+  // Legacy deployment fields are optional and no longer restrict public sign-in.
+  OWNER_EMAIL: z.email().transform((value) => value.trim().toLowerCase()).optional(),
   OWNER_GOOGLE_SUB: z.string().min(1).optional(),
 });
 
 export type AppConfig = z.infer<typeof configSchema>;
 
 export function readConfig(input: Record<string, string | undefined> = process.env): { config: AppConfig | null; missing: string[] } {
-  const parsed = configSchema.safeParse({ ...input, OWNER_GOOGLE_SUB: input.OWNER_GOOGLE_SUB || undefined });
+  const parsed = configSchema.safeParse({ ...input, OWNER_EMAIL: input.OWNER_EMAIL || undefined, OWNER_GOOGLE_SUB: input.OWNER_GOOGLE_SUB || undefined });
   const database = readDatabaseConfig(input);
   if (!parsed.success || !database.config) {
     return { config: null, missing: [...new Set([...(parsed.success ? [] : parsed.error.issues.map((issue) => String(issue.path[0]))), ...database.missing])] };

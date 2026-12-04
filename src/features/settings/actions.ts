@@ -2,13 +2,13 @@
 
 import { and, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { requireOwnerSession } from "@/lib/auth/server";
+import { requireUserSession } from "@/lib/auth/server";
 import { getDatabase } from "@/lib/db/client";
 import { preferences } from "@/lib/db/schema";
 import { preferencesInput, type PreferencesFormState } from "./schemas";
 
 export async function savePreferences(_previous: PreferencesFormState, formData: FormData): Promise<PreferencesFormState> {
-  const { user } = await requireOwnerSession();
+  const { user } = await requireUserSession();
   const parsed = preferencesInput.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { status: "error", message: "Confira o tema, o fuso horário e o início da semana." };
   const { expectedVersion, ...values } = parsed.data;

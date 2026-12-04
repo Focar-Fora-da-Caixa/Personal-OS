@@ -626,3 +626,82 @@ test("iCloud: credentials and selections are private per user; reconnect/disconn
     await assert.rejects(icloudRead(db, "wrong-key".repeat(8), a, async () => "never")); assert.equal((await icloudStatus(db, a)).state, "needs_reauth");
   } finally { await db.delete(schema.user).where(eq(schema.user.id, a)); await db.delete(schema.user).where(eq(schema.user.id, b)); await client.end(); }
 });
+
+test("beta Google: real OAuth handler registers two users, rejects forged/unverified sign-ins and extra scopes", async () => {
+  const { createAppAuth } = await import("../../src/lib/auth/configuration");
+  const { generateKeyPairSync, sign } = await import("node:crypto");
+  const url = new URL(process.env.DATABASE_URL || "http://invalid");
+  assert.ok(["localhost", "127.0.0.1"].includes(url.hostname) && url.pathname.endsWith("_test"));
+  const client = mysql.createPool({ uri: url.toString(), timezone: "Z", connectionLimit: 4 });
+  const db = drizzle({ client, schema, mode: "default" });
+  const base = "http://localhost:3117", tag = randomUUID(), originalFetch = globalThis.fetch;
+  const config = { BETTER_AUTH_URL: base, BETTER_AUTH_SECRET: "beta-auth-protocol-test-".repeat(3), GOOGLE_CLIENT_ID: "beta-client", GOOGLE_CLIENT_SECRET: "beta-client-secret", OWNER_EMAIL: "legacy-owner@example.com", OWNER_GOOGLE_SUB: "legacy-owner-subject" };
+  const auth = createAppAuth(db, config), { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  type Profile = { sub: string; email: string; verified: boolean; name: string };
+  const codes = new Map<string, { profile: Profile; nonce: string | null }>();
+  let exchanges = 0;
+  globalThis.fetch = async (input, init) => {
+    const endpoint = String(input);
+    if (endpoint === "https://www.googleapis.com/oauth2/v3/certs") return Response.json({ keys: [{ ...publicKey.export({ format: "jwk" }), kid: tag, alg: "RS256", use: "sig" }] });
+    assert.equal(endpoint, "https://oauth2.googleapis.com/token");
+    const body = new URLSearchParams(String(init?.body)); exchanges++;
+    assert.ok((body.get("code_verifier")?.length ?? 0) >= 43); assert.equal(body.get("client_id"), config.GOOGLE_CLIENT_ID);
+    assert.equal(body.get("redirect_uri"), `${base}/api/auth/callback/google`);
+    const record = codes.get(body.get("code") ?? ""); assert.ok(record);
+    const { profile, nonce } = record; const now = Math.floor(Date.now() / 1000);
+    const payload = `${encode({ alg: "RS256", kid: tag })}.${encode({ iss: "https://accounts.google.com", aud: config.GOOGLE_CLIENT_ID, sub: profile.sub, email: profile.email, email_verified: profile.verified, name: profile.name, iat: now, exp: now + 3600, ...(nonce ? { nonce } : {}) })}`;
+    return Response.json({ token_type: "Bearer", expires_in: 3600, scope: "openid email profile", access_token: "synthetic-access", id_token: `${payload}.${sign("RSA-SHA256", Buffer.from(payload), privateKey).toString("base64url")}` });
+  };
+  const headers = { Origin: base, "Content-Type": "application/json", "X-Forwarded-For": "127.0.0.1" };
+  const cookies = (r: Response) => r.headers.getSetCookie().map(v => v.split(";")[0]).join("; ");
+  const start = async (extra: Record<string, unknown> = {}) => auth.handler(new Request(`${base}/api/auth/sign-in/social`, { method: "POST", headers, body: JSON.stringify({ provider: "google", callbackURL: "/", errorCallbackURL: "/login?error=access", ...extra }) }));
+  async function login(profile: Profile) {
+    const response = await start(); assert.equal(response.status, 200);
+    const data = await response.json(), google = new URL(data.url);
+    assert.deepEqual(google.searchParams.get("scope")!.split(" ").sort(), ["email", "openid", "profile"]);
+    assert.notEqual(google.searchParams.get("include_granted_scopes"), "true"); assert.equal(google.searchParams.get("code_challenge_method"), "S256");
+    const code = randomUUID(); codes.set(code, { profile, nonce: google.searchParams.get("nonce") });
+    const callback = new URL(`${base}/api/auth/callback/google`); callback.search = new URLSearchParams({ code, state: google.searchParams.get("state")! }).toString();
+    return auth.handler(new Request(callback, { headers: { Cookie: cookies(response) } }));
+  }
+  const emails = [`a-${tag}@example.com`, `b-${tag}@example.com`, `unverified-${tag}@example.com`];
+  try {
+    await migrate(db, { migrationsFolder: "db/migrations" });
+    assert.equal((await start({ scopes: ["https://www.googleapis.com/auth/calendar.events.readonly"] })).status, 400);
+    assert.equal((await start({ additionalParams: { include_granted_scopes: "true" } })).status, 400);
+    assert.equal((await start({ callbackURL: "https://evil.example/" })).status, 403);
+    assert.equal((await start({ idToken: { token: "forged-token" } })).status, 404);
+    const first = await login({ sub: `first-${tag}`, email: emails[0], verified: true, name: "Beta A" });
+    assert.equal(first.status, 302); assert.ok(first.headers.get("location")?.endsWith("/"));
+    const firstCookie = cookies(first); assert.ok(firstCookie.includes("session_token"));
+    const second = await login({ sub: `second-${tag}`, email: emails[1], verified: true, name: "Beta B" });
+    assert.equal(second.status, 302); const secondCookie = cookies(second); assert.ok(secondCookie.includes("session_token"));
+    const a = await auth.api.getSession({ headers: new Headers({ Cookie: firstCookie }) }), b = await auth.api.getSession({ headers: new Headers({ Cookie: secondCookie }) });
+    assert.ok(a && b); assert.notEqual(a.user.id, b.user.id); assert.equal(a.user.email, emails[0]); assert.equal(b.user.email, emails[1]);
+    await Promise.all([ensureUserDefaults(db, a.user.id), ensureUserDefaults(db, a.user.id), ensureUserDefaults(db, b.user.id)]);
+    const areasA = await listUserAreas(db, a.user.id), areasB = await listUserAreas(db, b.user.id);
+    assert.equal(areasA.length, 8); assert.equal(areasB.length, 8); assert.ok(areasA.every(area => !areasB.some(other => other.id === area.id)));
+    const task = await captureTask(db, a.user.id, { title: "Private beta A", scheduledDate: null });
+    assert.equal((await listTasks(db, b.user.id)).length, 0);
+    await assert.rejects(updateTask(db, b.user.id, { id: task, title: "Attack", description: "", status: "done", archive: "no", scheduledDate: null, expectedVersion: 1 }));
+    const repeat = await login({ sub: `first-${tag}`, email: emails[0], verified: true, name: "Beta A" });
+    const again = await auth.api.getSession({ headers: new Headers({ Cookie: cookies(repeat) }) }); assert.equal(again!.user.id, a.user.id);
+    const count = exchanges;
+    const invalid = await auth.handler(new Request(`${base}/api/auth/callback/google?code=invalid&state=forged-state`)); assert.equal(invalid.status, 302); assert.equal(exchanges, count);
+    const denied = await login({ sub: `unverified-${tag}`, email: emails[2], verified: false, name: "Unverified" }); assert.equal(cookies(denied).includes("session_token="), false);
+    assert.equal((await db.select().from(schema.user).where(eq(schema.user.email, emails[2]))).length, 0);
+    const collision = await login({ sub: `different-subject-${tag}`, email: emails[0], verified: true, name: "Collision" }); assert.equal(cookies(collision).includes("session_token="), false);
+    const signout = await auth.handler(new Request(`${base}/api/auth/sign-out`, { method: "POST", headers: { ...headers, Cookie: firstCookie }, body: "{}" })); assert.equal(signout.status, 200);
+    assert.equal(await auth.api.getSession({ headers: new Headers({ Cookie: firstCookie }) }), null);
+  } finally {
+    globalThis.fetch = originalFetch;
+    for (const email of emails) {
+      const [person] = await db.select().from(schema.user).where(eq(schema.user.email, email)); if (!person) continue;
+      for (const table of [schema.taskEvents, schema.tasks, schema.personalValues, schema.areas]) await db.delete(table).where(eq(table.userId, person.id));
+      await db.delete(schema.user).where(eq(schema.user.id, person.id));
+    }
+    await db.delete(schema.verification).where(sql`${schema.verification.expiresAt} < NOW()`);
+    await client.end();
+  }
+});

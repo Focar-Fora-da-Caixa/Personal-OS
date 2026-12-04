@@ -3,19 +3,17 @@ import { icloudStatus } from "@/features/calendar/icloud/repository";
 import { connectionStatus } from "@/features/calendar/repository";
 import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
-import { requireOwnerSession } from "@/lib/auth/server";
+import { requireUserSession } from "@/lib/auth/server";
 import { getDatabase } from "@/lib/db/client";
 import { preferences } from "@/lib/db/schema";
-import { ensureUserDefaults } from "@/features/settings/bootstrap";
 import { PreferencesForm } from "@/features/settings/components/preferences-form";
 import { SignOutButton } from "@/features/auth/components/auth-buttons";
 
 export const metadata: Metadata = { title: "Configurações" };
 
 export default async function SettingsPage() {
-  const { user } = await requireOwnerSession();
+  const { user } = await requireUserSession();
   const db = getDatabase();
-  await ensureUserDefaults(db, user.id);
   const calendar = await connectionStatus(db, user.id);
   const icloud = await icloudStatus(db, user.id);
   const [settings] = await db.select().from(preferences).where(eq(preferences.userId, user.id));

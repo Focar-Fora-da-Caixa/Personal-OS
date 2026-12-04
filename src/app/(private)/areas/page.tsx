@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { requireOwnerSession } from "@/lib/auth/server";
+import { requireUserSession } from "@/lib/auth/server";
 import { getDatabase } from "@/lib/db/client";
 import { ensureUserDefaults } from "@/features/settings/bootstrap";
 import { readAreas } from "@/features/areas/repository";
@@ -8,7 +8,7 @@ import { AreaForm, AreaStateForm } from "@/features/areas/components/forms";
 
 export const metadata: Metadata = { title: "Áreas da vida" };
 export default async function AreasPage({ searchParams }: { searchParams: Promise<{ filter?: string }> }) {
-  const { user } = await requireOwnerSession();
+  const { user } = await requireUserSession();
   const db = getDatabase();
   await ensureUserDefaults(db, user.id);
   const all = await readAreas(db, user.id);

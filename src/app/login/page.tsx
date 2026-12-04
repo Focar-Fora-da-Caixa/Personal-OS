@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ArrowUpRight, CalendarDays, CircleCheck, LockKeyhole } from "lucide-react";
 import { Brand } from "@/components/layout/brand";
 import { SignInButton } from "@/features/auth/components/auth-buttons";
@@ -22,12 +23,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       </section>
       <section className="login-card" aria-labelledby="login-title">
         <span className="access-icon"><LockKeyhole size={24} aria-hidden="true" /></span>
+        <p className="eyebrow">Beta gratuito · Conta individual</p>
         <h2 id="login-title">Seu espaço começa aqui.</h2>
-        <p>Entre com sua conta Google autorizada para acessar o Personal OS.</p>
+        <p>Entre com Google para criar seu espaço ou continuar de onde parou.</p>
         <SignInButton enabled={ready} />
-        {!ready && <div className="setup-notice" role="status"><strong>Acesso em preparação</strong><p>O login estará disponível após a configuração da conta autorizada.</p></div>}
-        {error && <p className="form-error" role="alert">Não foi possível concluir o acesso. Use a conta autorizada ou tente novamente.</p>}
-        <p className="login-privacy">Seus registros são privados. Conectar a agenda ou os arquivos será uma escolha separada.</p>
+        {!ready && <div className="setup-notice" role="status"><strong>Acesso em preparação</strong><p>O login estará disponível após a configuração do serviço.</p></div>}
+        {error && <p className="form-error" role="alert">Não foi possível concluir o acesso. Tente novamente com uma conta Google com email verificado.</p>}
+        <p className="login-privacy">Seus registros são privados. Conectar a agenda ou os arquivos será uma escolha separada.</p><Link className="text-link login-data-link" href="/privacy">Como cuidamos dos seus dados</Link>
       </section>
     </main>
     <footer className="login-footer"><span>Seus princípios, sempre por perto.</span><div className="login-values">{DEFAULT_VALUES.map((value) => <span key={value.code}>{value.name}</span>)}</div></footer>

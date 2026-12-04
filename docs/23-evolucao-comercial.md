@@ -1,6 +1,6 @@
 # Evolução para distribuição e venda
 
-Decisão de produto registrada em 04/12/2026: Personal OS deverá poder ser distribuído/vendido no futuro. A versão atual continua privada. A presença de `user_id` e testes de isolamento é uma base, não um aceite para abrir cadastros.
+Decisão de produto registrada em 04/12/2026: Personal OS deverá poder ser distribuído/vendido no futuro. O piloto começou privado. A prioridade seguinte passou a ser um beta gratuito aberto a contas Google verificadas, descrito em [beta gratuito](24-beta-gratuito.md). A presença de `user_id` e testes de isolamento é uma base, não um aceite para abrir cadastros.
 
 ## Caminho recomendado
 
@@ -26,4 +26,4 @@ O produto mantém contas e dados pessoais separados. Cada usuário autoriza suas
 
 ## Próxima decisão comercial
 
-Antes do beta externo, escolher o modelo de distribuição, o primeiro público, o que entra no plano inicial e quantas pessoas participarão. Até lá, manter o app privado e avançar no escopo funcional já aprovado.
+Antes do beta externo, escolher o modelo de distribuição, o primeiro público, o que entra no plano inicial e quantas pessoas participarão. A decisão posterior priorizou o acesso gratuito sem convite. Manter a cobrança desativada e avançar nos critérios operacionais enquanto o beta recebe os primeiros usuários.

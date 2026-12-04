@@ -14,7 +14,7 @@ O produto contempla planejamento diário/semanal, hábitos com frequência e his
 
 ## Estado atual
 
-Fundação publicada com login Google privado. O primeiro incremento diário implementa Inbox de tarefas, planejamento por data com uma prioridade principal e três secundárias, lista central de tarefas, hábitos diários ou em dias específicos, registro de quantidade e histórico de 30 dias. A Home consulta os mesmos dados e preserva os cinco valores.
+Fundação publicada; o piloto de login Google privado evolui para [beta gratuito com contas individuais](24-beta-gratuito.md). O primeiro incremento diário implementa Inbox de tarefas, planejamento por data com uma prioridade principal e três secundárias, lista central de tarefas, hábitos diários ou em dias específicos, registro de quantidade e histórico de 30 dias. A Home consulta os mesmos dados e preserva os cinco valores.
 
 O primeiro incremento de planejamento acrescenta Weekly, projetos e metas com vínculos à tarefa única. Recorrências diárias/semanais/mensais de tarefas, pausas e edição de vigência dos hábitos foram acrescentadas. Hábitos semanais/mensais e edição dos modelos recorrentes também estão entregues. A primeira revisão semanal está preparada conforme [revisão semanal](20-revisao-semanal.md), condicionada à publicação após migration. Revisões dos outros períodos, demais recursos de planejamento e integrações Calendar/Drive/Sheets permanecem nas próximas etapas. O percurso de uso foi validado com sessão de teste local; isso não substitui o aceite de uso do proprietário. Nenhum dado fictício é apresentado como progresso pessoal real.
 
@@ -22,4 +22,4 @@ O anexo funcional original e os detalhes internos da infraestrutura são preserv
 
 ## Distribuição futura
 
-O produto deverá poder ser distribuído/vendido após o piloto privado. Acesso público, planos e cobrança ainda não foram liberados. Ver [evolução comercial](23-evolucao-comercial.md) e [conexão direta iCloud](22-icloud-calendar.md).
+O produto deverá poder ser distribuído/vendido após o piloto privado. Acesso gratuito por conta Google individual foi priorizado; planos e cobrança continuam pendentes. Ver [evolução comercial](23-evolucao-comercial.md) e [conexão direta iCloud](22-icloud-calendar.md).

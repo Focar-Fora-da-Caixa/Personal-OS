@@ -14,7 +14,7 @@ export function SignInButton({ enabled }: { enabled: boolean }) {
     setPending(true); setError("");
     try {
       const result = await authClient.signIn.social({ provider: "google", callbackURL: "/", errorCallbackURL: "/login?error=access" });
-      if (result.error) { setError("Não foi possível entrar. Confira a conta autorizada e tente novamente."); setPending(false); }
+      if (result.error) { setError("Não foi possível entrar. Tente novamente com sua conta Google."); setPending(false); }
     } catch { setError("Não foi possível conectar. Tente novamente."); setPending(false); }
   }
   return <><button className="button primary sign-in" disabled={!enabled || pending} onClick={signIn}>{pending ? "Conectando…" : "Entrar com Google"}<ArrowRight size={18} aria-hidden="true" /></button>{error && <p className="form-error" role="alert">{error}</p>}</>;

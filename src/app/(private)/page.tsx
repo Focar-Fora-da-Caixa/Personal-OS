@@ -3,10 +3,9 @@ import { readGoalJourneys } from "@/features/planning/repository";
 import { GoalJourneyDashboard } from "@/features/planning/components/goal-journey";
 import { asc, eq } from "drizzle-orm";
 import { ArrowUpRight, CalendarDays, Compass } from "lucide-react";
-import { requireOwnerSession } from "@/lib/auth/server";
+import { requireUserSession } from "@/lib/auth/server";
 import { getDatabase } from "@/lib/db/client";
 import { personalValues, preferences } from "@/lib/db/schema";
-import { ensureUserDefaults } from "@/features/settings/bootstrap";
 import { listUserAreas } from "@/features/settings/repository";
 
 import { todayIn, shiftDate } from "@/features/daily/domain";
@@ -15,9 +14,8 @@ import { CaptureForm } from "@/features/daily/components/forms";
 import { HabitsForDay, TaskList } from "@/features/daily/components/views";
 
 export default async function HomePage() {
-  const { user } = await requireOwnerSession();
+  const { user } = await requireUserSession();
   const db = getDatabase();
-  await ensureUserDefaults(db, user.id);
   const [values, lifeAreas, [settings]] = await Promise.all([
     db.select().from(personalValues).where(eq(personalValues.userId, user.id)).orderBy(asc(personalValues.sortOrder)),
     listUserAreas(db, user.id),

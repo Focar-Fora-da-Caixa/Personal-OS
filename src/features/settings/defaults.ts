@@ -11,7 +11,7 @@ export const DEFAULT_AREAS = [
   { code: "health", name: "Saúde" },
   { code: "finance", name: "Finanças" },
   { code: "career", name: "Carreira e negócios" },
-  { code: "music", name: "Guitarra e música" },
+  { code: "music", name: "Arte e criatividade" },
   { code: "relationships", name: "Relacionamentos" },
   { code: "personal-development", name: "Desenvolvimento pessoal" },
   { code: "leisure", name: "Vida pessoal e lazer" },

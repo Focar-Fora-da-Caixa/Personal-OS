@@ -1,7 +1,10 @@
-export function isOwnerEmail(email: string, emailVerified: boolean, ownerEmail: string) {
-  return emailVerified && email.trim().toLowerCase() === ownerEmail.trim().toLowerCase();
-}
+import { z } from "zod";
 
-export function isOwnerAccount(provider: string, subject: string, pinnedSubject?: string) {
-  return provider === "google" && subject.length > 0 && (!pinnedSubject || subject === pinnedSubject);
+export function isVerifiedEmail(email: string, emailVerified: boolean) {
+  return emailVerified === true && z.email().safeParse(email.trim()).success;
 }
+export function isGoogleAccount(provider: string, subject: string) {
+  return provider === "google" && subject.trim().length > 0;
+}
+export const LOGIN_SCOPES = ["openid", "email", "profile"] as const;
+export function isBasicLoginScope(scope: string) { return (LOGIN_SCOPES as readonly string[]).includes(scope); }
