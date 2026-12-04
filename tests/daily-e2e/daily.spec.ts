@@ -234,6 +234,57 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
     await page.screenshot({ path: testInfo.outputPath("project-board-desktop.png"), fullPage: true });
     await page.goto("/daily");
     await expect(page.getByRole("button", { name: `Reabrir ${sharedTask.title}`, exact: true })).toBeVisible();
+    await page.goto("/areas");
+    const newArea = page.getByRole("form", { name: "Nova área", exact: true });
+    await newArea.getByLabel("Nome da área", { exact: true }).fill("Comunidade do percurso");
+    await newArea.getByLabel("O que esta área representa", { exact: true }).fill("Participação e serviço.");
+    await newArea.getByLabel("Posição na lista", { exact: true }).fill("1");
+    await newArea.getByRole("button", { name: "Criar área", exact: true }).click();
+    const customArea = page.getByRole("article", { name: "Área Comunidade do percurso", exact: true });
+    await expect(customArea).toBeVisible();
+    await expect(page.locator(".area-card").first()).toHaveAccessibleName("Área Comunidade do percurso");
+    await customArea.getByText("Editar e organizar", { exact: true }).click();
+    await customArea.getByLabel("Nome da área", { exact: true }).fill("Comunidade e serviço");
+    await customArea.getByLabel("Posição na lista", { exact: true }).fill("2");
+    await customArea.getByRole("button", { name: "Salvar área", exact: true }).click();
+    await expect(page.locator(".area-card").nth(1)).toHaveAccessibleName("Área Comunidade e serviço");
+    await page.reload();
+    await expect(page.locator(".area-card").nth(1)).toHaveAccessibleName("Área Comunidade e serviço");
+    const [linkedGoal] = await db.select().from(s.goals).where(eq(s.goals.userId, userId));
+    const [linkedArea] = (await db.select().from(s.areas).where(eq(s.areas.userId, userId))).filter(area => area.id === linkedGoal.areaId);
+    const linkedAreaCard = page.getByRole("article", { name: `Área ${linkedArea.name}`, exact: true });
+    await linkedAreaCard.getByText("Editar e organizar", { exact: true }).click();
+    await linkedAreaCard.getByRole("button", { name: "Arquivar área", exact: true }).click();
+    await expect(linkedAreaCard).toHaveCount(0);
+    await page.goto(`/goals/${linkedGoal.id}`);
+    await expect(page.getByRole("combobox", { name: "Área da vida", exact: true })).toHaveValue(linkedArea.id);
+    await expect(page.getByRole("combobox", { name: "Área da vida", exact: true }).locator("option:checked")).toHaveText(`${linkedArea.name} (arquivada)`);
+    await page.getByLabel("Progresso informado (%)", { exact: true }).fill("30");
+    await page.getByRole("button", { name: "Salvar meta", exact: true }).click();
+    await expect(page.getByText("Progresso informado: 30%.", { exact: true })).toBeVisible();
+    await page.goto("/goals");
+    await expect(page.getByRole("combobox", { name: "Área da vida", exact: true }).locator(`option[value="${linkedArea.id}"]`)).toHaveCount(0);
+    await page.goto(`/projects/${sharedTask.projectId}`);
+    await expect(page.getByRole("combobox", { name: "Área da vida", exact: true })).toHaveValue(linkedArea.id);
+    await page.getByRole("button", { name: "Salvar projeto", exact: true }).click();
+    await expect(page.getByText("Projeto salvo.", { exact: true })).toBeVisible();
+    await page.goto("/areas?filter=archived");
+    await expect(linkedAreaCard).toBeVisible();
+    await linkedAreaCard.getByRole("button", { name: "Restaurar área", exact: true }).click();
+    await expect(linkedAreaCard).toHaveCount(0);
+    await page.getByRole("link", { name: "Ativas", exact: true }).click();
+    await expect(page.locator(".area-card").last()).toHaveAccessibleName(`Área ${linkedArea.name}`);
+    for (const width of [360, 768, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 1000 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `áreas em ${width}px`).toBeTruthy();
+    }
+    await page.screenshot({ path: testInfo.outputPath("areas-desktop.png"), fullPage: true });
+    await page.setViewportSize({ width: 360, height: 900 });
+    await page.screenshot({ path: testInfo.outputPath("areas-mobile.png"), fullPage: false });
+    await page.goto("/");
+    await expect(page.locator(".areas-list li").first()).toHaveText("Comunidade e serviço");
+    for (const value of ["Disciplina", "Constância", "Confiança", "Confiabilidade", "Temperança"]) await expect(page.getByRole("heading", { name: value, exact: true })).toBeVisible();
+
 
   } finally {
     for (const table of [s.weeklyPriorities, s.weeklyPlans, s.taskGoals, s.projectGoals, s.habitLogs, s.habitPauses, s.habitSchedules, s.habits, s.dailyPriorities, s.dailyPlans, s.taskEvents, s.tasks, s.taskRecurrenceRules, s.projects, s.goals, s.personalValues, s.areas]) await db.delete(table).where(eq(table.userId, userId));

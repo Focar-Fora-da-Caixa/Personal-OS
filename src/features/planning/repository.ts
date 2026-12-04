@@ -20,9 +20,9 @@ export async function readGoalJourneys(db: Database, userId: string, tasks: type
   return goals.map(goal => goalJourney(goal, tasks, projects, taskLinks, projectLinks, today, timezone));
 }
 const conflict = () => new DomainError("Este registro mudou em outra aba. Recarregue para continuar.");
-async function requireArea(db: Reader, userId: string, id: string) {
-  const [area] = await db.select().from(s.areas).where(and(eq(s.areas.userId, userId), eq(s.areas.id, id), isNull(s.areas.archivedAt)));
-  if (!area) throw new DomainError("Escolha uma área ativa da sua vida.");
+async function requireArea(db: Reader, userId: string, id: string, currentAreaId?: string | null) {
+  const [area] = await db.select().from(s.areas).where(and(eq(s.areas.userId, userId), eq(s.areas.id, id))).for("update");
+  if (!area || (area.archivedAt && currentAreaId !== id)) throw new DomainError("Escolha uma área ativa da sua vida.");
 }
 async function requireGoals(db: Reader, userId: string, ids: string[]) {
   for (const id of new Set(ids)) {
@@ -32,7 +32,7 @@ async function requireGoals(db: Reader, userId: string, ids: string[]) {
 }
 export async function planningOptions(db: Database, userId: string) {
   const [areas, projects, goals] = await Promise.all([
-    db.select().from(s.areas).where(and(eq(s.areas.userId, userId), isNull(s.areas.archivedAt))).orderBy(asc(s.areas.sortOrder)),
+    db.select().from(s.areas).where(eq(s.areas.userId, userId)).orderBy(asc(s.areas.archivedAt), asc(s.areas.sortOrder), asc(s.areas.id)),
     db.select().from(s.projects).where(and(eq(s.projects.userId, userId), isNull(s.projects.archivedAt))).orderBy(desc(s.projects.createdAt)),
     db.select().from(s.goals).where(and(eq(s.goals.userId, userId), isNull(s.goals.archivedAt))).orderBy(desc(s.goals.createdAt)),
   ]);
@@ -42,7 +42,9 @@ export async function saveGoal(db: Database, userId: string, input: z.infer<type
   const { id: givenId, expectedVersion, archive, ...values } = input;
   const id = givenId || randomUUID();
   await db.transaction(async tx => {
-    await requireArea(tx, userId, input.areaId);
+    const [current] = givenId ? await tx.select().from(s.goals).where(and(eq(s.goals.userId, userId), eq(s.goals.id, givenId), isNull(s.goals.archivedAt))).for("update") : [];
+    if (givenId && (!current || current.version !== expectedVersion)) throw conflict();
+    await requireArea(tx, userId, input.areaId, current?.areaId);
     if (!givenId) {
       if (expectedVersion !== 0 || archive === "yes") throw conflict();
       await tx.insert(s.goals).values({ id, userId, ...values });
@@ -57,7 +59,9 @@ export async function saveProject(db: Database, userId: string, input: z.infer<t
   const { id: givenId, expectedVersion, archive, goalIds, ...values } = input;
   const id = givenId || randomUUID();
   await db.transaction(async tx => {
-    await requireArea(tx, userId, input.areaId); await requireGoals(tx, userId, goalIds);
+    const [current] = givenId ? await tx.select().from(s.projects).where(and(eq(s.projects.userId, userId), eq(s.projects.id, givenId), isNull(s.projects.archivedAt))).for("update") : [];
+    if (givenId && (!current || current.version !== expectedVersion)) throw conflict();
+    await requireArea(tx, userId, input.areaId, current?.areaId); await requireGoals(tx, userId, goalIds);
     if (!givenId) {
       if (expectedVersion !== 0 || archive === "yes") throw conflict();
       await tx.insert(s.projects).values({ id, userId, ...values });
@@ -76,7 +80,7 @@ export async function saveTaskLinks(db: Database, userId: string, input: z.infer
   await db.transaction(async tx => {
     const [current] = await tx.select().from(s.tasks).where(and(eq(s.tasks.userId, userId), eq(s.tasks.id, input.id), isNull(s.tasks.archivedAt))).for("update");
     if (!current || current.version !== input.expectedVersion) throw conflict();
-    if (input.areaId) await requireArea(tx, userId, input.areaId);
+    if (input.areaId) await requireArea(tx, userId, input.areaId, current.areaId);
     if (input.projectId) {
       const [project] = await tx.select().from(s.projects).where(and(eq(s.projects.userId, userId), eq(s.projects.id, input.projectId)));
       if (!project || (project.archivedAt && current.projectId !== project.id)) throw new DomainError("Escolha um projeto ativo.");

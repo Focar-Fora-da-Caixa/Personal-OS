@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readAreas, saveArea, changeAreaState } from "../../src/features/areas/repository";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { and, eq, sql } from "drizzle-orm";
@@ -233,5 +234,66 @@ test("rotinas: geração concorrente idempotente e histórico de hábitos sem re
       await db.delete(schema.user).where(eq(schema.user.id, userId));
     }
     await pool.end();
+  }
+});
+
+test("áreas: ordenação, isolamento, concorrência, arquivo e vínculos preservados", async () => {
+  const url = new URL(process.env.DATABASE_URL || "http://invalid");
+  assert.ok(["localhost", "127.0.0.1"].includes(url.hostname) && url.pathname.endsWith("_test"));
+  const client = mysql.createPool({ uri: url.toString(), timezone: "Z", connectionLimit: 4 });
+  const db = drizzle({ client, schema, mode: "default" });
+  const a = randomUUID(), b = randomUUID();
+  try {
+    await migrate(db, { migrationsFolder: "db/migrations" });
+    await db.insert(schema.user).values([a, b].map(id => ({ id, name: "Teste de áreas", email: `${id}@example.com`, emailVerified: true })));
+    await ensureUserDefaults(db, a); await ensureUserDefaults(db, b);
+    const input = { id: "", expectedVersion: 0, name: "Comunidade", description: "Servir", position: 1 };
+    const id = await saveArea(db, a, input);
+    let areas = await readAreas(db, a);
+    assert.equal(areas[0].id, id);
+    assert.deepEqual(areas.map(area => area.sortOrder), areas.map((_, i) => i));
+    await assert.rejects(saveArea(db, b, { ...input, id, expectedVersion: 1 }));
+    await assert.rejects(saveArea(db, a, { ...input, name: "COMUNIDADE" }));
+    const attempts = await Promise.allSettled([1, 2].map(position => saveArea(db, a, { ...input, id, expectedVersion: 1, position, name: "Área própria" })));
+    assert.equal(attempts.filter(item => item.status === "fulfilled").length, 1);
+    await ensureUserDefaults(db, a);
+    areas = await readAreas(db, a);
+    assert.equal(areas.find(area => area.id === id)?.name, "Área própria");
+    assert.deepEqual(areas.map(area => area.sortOrder), areas.map((_, i) => i));
+    const goal = { id: "", expectedVersion: 0, title: "Meta da área", description: "", areaId: id, horizonMonths: 6, dueDate: null, status: "active" as const, manualProgress: 0, archive: "no" as const };
+    const goalId = await saveGoal(db, a, goal);
+    const project = { id: "", expectedVersion: 0, title: "Projeto da área", description: "", areaId: id, startDate: null, dueDate: null, status: "planned" as const, archive: "no" as const, goalIds: [] };
+    const projectId = await saveProject(db, a, project);
+    const taskId = await captureTask(db, a, { title: "Tarefa da área", scheduledDate: null, goalId });
+    const habit = { name: "Hábito da área", areaId: id, frequency: "daily" as const, weekdays: [], target: "1", unit: "vez" };
+    await createHabit(db, a, "America/Sao_Paulo", "2026-12-04", habit);
+    assert.deepEqual((await readAreas(db, a)).find(area => area.id === id)?.counts, { tasks: 1, projects: 1, goals: 1, habits: 1 });
+    await changeAreaState(db, a, { id, expectedVersion: 2, operation: "archive" });
+    await ensureUserDefaults(db, a);
+    assert.ok((await readAreas(db, a)).find(area => area.id === id)?.archivedAt);
+    await assert.rejects(changeAreaState(db, b, { id, expectedVersion: 3, operation: "restore" }));
+    await saveGoal(db, a, { ...goal, id: goalId, expectedVersion: 1, manualProgress: 20 });
+    await saveProject(db, a, { ...project, id: projectId, expectedVersion: 1, title: "Projeto editado" });
+    await saveTaskLinks(db, a, { id: taskId, expectedVersion: 1, areaId: id, projectId: null, goalIds: [goalId] });
+    await assert.rejects(saveGoal(db, a, goal));
+    await assert.rejects(saveProject(db, a, project));
+    await assert.rejects(createHabit(db, a, "America/Sao_Paulo", "2026-12-04", habit));
+    const freshTask = await captureTask(db, a, { title: "Sem área", scheduledDate: null });
+    await assert.rejects(saveTaskLinks(db, a, { id: freshTask, expectedVersion: 1, areaId: id, projectId: null, goalIds: [] }));
+    await changeAreaState(db, a, { id, expectedVersion: 3, operation: "restore" });
+    areas = await readAreas(db, a);
+    assert.equal(areas.at(-1)?.id, id);
+    for (const area of areas.filter(area => area.id !== id)) {
+      const current = (await readAreas(db, a)).find(item => item.id === area.id)!;
+      await changeAreaState(db, a, { id: area.id, expectedVersion: current.version, operation: "archive" });
+    }
+    const last = (await readAreas(db, a)).find(area => area.id === id)!;
+    await assert.rejects(changeAreaState(db, a, { id, expectedVersion: last.version, operation: "archive" }), /pelo menos uma/);
+  } finally {
+    for (const owner of [a, b]) {
+      for (const table of [schema.habitSchedules, schema.habits, schema.taskGoals, schema.projectGoals, schema.taskEvents, schema.tasks, schema.projects, schema.goals, schema.personalValues, schema.areas]) await db.delete(table).where(eq(table.userId, owner));
+      await db.delete(schema.user).where(eq(schema.user.id, owner));
+    }
+    await client.end();
   }
 });
