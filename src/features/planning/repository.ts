@@ -94,7 +94,7 @@ export async function saveTaskLinks(db: Database, userId: string, input: z.infer
     if (savedGoalIds.length) await tx.insert(s.taskGoals).values(savedGoalIds.map(goalId => ({ userId, taskId: input.id, goalId })));
   });
 }
-export async function readWeek(db: Database, userId: string, date: string, weekStartsOn: number) {
+export async function readWeek(db: Reader, userId: string, date: string, weekStartsOn: number) {
   const [plan] = await db.select().from(s.weeklyPlans).where(and(eq(s.weeklyPlans.userId, userId), lte(s.weeklyPlans.startsOn, date), gte(s.weeklyPlans.endsOn, date)));
   const startsOn = plan?.startsOn ?? startOfWeek(date, weekStartsOn);
   const priorities = plan ? await db.select().from(s.weeklyPriorities).where(and(eq(s.weeklyPriorities.userId, userId), eq(s.weeklyPriorities.planId, plan.id))).orderBy(asc(s.weeklyPriorities.slot)) : [];

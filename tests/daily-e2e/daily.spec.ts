@@ -169,7 +169,7 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
     await page.screenshot({ path: testInfo.outputPath("habit-rules-desktop.png"), fullPage: true });
     await page.goto(`/habits?date=${tomorrow}`);
     await expect(page.getByText("Meta: 10 copos", { exact: true })).toBeVisible();
-    for (const route of ["/", "/daily", "/inbox", "/tasks", "/habits", "/weekly", "/projects", "/goals", "/tasks/recurring", habitPath]) {
+    for (const route of ["/", "/daily", "/inbox", "/tasks", "/habits", "/weekly", "/projects", "/goals", "/tasks/recurring", "/reviews", habitPath]) {
       await page.goto(route);
       for (const width of [360, 768, 1280, 1440]) {
         await page.setViewportSize({ width, height: 1000 });
@@ -416,9 +416,80 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
     expect(freshModelTasks.every(task => task.title === "Rotina atualizada" && task.projectId === sharedTask.projectId)).toBeTruthy();
     const occurrenceDates = afterModel.filter(task => task.recurrenceRuleId === beforeModel[0].recurrenceRuleId).map(task => task.occurrenceDate);
     expect(new Set(occurrenceDates).size).toBe(occurrenceDates.length);
+    await page.goto("/reviews");
+    await page.getByRole("link", { name: "Revisar semana anterior", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "O que esta semana te ensinou?", exact: true })).toBeVisible();
+    const reviewStart = await page.locator('input[name="startsOn"]').inputValue();
+    await page.getByLabel("O que funcionou nesta semana?", { exact: true }).fill("Aprendizado do percurso");
+    await page.getByLabel("O que você aprendeu?", { exact: true }).fill("Escolhi menos prioridades.");
+    page.once("dialog", dialog => dialog.dismiss());
+    await page.getByRole("link", { name: "Todas as revisões", exact: true }).click();
+    await expect(page).toHaveURL(/\/reviews\/new/);
+    await expect(page.getByLabel("O que funcionou nesta semana?", { exact: true })).toHaveValue("Aprendizado do percurso");
+    await page.getByRole("button", { name: "Salvar rascunho", exact: true }).click();
+    await expect(page).toHaveURL(/\/reviews\/[0-9a-f-]{36}$/);
+    const reviewPath = new URL(page.url()).pathname;
+    await page.reload();
+    await expect(page.getByLabel("O que funcionou nesta semana?", { exact: true })).toHaveValue("Aprendizado do percurso");
+    const plannedMetric = page.locator(".review-metrics > div").filter({ has: page.getByText("Tarefas planejadas", { exact: true }) }).locator("dd");
+    await expect(plannedMetric).toHaveText("0");
+    await page.getByRole("button", { name: "Concluir revisão", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Reflexão concluída", exact: true })).toBeVisible();
+    await expect(page.getByText("Preservado na conclusão", { exact: true })).toBeVisible();
+    await page.goto("/inbox");
+    await page.getByLabel("Nova tarefa", { exact: true }).fill("Tarefa retroativa da revisão");
+    await page.getByRole("button", { name: "Adicionar tarefa", exact: true }).click();
+    const retroTask = page.locator(".task-row").filter({ has: page.getByText("Tarefa retroativa da revisão", { exact: true }) });
+    await retroTask.getByText("Editar e planejar", { exact: true }).click();
+    await retroTask.getByLabel("Planejada para", { exact: true }).fill(reviewStart);
+    await retroTask.getByRole("button", { name: "Salvar tarefa", exact: true }).click();
+    await expect(retroTask).toHaveCount(0);
+    await page.goto(reviewPath);
+    await expect(plannedMetric).toHaveText("0");
+    await page.getByRole("button", { name: "Reabrir revisão", exact: true }).click();
+    await expect(page.getByLabel("O que funcionou nesta semana?", { exact: true })).toHaveValue("Aprendizado do percurso");
+    await expect(plannedMetric).toHaveText("1");
+    const staleReviewPage = await context.newPage();
+    await staleReviewPage.goto(reviewPath);
+    await expect(staleReviewPage.getByLabel("O que funcionou nesta semana?", { exact: true })).toHaveValue("Aprendizado do percurso");
+    await page.getByLabel("O que funcionou nesta semana?", { exact: true }).fill("Aprendizado atualizado");
+    await page.getByRole("button", { name: "Salvar rascunho", exact: true }).click();
+    await expect(page.locator('input[name="expectedVersion"]')).toHaveValue("4");
+    await staleReviewPage.getByLabel("O que funcionou nesta semana?", { exact: true }).fill("Dados antigos");
+    await staleReviewPage.getByRole("button", { name: "Salvar rascunho", exact: true }).click();
+    await expect(staleReviewPage.getByText("Esta revisão mudou em outra aba. Recarregue antes de salvar novamente.", { exact: true })).toBeVisible();
+    await expect(staleReviewPage.getByLabel("O que funcionou nesta semana?", { exact: true })).toHaveValue("Dados antigos");
+    await staleReviewPage.close();
+    await page.getByRole("button", { name: "Concluir revisão", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Reflexão concluída", exact: true })).toBeVisible();
+    await expect(page.getByText("Ver versão concluída", { exact: true })).toHaveCount(2);
+    await page.getByText("Ver versão concluída", { exact: true }).last().click();
+    await expect(page.locator(".review-history").getByText("Aprendizado do percurso", { exact: true })).toBeVisible();
+    for (const width of [360, 768, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 1000 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `revisão em ${width}px`).toBeTruthy();
+    }
+    await page.screenshot({ path: testInfo.outputPath("review-desktop.png"), fullPage: true });
+    await page.setViewportSize({ width: 360, height: 900 });
+    await page.locator(".review-summary").scrollIntoViewIfNeeded();
+    await page.screenshot({ path: testInfo.outputPath("review-mobile.png"), fullPage: false });
+    await page.goto("/reviews");
+    await page.getByLabel("Buscar nas revisões", { exact: true }).fill("Aprendizado atualizado");
+    await page.getByRole("combobox", { name: "Estado", exact: true }).selectOption("completed");
+    await page.getByRole("button", { name: "Buscar", exact: true }).click();
+    await expect(page.locator(".review-list-card")).toHaveCount(1);
+    await page.getByRole("link", { name: "Abrir revisão", exact: true }).click();
+    await expect(page).toHaveURL(reviewPath);
+    await page.goto(`/reviews/new?date=${shiftDate(today, 14)}`);
+    await expect(page.getByRole("heading", { name: "A semana ainda não começou.", exact: true })).toBeVisible();
+    await page.goto("/weekly");
+    await page.getByRole("link", { name: "Revisar esta semana", exact: true }).click();
+    await expect(page.getByLabel("O que funcionou nesta semana?", { exact: true })).toBeVisible();
+    const currentReviewEnd = await page.locator('input[name="endsOn"]').inputValue();
+    if (currentReviewEnd > today) await expect(page.getByRole("button", { name: "Concluir revisão", exact: true })).toBeDisabled();
 
   } finally {
-    for (const table of [s.habitGoals, s.weeklyPriorities, s.weeklyPlans, s.taskGoals, s.projectGoals, s.habitLogs, s.habitPauses, s.habitSchedules, s.habits, s.dailyPriorities, s.dailyPlans, s.taskEvents, s.tasks, s.taskRecurrenceRules, s.projects, s.goals, s.personalValues, s.areas]) await db.delete(table).where(eq(table.userId, userId));
+    for (const table of [s.reviewEvents, s.reviews, s.habitGoals, s.weeklyPriorities, s.weeklyPlans, s.taskGoals, s.projectGoals, s.habitLogs, s.habitPauses, s.habitSchedules, s.habits, s.dailyPriorities, s.dailyPlans, s.taskEvents, s.tasks, s.taskRecurrenceRules, s.projects, s.goals, s.personalValues, s.areas]) await db.delete(table).where(eq(table.userId, userId));
     await db.delete(s.user).where(eq(s.user.id, userId));
     await client.end();
   }

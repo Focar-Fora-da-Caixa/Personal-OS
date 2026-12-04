@@ -1,3 +1,4 @@
+import type { ReviewAnswers, ReviewMetrics } from "@/features/reviews/domain";
 import { sql } from "drizzle-orm";
 import { boolean, check, date, datetime, decimal, foreignKey, index, int, json, primaryKey, mysqlEnum, mysqlTable, text, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
 
@@ -248,3 +249,27 @@ export const weeklyPriorities = mysqlTable("weekly_priorities", {
   foreignKey({ name: "weekly_priorities_plan_fk", columns: [t.userId, t.planId], foreignColumns: [weeklyPlans.userId, weeklyPlans.id] }),
   foreignKey({ name: "weekly_priorities_task_fk", columns: [t.userId, t.taskId], foreignColumns: [tasks.userId, tasks.id] }),
   check("weekly_slot_range", sql`${t.slot} BETWEEN 1 AND 3`)]);
+
+export const reviews = mysqlTable("reviews", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }),
+  type: mysqlEnum("type", ["daily", "weekly", "monthly", "quarterly", "annual"]).notNull(),
+  startsOn: date("starts_on", { mode: "string" }).notNull(), endsOn: date("ends_on", { mode: "string" }).notNull(),
+  weeklyPlanId: varchar("weekly_plan_id", { length: 36 }), timezone: varchar("timezone", { length: 80 }).notNull(),
+  templateVersion: int("template_version").notNull().default(1), answers: json("answers").$type<ReviewAnswers>().notNull(),
+  metricsSnapshot: json("metrics_snapshot").$type<ReviewMetrics>(), state: mysqlEnum("state", ["draft", "completed"]).notNull().default("draft"),
+  completedAt: datetime("completed_at", { mode: "date", fsp: 3 }), version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("reviews_owner_id_uq").on(t.userId, t.id), uniqueIndex("reviews_period_uq").on(t.userId, t.type, t.startsOn),
+  foreignKey({ name: "reviews_weekly_plan_fk", columns: [t.userId, t.weeklyPlanId], foreignColumns: [weeklyPlans.userId, weeklyPlans.id] }),
+  check("reviews_date_order", sql`${t.endsOn} >= ${t.startsOn}`),
+  check("reviews_week_length", sql`${t.type} <> 'weekly' OR DATEDIFF(${t.endsOn}, ${t.startsOn}) = 6`),
+  check("reviews_completed_state", sql`(${t.state} = 'completed' AND ${t.completedAt} IS NOT NULL AND ${t.metricsSnapshot} IS NOT NULL) OR (${t.state} = 'draft' AND ${t.completedAt} IS NULL)`),
+  check("reviews_positive_versions", sql`${t.version} > 0 AND ${t.templateVersion} > 0`)]);
+
+export const reviewEvents = mysqlTable("review_events", {
+  id: id(), userId: userId(), reviewId: varchar("review_id", { length: 36 }).notNull(),
+  kind: mysqlEnum("kind", ["completed", "reopened"]).notNull(), reviewVersion: int("review_version").notNull(),
+  templateVersion: int("template_version").notNull(), answers: json("answers").$type<ReviewAnswers>(), metricsSnapshot: json("metrics_snapshot").$type<ReviewMetrics>(),
+  occurredAt: datetime("occurred_at", { mode: "date", fsp: 3 }).notNull().$defaultFn(() => new Date()),
+}, t => [uniqueIndex("review_events_version_uq").on(t.userId, t.reviewId, t.reviewVersion),
+  foreignKey({ name: "review_events_review_fk", columns: [t.userId, t.reviewId], foreignColumns: [reviews.userId, reviews.id] }),
+  check("review_events_completed_snapshot", sql`${t.kind} <> 'completed' OR (${t.answers} IS NOT NULL AND ${t.metricsSnapshot} IS NOT NULL)`)]);

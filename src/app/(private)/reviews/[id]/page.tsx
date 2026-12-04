@@ -1,0 +1,16 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { dailyContext } from "@/features/daily/context";
+import { shiftDate } from "@/features/daily/domain";
+import { listReviewEvents, readReview, reviewMetrics } from "@/features/reviews/repository";
+import { ReviewForm, ReopenReviewForm } from "@/features/reviews/components/forms";
+import { ReviewAnswersView, ReviewHistory, ReviewSummary } from "@/features/reviews/components/views";
+
+export default async function ReviewPage({ params }: { params: Promise<{ id: string }> }) {
+  const { db, userId, today, timezone } = await dailyContext();
+  const review = await readReview(db, userId, (await params).id);
+  if (!review) notFound();
+  const completed = review.state === "completed";
+  const [metrics, events] = await Promise.all([completed ? Promise.resolve(review.metricsSnapshot!) : reviewMetrics(db, userId, review.startsOn, review.endsOn, today), listReviewEvents(db, userId, review.id)]);
+  return <><div className="page-heading"><div><p className="eyebrow">Revisão semanal · {completed ? "Concluída" : "Rascunho"}</p><h1>Aprender. Ajustar. Seguir.</h1><p>{review.startsOn.split("-").reverse().join("/")} a {review.endsOn.split("-").reverse().join("/")}</p></div><Link className="text-link" href="/reviews">Todas as revisões</Link></div><div className="form-actions review-links"><Link className="text-link" href={`/weekly?date=${review.startsOn}`}>Ver planejamento desta semana</Link><Link className="text-link" href={`/weekly?date=${shiftDate(review.endsOn, 1)}`}>Planejar a próxima semana</Link></div><div className="review-workspace"><ReviewSummary metrics={metrics} frozen={completed} /><section className="panel"><h2>{completed ? "Reflexão concluída" : "Sua reflexão"}</h2>{completed ? <><ReviewAnswersView answers={review.answers} /><div className="review-reopen"><p className="field-help">Reabra para fazer ajustes. A versão concluída continuará disponível no histórico.</p><ReopenReviewForm id={review.id} version={review.version} /></div></> : <ReviewForm key={review.version} review={review} date={review.startsOn} endsOn={review.endsOn} today={today} />}</section><ReviewHistory events={events} timezone={timezone} /></div></>;
+}

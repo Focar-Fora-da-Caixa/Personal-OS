@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { listReviews, listReviewEvents, readReview, readReviewWeek, reviewMetrics, saveWeeklyReview, reopenReview } from "../../src/features/reviews/repository";
 import { readGoalHabits, readHabitGoals, saveHabitGoals } from "../../src/features/planning/repository";
 import { readAreas, saveArea, changeAreaState } from "../../src/features/areas/repository";
 import { randomUUID } from "node:crypto";
@@ -428,6 +429,75 @@ test("modelos recorrentes: editar preserva ocorrências, cursor, pausas e isolam
   } finally {
     for (const owner of [a, b]) {
       for (const table of [schema.taskGoals, schema.projectGoals, schema.taskEvents, schema.tasks, schema.taskRecurrenceRules, schema.projects, schema.personalValues, schema.areas]) await db.delete(table).where(eq(table.userId, owner));
+      await db.delete(schema.user).where(eq(schema.user.id, owner));
+    }
+    await client.end();
+  }
+});
+
+test("revisões: rascunho, conclusão imutável, reabertura, busca e isolamento", async () => {
+  const url = new URL(process.env.DATABASE_URL || "http://invalid");
+  assert.ok(["localhost", "127.0.0.1"].includes(url.hostname) && url.pathname.endsWith("_test"));
+  const client = mysql.createPool({ uri: url.toString(), timezone: "Z", connectionLimit: 4 });
+  const db = drizzle({ client, schema, mode: "default" });
+  const a = randomUUID(), b = randomUUID(), today = "2026-12-04";
+  try {
+    await migrate(db, { migrationsFolder: "db/migrations" });
+    await db.insert(schema.user).values([a, b].map(id => ({ id, name: "Teste de revisão", email: `${id}@example.com`, emailVerified: true })));
+    await ensureUserDefaults(db, a); await ensureUserDefaults(db, b);
+    const [area] = await listUserAreas(db, a);
+    const taskId = await captureTask(db, a, { title: "Planejada", scheduledDate: "2026-11-24" });
+    await updateTask(db, a, { id: taskId, expectedVersion: 1, title: "Planejada", description: "", scheduledDate: "2026-11-24", status: "done", archive: "no" });
+    const habitId = await createHabit(db, a, "America/Sao_Paulo", "2026-11-23", { name: "Prática", areaId: area.id, frequency: "daily", weekdays: [], target: "1", unit: "vez" });
+    await recordHabit(db, a, today, { id: habitId, date: "2026-11-24", quantity: "1", expectedVersion: 0 });
+    await recordHabit(db, a, today, { id: habitId, date: "2026-11-25", quantity: "0", expectedVersion: 0 });
+    await saveWeek(db, a, 1, { startsOn: "2026-11-23", expectedVersion: 0, notes: "Foco anterior", first: null, second: null, third: null });
+    const plannedWeek = await readWeek(db, a, "2026-11-25", 1);
+    const base = { id: "", startsOn: "2026-11-23", endsOn: "2026-11-29", expectedVersion: 0, wins: "Reflexão: 100% presente", challenges: "", lessons: "Aprender", nextSteps: "Praticar", operation: "save" as const };
+    const attempts = await Promise.allSettled([1, 2].map(() => saveWeeklyReview(db, a, today, "America/Sao_Paulo", 1, base)));
+    assert.equal(attempts.filter(result => result.status === "fulfilled").length, 1);
+    const success = attempts.find((result): result is PromiseFulfilledResult<string> => result.status === "fulfilled")!;
+    const id = success.value;
+    assert.equal((await listReviews(db, a, "REFLEXÃO", "draft")).length, 1);
+    assert.equal((await listReviews(db, a, "100%", "all")).length, 1);
+    assert.equal((await listReviews(db, a, "23/11/2026", "all")).length, 1);
+    assert.equal((await listReviews(db, a, "' OR 1=1 --", "all")).length, 0);
+    await assert.rejects(saveWeeklyReview(db, b, today, "America/Sao_Paulo", 1, { ...base, id, expectedVersion: 1 }));
+    assert.equal(await readReview(db, b, id), undefined);
+    assert.equal((await listReviewEvents(db, b, id)).length, 0);
+    await saveWeeklyReview(db, a, today, "America/Sao_Paulo", 1, { ...base, id, expectedVersion: 1, operation: "complete" });
+    const completed = (await readReview(db, a, id))!;
+    assert.equal(completed.state, "completed");
+    assert.equal(completed.weeklyPlanId, plannedWeek.plan!.id);
+    assert.equal(completed.metricsSnapshot!.plannedTasks, 1); assert.equal(completed.metricsSnapshot!.completedTasks, 1);
+    assert.equal(completed.metricsSnapshot!.habitEntries, 1); assert.equal(completed.metricsSnapshot!.habitDays, 1);
+    await updateTask(db, a, { id: taskId, expectedVersion: 2, title: "Reagendada", description: "", scheduledDate: "2026-12-03", status: "done", archive: "no" });
+    assert.equal((await reviewMetrics(db, a, base.startsOn, base.endsOn, today)).plannedTasks, 0);
+    assert.equal((await readReview(db, a, id))!.metricsSnapshot!.plannedTasks, 1);
+    await assert.rejects(saveWeeklyReview(db, a, today, "America/Sao_Paulo", 1, { ...base, id, expectedVersion: 2 }), /Reabra/);
+    await assert.rejects(reopenReview(db, b, { id, expectedVersion: 2 }));
+    await reopenReview(db, a, { id, expectedVersion: 2 });
+    assert.equal((await readReview(db, a, id))!.state, "draft");
+    await saveWeeklyReview(db, a, today, "America/Sao_Paulo", 0, { ...base, id, expectedVersion: 3, wins: "Semana ajustada" });
+    await assert.rejects(saveWeeklyReview(db, a, today, "America/Sao_Paulo", 1, { ...base, id, expectedVersion: 3 }));
+    assert.equal((await readReviewWeek(db, a, "2026-11-25", 0)).startsOn, base.startsOn);
+    await assert.rejects(saveWeeklyReview(db, a, today, "America/Sao_Paulo", 0, { ...base, startsOn: "2026-11-22", endsOn: "2026-11-28" }));
+    await saveWeeklyReview(db, a, today, "America/Sao_Paulo", 1, { ...base, id, expectedVersion: 4, operation: "complete", wins: "Semana ajustada" });
+    const history = await listReviewEvents(db, a, id);
+    assert.equal(history.length, 3);
+    assert.equal(history.at(-1)!.answers!.wins, base.wins);
+    assert.equal(history.at(-1)!.metricsSnapshot!.plannedTasks, 1);
+    assert.equal(history[0].metricsSnapshot!.plannedTasks, 0);
+    assert.equal((await listReviews(db, a, "Reflexão", "completed")).length, 1);
+    await assert.rejects(saveWeeklyReview(db, a, today, "America/Sao_Paulo", 1, { ...base, startsOn: "2026-12-07", endsOn: "2026-12-13" }));
+    await assert.rejects(saveWeeklyReview(db, a, today, "America/Sao_Paulo", 1, { ...base, startsOn: "2026-11-30", endsOn: "2026-12-06", operation: "complete" }));
+    await assert.rejects(saveWeeklyReview(db, a, today, "America/Sao_Paulo", 1, { ...base, startsOn: "2026-11-16", endsOn: "2026-11-22", wins: "", lessons: "", nextSteps: "", operation: "complete" }));
+    await saveWeeklyReview(db, b, today, "America/Sao_Paulo", 1, { ...base, wins: "Segredo B" });
+    assert.equal((await listReviews(db, a, "Segredo B", "all")).length, 0);
+    await assert.rejects(db.insert(schema.reviewEvents).values({ id: randomUUID(), userId: b, reviewId: id, kind: "reopened", reviewVersion: 99, templateVersion: 1 }));
+  } finally {
+    for (const owner of [a, b]) {
+      for (const table of [schema.reviewEvents, schema.reviews, schema.weeklyPriorities, schema.weeklyPlans, schema.habitLogs, schema.habitSchedules, schema.habits, schema.taskEvents, schema.tasks, schema.personalValues, schema.areas]) await db.delete(table).where(eq(table.userId, owner));
       await db.delete(schema.user).where(eq(schema.user.id, owner));
     }
     await client.end();
