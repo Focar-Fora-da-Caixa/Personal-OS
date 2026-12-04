@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   if (current) {
     let notice = "failed";
     try { notice = await finishAuthorization(getDatabase(), config, current.user.id, current.session.id, current.user.email, new URL(request.url).searchParams); } catch { /* Never expose codes, tokens, query strings or provider messages. */ }
-    target = `/calendar?${notice === "connected" ? "manage=1&" : ""}notice=${notice}`;
+    target = `/calendar?provider=google&${notice === "connected" ? "manage=1&" : ""}notice=${notice}`;
   }
   const response = NextResponse.redirect(new URL(target, config.BETTER_AUTH_URL), 303);
   response.headers.set("Cache-Control", "no-store"); response.headers.set("Referrer-Policy", "no-referrer");

@@ -301,3 +301,15 @@ export const googleCalendarSelections = mysqlTable("google_calendar_selections",
   calendarId: varchar("calendar_id", { length: 1024 }).notNull(),
   title: varchar("title", { length: 240 }).notNull(), color: varchar("color", { length: 7 }),
 }, t => [primaryKey({ columns: [t.connectionId, t.calendarKey] }), foreignKey({ name: "calendar_selection_connection_fk", columns: [t.connectionId], foreignColumns: [googleConnections.id] }).onDelete("cascade")]);
+
+export const icloudConnections = mysqlTable("icloud_connections", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "cascade" }),
+  email: varchar("email", { length: 255 }),
+  state: mysqlEnum("state", ["active", "needs_reauth", "disconnected"]).notNull().default("disconnected"),
+  generation: int("generation").notNull().default(0), version: int("version").notNull().default(0),
+  credentials: text("credentials"), attemptedAt: datetime("attempted_at", { mode: "date", fsp: 3 }), ...timestamps(),
+}, t => [uniqueIndex("icloud_connection_owner_uq").on(t.userId)]);
+export const icloudCalendarSelections = mysqlTable("icloud_calendar_selections", {
+  connectionId: varchar("connection_id", { length: 36 }).notNull(), calendarKey: varchar("calendar_key", { length: 64 }).notNull(),
+  calendarId: varchar("calendar_id", { length: 1024 }).notNull(), title: varchar("title", { length: 240 }).notNull(), color: varchar("color", { length: 7 }),
+}, t => [primaryKey({ columns: [t.connectionId, t.calendarKey] }), foreignKey({ name: "icloud_selection_connection_fk", columns: [t.connectionId], foreignColumns: [icloudConnections.id] }).onDelete("cascade")]);

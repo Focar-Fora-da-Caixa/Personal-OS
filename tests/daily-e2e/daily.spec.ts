@@ -498,7 +498,7 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
     await expect(page.getByRole("heading", { name: "Traga seus compromissos para cá.", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Conectar Google Calendar", exact: true })).toBeEnabled();
     await page.goto("/api/integrations/google/calendar/callback?state=invalid&code=never-exchange");
-    await expect(page).toHaveURL(/calendar\?notice=failed/);
+    await expect(page).toHaveURL(/calendar\?provider=google&notice=failed/);
     await expect(page.getByRole("status")).toContainText("Não foi possível concluir a autorização");
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 900 });
@@ -506,6 +506,20 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
       await page.screenshot({ path: testInfo.outputPath(`calendar-disconnected-${width}.png`), fullPage: false });
     }
 
+    await page.goto("/calendar?provider=icloud");
+    await expect(page.getByRole("button", { name: "Conectar iCloud", exact: true })).toBeVisible();
+    await page.getByLabel("Email da Conta Apple", { exact: true }).fill("icloud-test@example.com");
+    await page.getByLabel("Senha específica do app", { exact: true }).fill("not-an-app-password");
+    expect(await page.getByLabel("Senha específica do app", { exact: true }).evaluate((input: HTMLInputElement) => input.validity.patternMismatch)).toBeTruthy();
+    await page.locator(".icloud-form").evaluate((form: HTMLFormElement) => { form.noValidate = true; });
+    await page.getByRole("button", { name: "Conectar iCloud", exact: true }).click();
+    await expect(page.locator(".icloud-form").getByRole("alert")).toContainText("Confira os campos");
+    await expect(page.getByLabel("Senha específica do app", { exact: true })).toHaveValue("");
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 1000 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `conexão iCloud em ${width}px`).toBeTruthy();
+      await page.screenshot({ path: testInfo.outputPath(`icloud-connect-${width}.png`), fullPage: true });
+    }
     // Synthetic rendering checks the shared agenda view without a real Google grant.
     const agendaWindow = calendarWindow("2026-12-04", "America/Sao_Paulo", 1);
     const fixtureEvents = [

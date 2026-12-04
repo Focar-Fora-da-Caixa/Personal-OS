@@ -576,3 +576,53 @@ test("Calendar: state single use, session and subject binding, encrypted grants,
     await db.delete(schema.user).where(eq(schema.user.id, a)); await db.delete(schema.user).where(eq(schema.user.id, b)); await client.end();
   }
 });
+
+test("iCloud: credentials and selections are private per user; reconnect/disconnect fences in-flight work", async () => {
+  const { connectICloud, disconnectICloud, icloudRead, icloudSelections, icloudStatus, saveICloudSelections } = await import("../../src/features/calendar/icloud/repository");
+  const { ICloudError } = await import("../../src/features/calendar/icloud/provider");
+  const url = new URL(process.env.DATABASE_URL || "http://invalid");
+  assert.ok(["localhost", "127.0.0.1"].includes(url.hostname) && url.pathname.endsWith("_test"));
+  const client = mysql.createPool({ uri: url.toString(), timezone: "Z", connectionLimit: 4 });
+  const db = drizzle({ client, schema, mode: "default" });
+  const a = randomUUID(), b = randomUUID(), secret = "icloud-test-secret".repeat(4), password = "aaaa-bbbb-cccc-dddd";
+  const provider = {
+    async connect(email: string, pass: string) { return { credentials: { email, password: pass, homeUrl: `https://caldav.icloud.com/${email.startsWith("a") ? "123" : "456"}/calendars/` }, calendars: [] }; },
+    async calendars() { return []; }, async events() { return []; },
+  };
+  try {
+    await migrate(db, { migrationsFolder: "db/migrations" });
+    await db.insert(schema.user).values([a, b].map(id => ({ id, name: "iCloud test", email: `${id}@example.com`, emailVerified: true })));
+    await connectICloud(db, secret, a, "a@example.com", password, 0, provider);
+    await connectICloud(db, secret, b, "b@example.com", password, 0, provider);
+    const [stored] = await db.select().from(schema.icloudConnections).where(eq(schema.icloudConnections.userId, a));
+    assert.equal(stored.credentials!.includes(password), false);
+    assert.equal((await icloudRead(db, secret, a, async c => c.homeUrl)).data, "https://caldav.icloud.com/123/calendars/");
+    assert.equal((await icloudRead(db, secret, b, async c => c.email)).data, "b@example.com");
+    await saveICloudSelections(db, a, stored.generation, stored.version, [{ calendarId: "https://caldav.icloud.com/123/calendars/one/", title: "Private A", color: null }]);
+    assert.equal((await icloudSelections(db, b)).length, 0); assert.equal((await icloudSelections(db, a))[0].title, "Private A");
+    await assert.rejects(saveICloudSelections(db, a, stored.generation, stored.version, []));
+    await assert.rejects(connectICloud(db, secret, a, "a@example.com", password, (await icloudStatus(db, a)).version, provider), /Aguarde/);
+    // A connection read completed after disconnect must not return private data.
+    let readEntered!: () => void, releaseRead!: () => void;
+    const entered = new Promise<void>(r => { readEntered = r; }), paused = new Promise<void>(r => { releaseRead = r; });
+    const reading = icloudRead(db, secret, a, async () => { readEntered(); await paused; return "private event"; });
+    await entered; await disconnectICloud(db, a); releaseRead(); await assert.rejects(reading);
+    assert.equal((await icloudSelections(db, a)).length, 0);
+    // Reserve a fresh attempt, disconnect during the remote call, then release it.
+    await db.update(schema.icloudConnections).set({ attemptedAt: null }).where(eq(schema.icloudConnections.userId, a));
+    let connectEntered!: () => void, releaseConnect!: () => void;
+    const didConnect = new Promise<void>(r => { connectEntered = r; }), pending = new Promise<void>(r => { releaseConnect = r; });
+    const connecting = connectICloud(db, secret, a, "a@example.com", password, (await icloudStatus(db, a)).version, { ...provider, async connect(email, pass) { connectEntered(); await pending; return provider.connect(email, pass); } });
+    await didConnect; await disconnectICloud(db, a); releaseConnect(); await assert.rejects(connecting);
+    assert.equal((await icloudStatus(db, a)).state, "disconnected");
+    // Revoked credentials are erased, while temporary errors retain a usable grant.
+    await assert.rejects(icloudRead(db, secret, b, async () => { throw new ICloudError("unavailable"); }));
+    assert.equal((await icloudStatus(db, b)).state, "active");
+    await assert.rejects(icloudRead(db, secret, b, async () => { throw new ICloudError("credentials"); }));
+    assert.equal((await icloudStatus(db, b)).state, "needs_reauth");
+    const [revoked] = await db.select().from(schema.icloudConnections).where(eq(schema.icloudConnections.userId, b)); assert.equal(revoked.credentials, null);
+    await db.update(schema.icloudConnections).set({ attemptedAt: null }).where(eq(schema.icloudConnections.userId, a));
+    await connectICloud(db, secret, a, "a@example.com", password, (await icloudStatus(db, a)).version, provider);
+    await assert.rejects(icloudRead(db, "wrong-key".repeat(8), a, async () => "never")); assert.equal((await icloudStatus(db, a)).state, "needs_reauth");
+  } finally { await db.delete(schema.user).where(eq(schema.user.id, a)); await db.delete(schema.user).where(eq(schema.user.id, b)); await client.end(); }
+});

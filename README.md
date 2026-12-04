@@ -4,7 +4,7 @@ Sistema pessoal independente para planejamento, execução e desenvolvimento.
 
 Repositório: [nsleo/Personal-OS](https://github.com/nsleo/Personal-OS). Branch principal: `main`.
 
-**Estado em 04/12/2026:** login privado e banco remoto em uso; planejamento diário/semanal, tarefas, projetos, metas, hábitos, áreas e revisão semanal publicados na hospedagem existente. A primeira integração Calendar está implementada em branch, aguardando migração, configuração e consentimento real. Demais módulos continuam no plano de entregas.
+**Estado em 04/12/2026:** login privado e banco remoto em uso; planejamento diário/semanal, tarefas, projetos, metas, hábitos, áreas e revisão semanal publicados na hospedagem existente. A leitura semanal Google Calendar está publicada; o consentimento real é feito pelo titular. O conector iCloud está implementado em branch e aguarda migração, publicação e validação real. Demais módulos continuam no plano de entregas.
 
 Versão de teste: [Personal OS](https://ethical-plum-toad-20.hostingersite.com/login), com acesso restrito à conta proprietária.
 
@@ -20,7 +20,9 @@ Versão de teste: [Personal OS](https://ethical-plum-toad-20.hostingersite.com/l
 8. [Fundação local e validação da hospedagem](docs/07-fundacao.md) — setup, decisões atuais, evidências e pendências.
 9. [Primeira publicação](docs/08-publicacao.md) — versão publicada, compatibilidade e limites da entrega.
 10. [Configuração do primeiro acesso](docs/09-configuracao-acesso.md) — bootstrap do banco e contrato OAuth.
-11. [Google Calendar: primeira integração](docs/21-google-calendar.md) — autorização separada, leitura semanal e configuração pendente.
+11. [Google Calendar: primeira integração](docs/21-google-calendar.md) — autorização separada e leitura semanal.
+12. [Agenda iCloud](docs/22-icloud-calendar.md) — leitura direta e configuração no app.
+13. [Evolução comercial](docs/23-evolucao-comercial.md) — critérios para beta e venda.
 
 ## Direção recomendada
 

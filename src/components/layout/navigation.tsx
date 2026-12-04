@@ -8,7 +8,7 @@ const links = [
   { href: "/daily", label: "Meu dia", icon: CalendarDays },
   { href: "/inbox", label: "Inbox", icon: Inbox },
   { href: "/weekly", label: "Minha semana", icon: CalendarRange },
-  { href: "/calendar", label: "Agenda Google", icon: CalendarDays },
+  { href: "/calendar", label: "Agenda", icon: CalendarDays },
   { href: "/reviews", label: "Revisões", icon: ClipboardCheck },
   { href: "/projects", label: "Projetos", icon: FolderOpen },
   { href: "/goals", label: "Metas", icon: Target },

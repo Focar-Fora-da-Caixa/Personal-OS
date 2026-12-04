@@ -24,10 +24,10 @@ export function calendarEvent(event: z.infer<typeof eventSchema>, window: Return
     ? DateTime.fromISO(p.date ?? "", { zone: window.timezone }).startOf("day")
     : DateTime.fromISO(p.dateTime ?? "", { zone: p.timeZone ?? window.timezone, setZone: true }).setZone(window.timezone);
   const start = parse(event.start), end = parse(event.end);
-  if (!start.isValid || !end.isValid || end.toMillis() <= start.toMillis()) throw new Error("Invalid event dates");
+  if (!start.isValid || !end.isValid || end.toMillis() < start.toMillis()) throw new Error("Invalid event dates");
   const days = window.days.filter(day => {
     const d = DateTime.fromISO(day, { zone: window.timezone }).startOf("day");
-    return start.toMillis() < d.plus({ days: 1 }).toMillis() && end.toMillis() > d.toMillis();
+    return start.toMillis() === end.toMillis() ? start.toMillis() >= d.toMillis() && start.toMillis() < d.plus({ days: 1 }).toMillis() : start.toMillis() < d.plus({ days: 1 }).toMillis() && end.toMillis() > d.toMillis();
   });
   return { key: JSON.stringify([calendarId, event.id]), title: event.summary?.trim().slice(0, 500) || "Sem título", location: event.location?.slice(0, 500) || null,
     href: safeEventLink(event.htmlLink), allDay, start: start.toMillis(), end: end.toMillis(), days,

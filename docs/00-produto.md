@@ -8,7 +8,7 @@ Home, Daily, Habits, Weekly, Goals, Areas, Projects, Tasks, Calendar, Finance, R
 
 A Home mantém cinco valores fundamentais visíveis: disciplina, constância, confiança, confiabilidade e temperança. O sistema deve apoiar evolução progressiva, equilíbrio e revisão, sem rankings entre pessoas ou mensagens de culpa.
 
-As integrações previstas são Google Calendar, Drive e Sheets, com autorização incremental e fonte oficial definida por tipo de dado. Arquivos permanecem no Drive. Eventos externos pertencem ao Calendar. Sincronização financeira exige mapeamento, identidade estável, validação e tratamento de conflitos.
+As integrações previstas são Google Calendar, iCloud Calendar, Drive e Sheets, com autorização incremental e fonte oficial definida por tipo de dado. Arquivos permanecem no Drive. Eventos externos pertencem ao Calendar. Sincronização financeira exige mapeamento, identidade estável, validação e tratamento de conflitos.
 
 O produto contempla planejamento diário/semanal, hábitos com frequência e histórico, metas em diferentes horizontes, projetos, tarefas, finanças, estudo de habilidades, diário e revisões. Desktop é o contexto principal; mobile prioriza captura, tarefas, hábitos e agenda. Layouts, busca e notificações serão configuráveis.
 
@@ -19,3 +19,7 @@ Fundação publicada com login Google privado. O primeiro incremento diário imp
 O primeiro incremento de planejamento acrescenta Weekly, projetos e metas com vínculos à tarefa única. Recorrências diárias/semanais/mensais de tarefas, pausas e edição de vigência dos hábitos foram acrescentadas. Hábitos semanais/mensais e edição dos modelos recorrentes também estão entregues. A primeira revisão semanal está preparada conforme [revisão semanal](20-revisao-semanal.md), condicionada à publicação após migration. Revisões dos outros períodos, demais recursos de planejamento e integrações Calendar/Drive/Sheets permanecem nas próximas etapas. O percurso de uso foi validado com sessão de teste local; isso não substitui o aceite de uso do proprietário. Nenhum dado fictício é apresentado como progresso pessoal real.
 
 O anexo funcional original e os detalhes internos da infraestrutura são preservados localmente e não integram este repositório público. A arquitetura, o modelo de dados, os contratos e a matriz de aceite estão nos demais documentos técnicos.
+
+## Distribuição futura
+
+O produto deverá poder ser distribuído/vendido após o piloto privado. Acesso público, planos e cobrança ainda não foram liberados. Ver [evolução comercial](23-evolucao-comercial.md) e [conexão direta iCloud](22-icloud-calendar.md).
