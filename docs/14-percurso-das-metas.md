@@ -2,7 +2,9 @@
 
 O Início apresenta até três metas em acompanhamento, priorizando revisão, falta de prazo e falta de plano. Metas pausadas, canceladas, concluídas ou arquivadas ficam fora dessa seleção. Cada diagnóstico leva ao campo de prazo, ao planejamento da meta ou à tarefa correspondente.
 
-Dentro de cada meta, o percurso mostra Definir → Dar prazo → Planejar → Executar → Revisar. São evidências independentes: ter uma tarefa concluída não comprova o resultado da meta. A revisão final fica registrada quando o usuário marca a meta como concluída; o progresso manual permanece independente.
+O painel mostra cartões por meta, com um placar de 0 a 4 pilares e blocos clicáveis de Prazo, Plano, Ação e Constância. Dentro de cada meta, os mesmos blocos aparecem em tamanho maior, acompanhados do próximo passo e da barra de execução recente. O placar conta evidências presentes, com peso igual por pilar; não é percentual de sucesso. Sem ações na janela, a execução aparece sem percentual, em vez de um zero artificial.
+
+O percurso é construir prazo, plano, execução e constância, revisando o resultado nos detalhes da meta. São evidências independentes: ter uma tarefa concluída não comprova o resultado da meta. O usuário marca a conclusão do resultado nos detalhes da meta; o progresso manual permanece independente.
 
 A filosofia fornecida pelo usuário aparece em uma seção expansível, tanto no Início quanto no percurso. Não existe nota de sucesso.
 
