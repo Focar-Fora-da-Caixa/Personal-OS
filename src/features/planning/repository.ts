@@ -121,3 +121,27 @@ export async function saveWeek(db: Database, userId: string, weekStartsOn: numbe
     if (selected.length) await tx.insert(s.weeklyPriorities).values(selected.map(item => ({ ...item, userId, planId: id })));
   });
 }
+
+export async function readHabitGoals(db: Reader, userId: string, habitId: string) {
+  return db.select({ id: s.goals.id, title: s.goals.title, archivedAt: s.goals.archivedAt }).from(s.habitGoals)
+    .innerJoin(s.goals, and(eq(s.goals.userId, s.habitGoals.userId), eq(s.goals.id, s.habitGoals.goalId)))
+    .where(and(eq(s.habitGoals.userId, userId), eq(s.habitGoals.habitId, habitId))).orderBy(asc(s.goals.title));
+}
+export async function saveHabitGoals(db: Database, userId: string, input: { id: string; expectedVersion: number; goalIds: string[] }) {
+  await db.transaction(async tx => {
+    const [habit] = await tx.select().from(s.habits).where(and(eq(s.habits.userId, userId), eq(s.habits.id, input.id), isNull(s.habits.archivedAt))).for("update");
+    if (!habit || habit.version !== input.expectedVersion) throw conflict();
+    await requireGoals(tx, userId, input.goalIds);
+    // Archived goals cannot be newly selected or silently detached by this form.
+    const existing = await readHabitGoals(tx, userId, input.id);
+    const goalIds = [...new Set([...input.goalIds, ...existing.filter(goal => goal.archivedAt).map(goal => goal.id)])];
+    await tx.delete(s.habitGoals).where(and(eq(s.habitGoals.userId, userId), eq(s.habitGoals.habitId, input.id)));
+    if (goalIds.length) await tx.insert(s.habitGoals).values(goalIds.map(goalId => ({ userId, habitId: input.id, goalId })));
+    await tx.update(s.habits).set({ version: habit.version + 1 }).where(and(eq(s.habits.userId, userId), eq(s.habits.id, input.id)));
+  });
+}
+export async function readGoalHabits(db: Database, userId: string, goalId: string) {
+  return db.select({ id: s.habits.id, name: s.habits.name, archivedAt: s.habits.archivedAt }).from(s.habitGoals)
+    .innerJoin(s.habits, and(eq(s.habits.userId, s.habitGoals.userId), eq(s.habits.id, s.habitGoals.habitId)))
+    .where(and(eq(s.habitGoals.userId, userId), eq(s.habitGoals.goalId, goalId))).orderBy(asc(s.habits.name));
+}

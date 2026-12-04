@@ -2,8 +2,8 @@
 import { dailyContext } from "@/features/daily/context";
 import type { ActionState } from "@/features/daily/domain";
 import { mutate } from "@/lib/server-action";
-import { goalInput, projectInput, taskLinksInput, weekInput } from "./domain";
-import { saveGoal, saveProject, saveTaskLinks, saveWeek } from "./repository";
+import { goalInput, habitGoalsInput, projectInput, taskLinksInput, weekInput } from "./domain";
+import { saveGoal, saveHabitGoals, saveProject, saveTaskLinks, saveWeek } from "./repository";
 
 export async function goalAction(_state: ActionState, form: FormData) {
   const { db, userId } = await dailyContext();
@@ -20,4 +20,9 @@ export async function taskLinksAction(_state: ActionState, form: FormData) {
 export async function weekAction(_state: ActionState, form: FormData) {
   const { db, userId, weekStartsOn } = await dailyContext();
   return mutate(async () => { await saveWeek(db, userId, weekStartsOn, weekInput.parse(Object.fromEntries(form))); }, "Semana salva.");
+}
+
+export async function habitGoalsAction(_state: ActionState, form: FormData) {
+  const { db, userId } = await dailyContext();
+  return mutate(async () => { await saveHabitGoals(db, userId, habitGoalsInput.parse({ ...Object.fromEntries(form), goalIds: form.getAll("goalIds") })); }, "Metas do hábito atualizadas.");
 }

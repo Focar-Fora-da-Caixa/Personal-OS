@@ -2,7 +2,7 @@
 import { useActionState } from "react";
 import type { goals, projects } from "@/lib/db/schema";
 import { initialState, type ActionState } from "@/features/daily/domain";
-import { goalAction, projectAction, taskLinksAction, weekAction } from "../actions";
+import { goalAction, habitGoalsAction, projectAction, taskLinksAction, weekAction } from "../actions";
 
 export type Options = { areas: { id: string; name: string; archivedAt?: Date | null }[]; projects: { id: string; title: string }[]; goals: { id: string; title: string }[] };
 function AreaChoices({ areas, selected }: { areas: Options["areas"]; selected?: string | null }) {
@@ -41,4 +41,9 @@ export function TaskLinksForm({ task, options, goalIds }: { task: { id: string; 
 export function WeekForm({ startsOn, version, notes, slots, tasks }: { startsOn: string; version: number; notes: string; slots: string[]; tasks: { id: string; title: string }[] }) {
   const [state, action, pending] = useActionState(weekAction, initialState);
   return <form action={action} className="entry-form"><input type="hidden" name="startsOn" value={startsOn} /><input type="hidden" name="expectedVersion" value={version} />{[0, 1, 2].map(slot => <label key={slot}>Prioridade da semana {slot + 1}<select key={slots[slot]} name={["first", "second", "third"][slot]} defaultValue={slots[slot] ?? ""}><option value="">Escolher tarefa desta semana</option>{tasks.map(task => <option key={task.id} value={task.id}>{task.title}</option>)}</select></label>)}<label>Notas da semana<textarea name="notes" defaultValue={notes} rows={5} maxLength={20000} /></label><button className="button primary" disabled={pending}>{pending ? "Salvando…" : "Salvar semana"}</button><Feedback state={state} /></form>;
+}
+
+export function HabitGoalsForm({ id, version, options, selected }: { id: string; version: number; options: Options["goals"]; selected: string[] }) {
+  const [state, action, pending] = useActionState(habitGoalsAction, initialState);
+  return <form action={action} className="entry-form"><input type="hidden" name="id" value={id} /><input type="hidden" name="expectedVersion" value={version} /><GoalChoices options={options} selected={selected} /><p className="field-help">Um hábito pode contribuir para várias metas. Os registros continuam únicos; os vínculos não alteram o progresso informado da meta.</p><button className="button primary" disabled={pending}>{pending ? "Salvando…" : "Salvar metas do hábito"}</button><Feedback state={state} /></form>;
 }

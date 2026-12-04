@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readGoalHabits, readHabitGoals, saveHabitGoals } from "../../src/features/planning/repository";
 import { readAreas, saveArea, changeAreaState } from "../../src/features/areas/repository";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
@@ -9,7 +10,7 @@ import mysql from "mysql2/promise";
 import * as schema from "../../src/lib/db/schema";
 import { ensureUserDefaults } from "../../src/features/settings/bootstrap";
 import { listUserAreas } from "../../src/features/settings/repository";
-import { captureTask, createHabit, habitHistory, listHabitDays, listTasks, readPlan, recordHabit, savePlan, updateTask } from "../../src/features/daily/repository";
+import { archiveHabit, captureTask, createHabit, habitHistory, listHabitDays, listTasks, readPlan, recordHabit, savePlan, updateTask } from "../../src/features/daily/repository";
 import { planningOptions, readWeek, saveGoal, saveProject, saveTaskLinks, saveWeek } from "../../src/features/planning/repository";
 import { cancelPendingSchedule, changeHabitSchedule, createRecurrence, materializeRecurrences, pauseHabit, resumeHabit, toggleRecurrence } from "../../src/features/routines/repository";
 import { shiftDate, todayIn } from "../../src/features/daily/domain";
@@ -109,7 +110,7 @@ test("uso diário: captura → amanhã → prioridade → conclusão única; há
     await assert.rejects(db.insert(schema.dailyPriorities).values({ userId: ownerB, planId: (await readPlan(db, ownerA, tomorrow)).plan!.id, taskId, slot: 0 }));
   } finally {
     for (const userId of [ownerA, ownerB]) {
-      for (const table of [schema.habitLogs, schema.habitSchedules, schema.habits, schema.dailyPriorities, schema.dailyPlans, schema.taskEvents, schema.tasks, schema.personalValues, schema.areas]) await db.delete(table).where(eq(table.userId, userId));
+      for (const table of [schema.habitGoals, schema.habitLogs, schema.habitSchedules, schema.habits, schema.dailyPriorities, schema.dailyPlans, schema.taskEvents, schema.tasks, schema.personalValues, schema.areas]) await db.delete(table).where(eq(table.userId, userId));
       await db.delete(schema.user).where(eq(schema.user.id, userId));
     }
     await client.end();
@@ -165,7 +166,7 @@ test("planejamento: relações isoladas, progresso compartilhado e semana sem c�
     await assert.rejects(db.insert(schema.projects).values({ id: randomUUID(), userId: b, areaId: area.id, title: "Relação proibida" }));
   } finally {
     for (const userId of [a, b]) {
-      for (const table of [schema.weeklyPriorities, schema.weeklyPlans, schema.taskGoals, schema.projectGoals, schema.taskEvents, schema.tasks, schema.projects, schema.goals, schema.personalValues, schema.areas]) await db.delete(table).where(eq(table.userId, userId));
+      for (const table of [schema.habitGoals, schema.weeklyPriorities, schema.weeklyPlans, schema.taskGoals, schema.projectGoals, schema.taskEvents, schema.tasks, schema.projects, schema.goals, schema.personalValues, schema.areas]) await db.delete(table).where(eq(table.userId, userId));
       await db.delete(schema.user).where(eq(schema.user.id, userId));
     }
     await client.end();
@@ -230,7 +231,7 @@ test("rotinas: geração concorrente idempotente e histórico de hábitos sem re
     assert.ok(other.id);
   } finally {
     for (const userId of [a, b]) {
-      for (const table of [schema.habitLogs, schema.habitPauses, schema.habitSchedules, schema.habits, schema.taskEvents, schema.tasks, schema.taskRecurrenceRules, schema.personalValues, schema.areas]) await db.delete(table).where(eq(table.userId, userId));
+      for (const table of [schema.habitGoals, schema.habitLogs, schema.habitPauses, schema.habitSchedules, schema.habits, schema.taskEvents, schema.tasks, schema.taskRecurrenceRules, schema.personalValues, schema.areas]) await db.delete(table).where(eq(table.userId, userId));
       await db.delete(schema.user).where(eq(schema.user.id, userId));
     }
     await pool.end();
@@ -291,7 +292,51 @@ test("áreas: ordenação, isolamento, concorrência, arquivo e vínculos preser
     await assert.rejects(changeAreaState(db, a, { id, expectedVersion: last.version, operation: "archive" }), /pelo menos uma/);
   } finally {
     for (const owner of [a, b]) {
-      for (const table of [schema.habitSchedules, schema.habits, schema.taskGoals, schema.projectGoals, schema.taskEvents, schema.tasks, schema.projects, schema.goals, schema.personalValues, schema.areas]) await db.delete(table).where(eq(table.userId, owner));
+      for (const table of [schema.habitGoals, schema.habitSchedules, schema.habits, schema.taskGoals, schema.projectGoals, schema.taskEvents, schema.tasks, schema.projects, schema.goals, schema.personalValues, schema.areas]) await db.delete(table).where(eq(table.userId, owner));
+      await db.delete(schema.user).where(eq(schema.user.id, owner));
+    }
+    await client.end();
+  }
+});
+
+test("hábitos e metas: vínculo múltiplo isolado, sem cópias e com histórico preservado", async () => {
+  const url = new URL(process.env.DATABASE_URL || "http://invalid");
+  assert.ok(["localhost", "127.0.0.1"].includes(url.hostname) && url.pathname.endsWith("_test"));
+  const client = await mysql.createConnection({ uri: url.toString(), timezone: "Z" });
+  const db = drizzle({ client, schema, mode: "default" });
+  const a = randomUUID(), b = randomUUID();
+  try {
+    await migrate(db, { migrationsFolder: "db/migrations" });
+    await db.insert(schema.user).values([a, b].map(id => ({ id, name: "Teste hábitos/metas", email: `${id}@example.com`, emailVerified: true })));
+    await ensureUserDefaults(db, a); await ensureUserDefaults(db, b);
+    const [area] = await listUserAreas(db, a), [otherArea] = await listUserAreas(db, b);
+    const base = { id: "", expectedVersion: 0, title: "Meta do hábito", description: "", areaId: area.id, horizonMonths: 6, dueDate: null, status: "active" as const, manualProgress: 20, archive: "no" as const };
+    const first = await saveGoal(db, a, base), second = await saveGoal(db, a, { ...base, title: "Outra meta" });
+    const foreign = await saveGoal(db, b, { ...base, areaId: otherArea.id });
+    const habitId = await createHabit(db, a, "America/Sao_Paulo", "2026-12-04", { name: "Prática", areaId: area.id, frequency: "daily", weekdays: [], target: "1", unit: "vez" });
+    await saveHabitGoals(db, a, { id: habitId, expectedVersion: 1, goalIds: [first] });
+    await assert.rejects(saveHabitGoals(db, a, { id: habitId, expectedVersion: 1, goalIds: [] }));
+    await assert.rejects(saveHabitGoals(db, b, { id: habitId, expectedVersion: 2, goalIds: [] }));
+    await assert.rejects(saveHabitGoals(db, a, { id: habitId, expectedVersion: 2, goalIds: [foreign] }));
+    await assert.rejects(db.insert(schema.habitGoals).values({ userId: a, habitId, goalId: foreign }));
+    assert.equal((await readGoalHabits(db, a, first))[0].id, habitId);
+    assert.equal((await readGoalHabits(db, b, first)).length, 0);
+    await recordHabit(db, a, "2026-12-04", { id: habitId, date: "2026-12-04", quantity: "1", expectedVersion: 0 });
+    await saveHabitGoals(db, a, { id: habitId, expectedVersion: 2, goalIds: [] });
+    assert.equal((await readHabitGoals(db, a, habitId)).length, 0);
+    assert.equal((await db.select().from(schema.habitLogs).where(eq(schema.habitLogs.userId, a))).length, 1);
+    await saveHabitGoals(db, a, { id: habitId, expectedVersion: 3, goalIds: [first, second] });
+    assert.equal((await readHabitGoals(db, a, habitId)).length, 2);
+    await saveGoal(db, a, { ...base, id: first, expectedVersion: 1, archive: "yes" });
+    await saveHabitGoals(db, a, { id: habitId, expectedVersion: 4, goalIds: [] });
+    assert.deepEqual((await readHabitGoals(db, a, habitId)).map(goal => goal.id), [first]);
+    await archiveHabit(db, a, habitId, 5);
+    assert.ok((await readGoalHabits(db, a, first))[0].archivedAt);
+    await assert.rejects(saveHabitGoals(db, a, { id: habitId, expectedVersion: 6, goalIds: [] }));
+    assert.equal((await db.select().from(schema.goals).where(eq(schema.goals.id, second)))[0].manualProgress, 20);
+  } finally {
+    for (const owner of [a, b]) {
+      for (const table of [schema.habitGoals, schema.habitLogs, schema.habitSchedules, schema.habits, schema.taskGoals, schema.projectGoals, schema.taskEvents, schema.tasks, schema.projects, schema.goals, schema.personalValues, schema.areas]) await db.delete(table).where(eq(table.userId, owner));
       await db.delete(schema.user).where(eq(schema.user.id, owner));
     }
     await client.end();

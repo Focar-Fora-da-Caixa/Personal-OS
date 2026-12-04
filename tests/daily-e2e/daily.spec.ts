@@ -150,6 +150,7 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
     await page.goto("/habits");
     await page.getByRole("link", { name: "Água do percurso · Gerenciar", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Água do percurso", exact: true })).toBeVisible();
+    await expect(page).toHaveURL(/\/habits\/[0-9a-f-]{36}$/);
     const habitPath = new URL(page.url()).pathname;
     await page.getByLabel("Nova meta por dia").fill("10");
     await page.getByRole("button", { name: "Agendar nova regra", exact: true }).click();
@@ -283,11 +284,45 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
     await page.screenshot({ path: testInfo.outputPath("areas-mobile.png"), fullPage: false });
     await page.goto("/");
     await expect(page.locator(".areas-list li").first()).toHaveText("Comunidade e serviço");
+    await page.goto(habitPath);
+    await page.getByRole("checkbox", { name: "Meta do percurso", exact: true }).check();
+    await page.getByRole("button", { name: "Salvar metas do hábito", exact: true }).click();
+    await expect(page.getByText("Metas do hábito atualizadas.", { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("checkbox", { name: "Meta do percurso", exact: true })).toBeChecked();
+    await page.getByRole("link", { name: "Meta do percurso", exact: true }).click();
+    const goalHabits = page.locator(".goal-habits");
+    await expect(goalHabits.getByRole("heading", { name: "Água do percurso", exact: true })).toBeVisible();
+    await goalHabits.getByLabel("Quantidade (copos)").fill("5");
+    await goalHabits.getByRole("button", { name: "Registrar", exact: true }).click();
+    await expect(goalHabits.getByText("Meta: 8 copos", { exact: true })).toBeVisible();
+    await expect(goalHabits.getByLabel("Quantidade (copos)")).toHaveValue("5");
+    await expect(page.getByText("Progresso informado: 30%.", { exact: true })).toBeVisible();
+    const habitRows = await db.select().from(s.habits).where(eq(s.habits.userId, userId));
+    expect(habitRows).toHaveLength(1);
+    expect((await db.select().from(s.habitLogs).where(eq(s.habitLogs.userId, userId))).filter(log => log.date === today)).toHaveLength(1);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.screenshot({ path: testInfo.outputPath("goal-habits-desktop.png"), fullPage: true });
+    await page.setViewportSize({ width: 360, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+    await goalHabits.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: testInfo.outputPath("goal-habits-mobile.png"), fullPage: false });
+    await page.goto("/habits");
+    await expect(page.getByLabel("Quantidade (copos)")).toHaveValue("5");
+    await page.goto(habitPath);
+    await page.getByRole("checkbox", { name: "Meta do percurso", exact: true }).uncheck();
+    await page.getByRole("button", { name: "Salvar metas do hábito", exact: true }).click();
+    await expect(page.getByText("Metas do hábito atualizadas.", { exact: true })).toBeVisible();
+    await page.goto(`/goals/${linkedGoal.id}`);
+    await expect(page.locator(".goal-habits").getByRole("link", { name: "Escolher um hábito", exact: true })).toBeVisible();
+    expect((await db.select().from(s.habitLogs).where(eq(s.habitLogs.userId, userId))).filter(log => log.date === today)).toHaveLength(1);
+    await page.goto("/");
+
     for (const value of ["Disciplina", "Constância", "Confiança", "Confiabilidade", "Temperança"]) await expect(page.getByRole("heading", { name: value, exact: true })).toBeVisible();
 
 
   } finally {
-    for (const table of [s.weeklyPriorities, s.weeklyPlans, s.taskGoals, s.projectGoals, s.habitLogs, s.habitPauses, s.habitSchedules, s.habits, s.dailyPriorities, s.dailyPlans, s.taskEvents, s.tasks, s.taskRecurrenceRules, s.projects, s.goals, s.personalValues, s.areas]) await db.delete(table).where(eq(table.userId, userId));
+    for (const table of [s.habitGoals, s.weeklyPriorities, s.weeklyPlans, s.taskGoals, s.projectGoals, s.habitLogs, s.habitPauses, s.habitSchedules, s.habits, s.dailyPriorities, s.dailyPlans, s.taskEvents, s.tasks, s.taskRecurrenceRules, s.projects, s.goals, s.personalValues, s.areas]) await db.delete(table).where(eq(table.userId, userId));
     await db.delete(s.user).where(eq(s.user.id, userId));
     await client.end();
   }

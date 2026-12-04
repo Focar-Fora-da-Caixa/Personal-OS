@@ -46,3 +46,5 @@
 @media(max-width:760px){.area-counts{gap:5px}.area-counts>div{padding:12px 8px}.area-counts dd{font-size:22px}.area-management{gap:18px}}
 
 #new-area{scroll-margin-top:24px}
+
+.goal-habit-list{list-style:none;padding:0;margin:20px 0 0}.goal-habit-list>li{padding:20px 0;border-top:1px solid var(--border)}.goal-habit-list>li>.outline-label{margin-bottom:18px}.goal-habit-list h3{font-size:15px;line-height:1.6;overflow-wrap:anywhere;margin:0 0 12px}.goal-habit-list .habit-row{padding:0;border:0}.goal-habit-list>li>.text-link{overflow-wrap:anywhere;max-width:100%}.goal-habits .panel-heading{flex-wrap:wrap}

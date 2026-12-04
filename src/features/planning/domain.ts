@@ -14,3 +14,5 @@ export const weekInput = z.object({ startsOn: civilDate, expectedVersion: z.coer
 export function startOfWeek(date: string, startsOn: number) {
   return shiftDate(date, -((new Date(`${date}T12:00:00Z`).getUTCDay() - startsOn + 7) % 7));
 }
+
+export const habitGoalsInput = z.object({ id: z.uuid(), expectedVersion: z.coerce.number().int().positive(), goalIds: z.array(z.uuid()).max(50).refine(ids => new Set(ids).size === ids.length) });

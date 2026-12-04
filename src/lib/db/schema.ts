@@ -191,6 +191,12 @@ export const habits = mysqlTable("habits", {
 }, t => [uniqueIndex("habits_owner_id_uq").on(t.userId, t.id),
   foreignKey({ columns: [t.userId, t.areaId], foreignColumns: [areas.userId, areas.id] })]);
 
+export const habitGoals = mysqlTable("habit_goals", {
+  userId: userId(), habitId: varchar("habit_id", { length: 36 }).notNull(), goalId: varchar("goal_id", { length: 36 }).notNull(),
+}, t => [primaryKey({ columns: [t.userId, t.habitId, t.goalId] }),
+  foreignKey({ name: "habit_goals_habit_fk", columns: [t.userId, t.habitId], foreignColumns: [habits.userId, habits.id] }),
+  foreignKey({ name: "habit_goals_goal_fk", columns: [t.userId, t.goalId], foreignColumns: [goals.userId, goals.id] })]);
+
 export const habitSchedules = mysqlTable("habit_schedules", {
   id: id(), userId: userId(), habitId: varchar("habit_id", { length: 36 }).notNull(),
   effectiveFrom: date("effective_from", { mode: "string" }).notNull(),
