@@ -184,6 +184,57 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
     await page.screenshot({ path: testInfo.outputPath("daily-plan-mobile.png"), fullPage: false });
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.screenshot({ path: testInfo.outputPath("daily-plan-desktop.png"), fullPage: true });
+    // Kanban uses the same rows, including version checks across two tabs.
+    const beforeBoard = await db.select().from(s.tasks).where(eq(s.tasks.userId, userId));
+    const sharedTask = beforeBoard.find(task => task.title === "Tarefa compartilhada do projeto")!;
+    await page.goto("/tasks?filter=all&view=board");
+    const board = page.getByRole("region", { name: "Quadro de tarefas", exact: true });
+    const card = board.locator(".board-card").filter({ has: page.getByRole("heading", { name: sharedTask.title, exact: true }) });
+    const staleTab = await context.newPage();
+    await staleTab.goto("/tasks?filter=all&view=board");
+    await expect(staleTab.getByLabel(`Status de ${sharedTask.title}`, { exact: true })).toBeVisible();
+    await card.getByLabel(`Status de ${sharedTask.title}`, { exact: true }).selectOption("in_progress");
+    await card.getByRole("button", { name: `Mover ${sharedTask.title}`, exact: true }).click();
+    await expect(board.getByRole("region", { name: "Em andamento", exact: true }).getByRole("heading", { name: sharedTask.title, exact: true })).toBeVisible();
+    await staleTab.getByLabel(`Status de ${sharedTask.title}`, { exact: true }).selectOption("todo");
+    await staleTab.getByRole("button", { name: `Mover ${sharedTask.title}`, exact: true }).click();
+    await expect(staleTab.getByText("Este registro mudou em outra aba. Recarregue para continuar.", { exact: true })).toBeVisible();
+    await staleTab.close();
+    const afterBoard = await db.select().from(s.tasks).where(eq(s.tasks.userId, userId));
+    expect(afterBoard.length).toBe(beforeBoard.length);
+    const moved = afterBoard.find(task => task.id === sharedTask.id)!;
+    expect(moved.status).toBe("in_progress"); expect(moved.completedAt).toBeNull();
+    expect(moved.scheduledDate).toBe(sharedTask.scheduledDate); expect(moved.projectId).toBe(sharedTask.projectId);
+    await page.reload();
+    await expect(card.getByLabel(`Status de ${sharedTask.title}`, { exact: true })).toHaveValue("in_progress");
+    for (const width of [360, 768, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 1000 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `kanban em ${width}px`).toBeTruthy();
+    }
+    await page.screenshot({ path: testInfo.outputPath("tasks-board-desktop.png"), fullPage: true });
+    await page.setViewportSize({ width: 360, height: 900 });
+    await page.screenshot({ path: testInfo.outputPath("tasks-board-mobile.png"), fullPage: true });
+    await page.getByRole("link", { name: "Concluídas", exact: true }).click();
+    await expect(page).toHaveURL(/filter=done&view=board/);
+    await page.getByRole("link", { name: "Lista", exact: true }).click();
+    await expect(page).toHaveURL(/filter=done&view=list/);
+    await page.goto(`/projects/${sharedTask.projectId}?view=board`);
+    await expect(page.getByLabel(`Status de ${sharedTask.title}`, { exact: true })).toHaveValue("in_progress");
+    await page.getByLabel(`Status de ${sharedTask.title}`, { exact: true }).selectOption("done");
+    await page.getByRole("button", { name: `Mover ${sharedTask.title}`, exact: true }).click();
+    await expect(page.getByText("1 de 1 tarefas concluídas.", { exact: false })).toBeVisible();
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    for (const width of [360, 768, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 1000 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `kanban do projeto em ${width}px`).toBeTruthy();
+    }
+    const boardBox = await page.getByRole("region", { name: "Quadro de tarefas", exact: true }).boundingBox();
+    const detailsBox = await page.locator(".planning-panel").boundingBox();
+    expect(boardBox!.x + boardBox!.width).toBeLessThan(detailsBox!.x);
+    await page.screenshot({ path: testInfo.outputPath("project-board-desktop.png"), fullPage: true });
+    await page.goto("/daily");
+    await expect(page.getByRole("button", { name: `Reabrir ${sharedTask.title}`, exact: true })).toBeVisible();
+
   } finally {
     for (const table of [s.weeklyPriorities, s.weeklyPlans, s.taskGoals, s.projectGoals, s.habitLogs, s.habitPauses, s.habitSchedules, s.habits, s.dailyPriorities, s.dailyPlans, s.taskEvents, s.tasks, s.taskRecurrenceRules, s.projects, s.goals, s.personalValues, s.areas]) await db.delete(table).where(eq(table.userId, userId));
     await db.delete(s.user).where(eq(s.user.id, userId));

@@ -1,0 +1,30 @@
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import type { TaskView } from "./forms";
+import { TaskMoveForm } from "./task-move-form";
+
+const columns = [
+  { status: "inbox", title: "Inbox" },
+  { status: "todo", title: "A fazer" },
+  { status: "in_progress", title: "Em andamento" },
+  { status: "done", title: "Concluídas" },
+  { status: "canceled", title: "Canceladas" },
+] as const;
+
+export function TaskBoard({ tasks, today, filter = "all" }: { tasks: TaskView[]; today: string; filter?: string }) {
+  const visible = columns.filter(column => filter === "done" ? column.status === "done" : filter === "open" ? column.status !== "done" && column.status !== "canceled" : true);
+  return <><p className="board-help">Mude o status no cartão e clique em Mover. Datas e vínculos são preservados.</p><div className="task-board" role="region" aria-label="Quadro de tarefas" tabIndex={0}>
+    {visible.map(column => {
+      const items = tasks.filter(task => task.status === column.status);
+      return <section className="board-column" key={column.status} aria-label={column.title} data-status={column.status}>
+        <div className="board-column-heading"><h3>{column.title}</h3><span aria-label={`${items.length} tarefas`}>{items.length}</span></div>
+        {items.length ? <ul className="board-cards">{items.map(task => <li key={`${task.id}:${task.version}`} className="board-card" data-status={task.status}>
+          <h4><Link href={`/tasks/${task.id}`}>{task.title}</Link></h4>
+          <span className="board-date" data-overdue={!!task.scheduledDate && task.scheduledDate < today && task.status !== "done" && task.status !== "canceled"}>{task.scheduledDate === today ? "Hoje" : task.scheduledDate ? task.scheduledDate.split("-").reverse().join("/") : "Sem data"}</span>
+          <TaskMoveForm task={task} />
+          <Link className="text-link" href={`/tasks/${task.id}`}>Abrir tarefa<ArrowUpRight size={14} aria-hidden="true" /></Link>
+        </li>)}</ul> : <p className="board-empty">Nenhuma tarefa.</p>}
+      </section>;
+    })}
+  </div></>;
+}
