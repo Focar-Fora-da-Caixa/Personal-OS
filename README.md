@@ -4,7 +4,7 @@ Sistema pessoal independente para planejamento, execução e desenvolvimento.
 
 Repositório: [nsleo/Personal-OS](https://github.com/nsleo/Personal-OS). Branch principal: `main`.
 
-**Estado em 04/12/2026:** beta gratuito com contas Google individuais e módulos de planejamento/agendas publicado. O primeiro módulo financeiro está publicado. Orçamentos e séries recorrentes também estão publicados após a importação da atualização 0011, conforme [planejamento financeiro](docs/26-orcamentos-e-recorrencias.md). A grade mensal e a importação/exportação CSV estão publicadas após confirmação da migration 0012, conforme [grade financeira](docs/28-grade-financeira-e-csv.md). A conexão direta Google Sheets continua pendente. Os demais módulos continuam no roteiro.
+**Estado em 04/12/2026:** beta gratuito com contas Google individuais e módulos de planejamento/agendas publicado. O primeiro módulo financeiro está publicado. Orçamentos e séries recorrentes também estão publicados após a importação da atualização 0011, conforme [planejamento financeiro](docs/26-orcamentos-e-recorrencias.md). A grade mensal e a importação/exportação CSV estão publicadas após confirmação da migration 0012, conforme [grade financeira](docs/28-grade-financeira-e-csv.md). A primeira conexão Google Sheets está implementada em branch, aguardando migration 0013, configuração do Picker e validação real conforme [Google Sheets](docs/29-google-sheets.md). Os demais módulos continuam no roteiro.
 
 Versão de teste: [Personal OS](https://ethical-plum-toad-20.hostingersite.com/login).
 
@@ -28,6 +28,7 @@ Versão de teste: [Personal OS](https://ethical-plum-toad-20.hostingersite.com/l
 16. [Orçamentos e recorrências](docs/26-orcamentos-e-recorrencias.md) — limites por categoria, previsões e preparação para Google Sheets.
 17. [Planilha e planejamento financeiro](docs/27-planilha-e-planejamento-financeiro.md) — matriz mensal, importação assistida e evolução da sincronização.
 18. [Grade financeira e CSV](docs/28-grade-financeira-e-csv.md) — uso, prévia, limites e publicação da primeira etapa.
+19. [Google Sheets](docs/29-google-sheets.md) — conexão por arquivo, cópias e importação com prévia.
 
 ## Direção recomendada
 

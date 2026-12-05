@@ -861,3 +861,80 @@ test("monthly plan: atomic imports, CSV round trip, concurrent edits and owner i
     await client.end();
   }
 });
+
+test("Sheets: isolated OAuth, ambiguous exports, source rereads and disconnect fences", async () => {
+  const { sheetsConnection } = await import("../../src/features/sheets/connection");
+  const { FILE_SCOPE } = await import("../../src/features/sheets/domain");
+  const { selectFile, getBinding, exportCopy, prepareSheetPreview, applySheetPreview } = await import("../../src/features/sheets/service");
+  const { createPlanLine, savePlanValue, readPlan, readImportPreview, applyImport } = await import("../../src/features/finance/plan/repository");
+  const { credentialContext, unseal } = await import("../../src/features/calendar/crypto");
+  const url = new URL(process.env.DATABASE_URL || "http://invalid"); assert.ok(["localhost","127.0.0.1"].includes(url.hostname) && url.pathname.endsWith("_test"));
+  const client = mysql.createPool({ uri: url.toString(), timezone: "Z", connectionLimit: 4 }), db = drizzle({ client, schema, mode: "default" });
+  const a = randomUUID(), b = randomUUID(), sessionId = randomUUID(), lineId = randomUUID(), fileId = "file_1234567890";
+  const config = { BETTER_AUTH_URL: "https://personal.example", BETTER_AUTH_SECRET: "sheets-secret".repeat(5), GOOGLE_CLIENT_ID: "client", GOOGLE_CLIENT_SECRET: "secret" };
+  const email = `${a}@example.com`; let state = "", refreshes = 0;
+  const provider = {
+    async authorize(_config: typeof config, value: string) { state = value; return "https://accounts.google.com/o/oauth2/auth"; },
+    async exchange() { return { accessToken: "sheets-access-plaintext", refreshToken: "sheets-refresh-plaintext", expiresIn: 3600, scopes: [FILE_SCOPE], subject: "sheets-owner", email, emailVerified: true }; },
+    async refresh() { refreshes++; await new Promise(r => setTimeout(r,20)); return { accessToken: "refreshed", expiresIn: 3600, scopes: [FILE_SCOPE] }; },
+  };
+  const tabs = new Map<number, { title: string; matrix: string[][] }>([[7, { title: "Original", matrix: [["Original preserved"]] }]]); let writes = 0, ambiguous = true;
+  const transport: typeof fetch = async (input, options) => {
+    const target = new URL(String(input));
+    if (options?.method === "POST") {
+      writes++; const body = JSON.parse(String(options.body)), properties = body.requests[0].addSheet.properties;
+      assert.ok(!tabs.has(properties.sheetId));
+      tabs.set(properties.sheetId, { title: properties.title, matrix: body.requests[1].updateCells.rows.map((r: { values: { userEnteredValue: { stringValue: string } }[] }) => r.values.map(c => c.userEnteredValue.stringValue)) });
+      if (ambiguous) { ambiguous = false; throw new Error("timeout after remote commit"); } return Response.json({});
+    }
+    const range = target.searchParams.get("ranges");
+    if (range) {
+      const selected = [...tabs].find(([,t]) => range.startsWith(`'${t.title.replaceAll("'","''")}'!`)); assert.ok(selected);
+      return Response.json({ sheets: [{ properties: { sheetId: selected[0], title: selected[1].title }, data: [{ rowData: selected[1].matrix.map(row => ({ values: row.map(v => ({ effectiveValue: { stringValue: v } })) })) }] }] });
+    }
+    return Response.json({ spreadsheetId: fileId, properties: { title: "Finance test" }, sheets: [...tabs].map(([sheetId,t]) => ({ properties: { sheetId, title: t.title, gridProperties: { rowCount: 1200, columnCount: 9 } } })) });
+  };
+  try {
+    await migrate(db, { migrationsFolder: "db/migrations" });
+    await db.insert(schema.user).values([a,b].map(id => ({ id, name: "Sheets test", email: `${id}@example.com`, emailVerified: true })));
+    await db.insert(schema.account).values({ id: randomUUID(), userId: a, providerId: "google", accountId: "sheets-owner" });
+    await db.insert(schema.session).values({ id: sessionId, userId: a, token: randomUUID(), expiresAt: new Date(Date.now()+3600000) });
+    await sheetsConnection.beginAuthorization(db, config, a, sessionId, email, provider);
+    await assert.rejects(sheetsConnection.finishAuthorization(db, config, a, randomUUID(), email, new URLSearchParams({ state, code: "code" }), provider));
+    assert.equal(await sheetsConnection.finishAuthorization(db, config, a, sessionId, email, new URLSearchParams({ state, code: "code" }), provider), "connected");
+    await assert.rejects(sheetsConnection.finishAuthorization(db, config, a, sessionId, email, new URLSearchParams({ state, code: "code" }), provider));
+    let [row] = await db.select().from(schema.googleSheetsConnections).where(eq(schema.googleSheetsConnections.userId, a));
+    assert.ok(!row.accessToken!.includes("plaintext")); assert.throws(() => unseal(config.BETTER_AUTH_SECRET, credentialContext(a,row.id,row.generation,"access"),row.accessToken!));
+    await sheetsConnection.invalidateAccess(db, a, row.generation);
+    await Promise.all([sheetsConnection.token(db,config,a,provider),sheetsConnection.token(db,config,a,provider)]); assert.equal(refreshes,1);
+    assert.equal((await db.select().from(schema.googleConnections).where(eq(schema.googleConnections.userId,a))).length,0);
+    await assert.rejects(selectFile(db,config,b,fileId,0,transport));
+    await selectFile(db,config,a,fileId,row.version,transport);
+    await createPlanLine(db,a,{id:lineId,name:"Despesa de teste",groupName:"",kind:"expense"});
+    await savePlanValue(db,a,{lineId,month:"2026-12",expectedVersion:0,amountMinor:"60000",dueOn:"2026-12-05",paid:false});
+    const requestId = randomUUID(); let status = await sheetsConnection.connectionStatus(db,a);
+    await assert.rejects(exportCopy(db,config,a,requestId,status.version,"2026-12",transport)); assert.equal(writes,1);
+    const pending = await getBinding(db,a); assert.equal(pending?.exportIntent?.complete,false);
+    await exportCopy(db,config,a,requestId,status.version,"2026-12",transport); assert.equal(writes,1);
+    await exportCopy(db,config,a,requestId,status.version,"2026-12",transport); assert.equal(writes,1);
+    const binding = await getBinding(db,a); const remote = tabs.get(binding!.sheetId!)!;
+    assert.deepEqual(tabs.get(7)?.matrix,[["Original preserved"]]); remote.matrix[1][5]="700,00";
+    let preview = await prepareSheetPreview(db,config,a,transport); assert.equal(await readImportPreview(db,b,preview),null); await assert.rejects(applyImport(db,a,preview));
+    remote.matrix[1][5]="800,00"; await assert.rejects(applySheetPreview(db,config,a,preview,transport));
+    assert.equal((await readPlan(db,a)).values[0].amountMinor,"60000");
+    preview = await prepareSheetPreview(db,config,a,transport); await savePlanValue(db,a,{lineId,month:"2026-12",expectedVersion:1,amountMinor:"65000",dueOn:"2026-12-05",paid:false});
+    await assert.rejects(applySheetPreview(db,config,a,preview,transport));
+    status = await sheetsConnection.connectionStatus(db,a); await exportCopy(db,config,a,randomUUID(),status.version,"2026-12",transport); assert.equal(writes,2);
+    const second = await getBinding(db,a); tabs.get(second!.sheetId!)!.matrix[1][5]="900,00";
+    preview = await prepareSheetPreview(db,config,a,transport); await applySheetPreview(db,config,a,preview,transport);
+    assert.equal((await readPlan(db,a)).values[0].amountMinor,"90000");
+    preview = await prepareSheetPreview(db,config,a,transport); const before = await readImportPreview(db,a,preview);
+    await sheetsConnection.disconnect(db,a); assert.equal(await getBinding(db,a),undefined);
+    await assert.rejects(applyImport(db,a,preview,before!.source!)); await assert.rejects(applySheetPreview(db,config,a,preview,transport));
+    assert.equal((await sheetsConnection.connectionStatus(db,a)).state,"disconnected");
+    assert.deepEqual(tabs.get(7)?.matrix,[["Original preserved"]]);
+    [row] = await db.select().from(schema.googleSheetsConnections).where(eq(schema.googleSheetsConnections.userId,a)); assert.equal(row.accessToken,null);assert.equal(row.refreshToken,null);
+  } finally {
+    for(const owner of [a,b]) {for(const table of [schema.financePlanImports,schema.financePlanValues,schema.financePlanLines]) await db.delete(table).where(eq(table.userId,owner));await db.delete(schema.user).where(eq(schema.user.id,owner));} await client.end();
+  }
+});

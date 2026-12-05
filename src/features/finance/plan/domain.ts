@@ -66,12 +66,13 @@ export function parsePlanCsv(text: string): ImportRow[] {
   if (metadata.size > MAX_PLAN_LINES) throw new DomainError("Use até 100 linhas de planejamento.");
   return result;
 }
-function quote(value: string, text = false) {
-  const safe = text && dangerous.test(value) ? `'${value}` : value;
-  return `"${safe.replaceAll('"', '""')}"`;
+export function exportPlanMatrix(rows: ImportRow[]): string[][] {
+  const text = (v: string) => dangerous.test(v) ? `'${v}` : v;
+  return [CSV_HEADERS, ...rows.map(r => [r.key, text(r.groupName), text(r.name), r.kind === "income" ? "receita" : "despesa", r.month, r.amountMinor === null ? "" : moneyField(r.amountMinor), r.dueOn ?? "", r.paid ? "sim" : "nao", String(r.expectedVersion)])];
 }
 export function exportPlanCsv(rows: ImportRow[]) {
-  return "\uFEFF" + [CSV_HEADERS.join(";"), ...rows.map(r => [quote(r.key), quote(r.groupName, true), quote(r.name, true), quote(r.kind === "income" ? "receita" : "despesa"), quote(r.month), quote(r.amountMinor === null ? "" : moneyField(r.amountMinor)), quote(r.dueOn ?? ""), quote(r.paid ? "sim" : "nao"), quote(String(r.expectedVersion))].join(";"))].join("\r\n") + "\r\n";
+  const [header, ...data] = exportPlanMatrix(rows);
+  return "\uFEFF" + [header.join(";"), ...data.map(row => row.map(v => `"${v.replaceAll('"', '""')}"`).join(";"))].join("\r\n") + "\r\n";
 }
 export function totals(values: { kind: "income" | "expense"; amountMinor: string | null }[]) {
   const income = values.filter(v => v.kind === "income").reduce((s, v) => s + BigInt(v.amountMinor ?? "0"), 0n), expense = values.filter(v => v.kind === "expense").reduce((s, v) => s + BigInt(v.amountMinor ?? "0"), 0n);

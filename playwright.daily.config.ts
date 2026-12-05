@@ -18,6 +18,6 @@ export default defineConfig({
     command: "npm run start:local -- --port 3100",
     url: "http://127.0.0.1:3100/login",
     reuseExistingServer: false,
-    env: { DATABASE_URL: process.env.DATABASE_URL ?? "", BETTER_AUTH_URL: "http://127.0.0.1:3100", BETTER_AUTH_SECRET: TEST_SECRET, OWNER_EMAIL: TEST_OWNER, OWNER_GOOGLE_SUB: "", GOOGLE_CLIENT_ID: "local-test-client", GOOGLE_CLIENT_SECRET: "local-test-secret" },
+    env: { DATABASE_URL: process.env.DATABASE_URL ?? "", BETTER_AUTH_URL: "http://127.0.0.1:3100", BETTER_AUTH_SECRET: TEST_SECRET, OWNER_EMAIL: TEST_OWNER, OWNER_GOOGLE_SUB: "", GOOGLE_CLIENT_ID: "local-test-client", GOOGLE_CLIENT_SECRET: "local-test-secret", GOOGLE_PICKER_API_KEY: "test-picker-public-browser-key", GOOGLE_PROJECT_NUMBER: "123456789" },
   },
 });

@@ -12,7 +12,7 @@ function grant(tokens: oidc.TokenEndpointResponse & oidc.TokenEndpointResponseHe
     scopes: typeof tokens.scope === "string" ? tokens.scope.split(/\s+/).filter(Boolean) : undefined,
     subject: claims?.sub, email: typeof claims?.email === "string" ? claims.email : undefined, emailVerified: claims?.email_verified === true };
 }
-export function createGoogleProvider(transport: typeof fetch = fetch) {
+export function createGoogleProvider(transport: typeof fetch = fetch, options: { callback?: (config: AppConfig) => string; scopes?: string[]; incremental?: boolean } = {}) {
   let cached: { key: string; promise: Promise<oidc.Configuration> } | undefined;
   async function configuration(config: AppConfig) {
     const key = config.GOOGLE_CLIENT_ID + config.GOOGLE_CLIENT_SECRET;
@@ -33,9 +33,9 @@ export function createGoogleProvider(transport: typeof fetch = fetch) {
   return {
 
     async authorize(config: AppConfig, state: string, nonce: string, verifier: string, email: string) {
-      return oidc.buildAuthorizationUrl(await configuration(config), { redirect_uri: callbackUrl(config), scope: ["openid", "email", ...CALENDAR_SCOPES].join(" "),
+      return oidc.buildAuthorizationUrl(await configuration(config), { redirect_uri: (options.callback ?? callbackUrl)(config), scope: ["openid", "email", ...(options.scopes ?? CALENDAR_SCOPES)].join(" "),
         state, nonce, code_challenge: await oidc.calculatePKCECodeChallenge(verifier), code_challenge_method: "S256",
-        access_type: "offline", include_granted_scopes: "true", prompt: "consent select_account", login_hint: email }).href;
+        access_type: "offline", include_granted_scopes: options.incremental === false ? "false" : "true", prompt: "consent select_account", login_hint: email }).href;
     },
     async exchange(config: AppConfig, url: URL, state: string, nonce: string, verifier: string) {
       return grant(await oidc.authorizationCodeGrant(await configuration(config), url, { expectedState: state, expectedNonce: nonce, pkceCodeVerifier: verifier, idTokenExpected: true }));

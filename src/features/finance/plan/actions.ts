@@ -1,4 +1,7 @@
 "use server";
+import { applySheetPreview } from "@/features/sheets/service";
+import { readConfig } from "@/lib/env";
+import { readImportPreview } from "./repository";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { dailyContext } from "@/features/daily/context";
@@ -30,7 +33,11 @@ export async function previewPlanImportAction(_state: ActionState, form: FormDat
 }
 export async function applyPlanImportAction(_state: ActionState, form: FormData) {
   const { db, userId } = await dailyContext();
-  const result = await mutate(() => applyImport(db, userId, z.uuid().parse(form.get("id"))), "Planejamento importado.");
+  const result = await mutate(async () => {
+    const id = z.uuid().parse(form.get("id")), run = await readImportPreview(db, userId, id);
+    if (run?.source) { const { config } = readConfig(); if (!config) throw new DomainError("A conexão Google não está disponível."); await applySheetPreview(db, config, userId, id); }
+    else await applyImport(db, userId, id);
+  }, "Planejamento importado.");
   if (result.status === "success") redirect("/finance/plan?notice=imported");
   return result;
 }

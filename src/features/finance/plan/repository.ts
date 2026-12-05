@@ -13,12 +13,12 @@ async function lock(tx: Tx, userId: string) {
   const [owner] = await tx.select({ id: s.user.id }).from(s.user).where(eq(s.user.id, userId)).for("update");
   if (!owner) throw new DomainError("Entre novamente para continuar.");
 }
-async function snapshot(tx: Tx, userId: string) {
+export async function readPlanSnapshot(tx: Tx, userId: string) {
   const lines = await tx.select().from(s.financePlanLines).where(eq(s.financePlanLines.userId, userId)).orderBy(asc(s.financePlanLines.createdAt), asc(s.financePlanLines.id));
   const values = await tx.select().from(s.financePlanValues).where(eq(s.financePlanValues.userId, userId));
   return { lines, values };
 }
-export function readPlan(db: Database, userId: string) { return db.transaction(tx => snapshot(tx, userId), { isolationLevel: "repeatable read", accessMode: "read only" }); }
+export function readPlan(db: Database, userId: string) { return db.transaction(tx => readPlanSnapshot(tx, userId), { isolationLevel: "repeatable read", accessMode: "read only" }); }
 export async function createPlanLine(db: Database, userId: string, input: z.infer<typeof lineInput>) {
   await db.transaction(async tx => {
     await lock(tx, userId);
@@ -42,7 +42,7 @@ export async function editPlanLine(db: Database, userId: string, input: z.infer<
 export async function removeEmptyLine(db: Database, userId: string, id: string) {
   await db.transaction(async tx => {
     await lock(tx, userId);
-    const data = await snapshot(tx, userId);
+    const data = await readPlanSnapshot(tx, userId);
     if (!data.lines.some(l => l.id === id)) throw new DomainError("Este item não está disponível.");
     if (data.values.some(v => v.lineId === id && v.amountMinor !== null)) throw new DomainError("Este item tem valores. Retire os valores de todos os meses antes de remover o item.");
     await tx.delete(s.financePlanValues).where(and(eq(s.financePlanValues.userId, userId), eq(s.financePlanValues.lineId, id)));
@@ -52,7 +52,7 @@ export async function removeEmptyLine(db: Database, userId: string, id: string) 
 export async function savePlanValue(db: Database, userId: string, input: z.infer<typeof valueInput>) {
   await db.transaction(async tx => {
     await lock(tx, userId);
-    const data = await snapshot(tx, userId);
+    const data = await readPlanSnapshot(tx, userId);
     if (!data.lines.some(l => l.id === input.lineId)) throw new DomainError("Este item não está disponível.");
     const existing = data.values.find(v => v.lineId === input.lineId && v.month === `${input.month}-01`);
     if ((existing?.version ?? 0) !== input.expectedVersion) throw stale();
@@ -79,14 +79,15 @@ export function compareImport(data: Snapshot, rows: ImportRow[]) {
   if (data.values.length + added > 1000) conflicts.push("A importação excede o limite de 1.000 valores mensais.");
   return { added, updated, unchanged, conflicts, warnings, newLines: newKeys.size };
 }
-export async function createImportPreview(db: Database, userId: string, rows: ImportRow[]) {
+export async function createImportPreview(db: Database, userId: string, rows: ImportRow[], source?: import("@/features/sheets/domain").SheetSource) {
   storedRows.parse(rows);
   return db.transaction(async tx => {
     await lock(tx, userId);
     await tx.delete(s.financePlanImports).where(and(eq(s.financePlanImports.userId, userId), or(lt(s.financePlanImports.expiresAt, new Date()), eq(s.financePlanImports.status, "preview"))));
-    const data = await snapshot(tx, userId), comparison = compareImport(data, rows), id = randomUUID();
+    if (source) await verifySource(tx, userId, source);
+    const data = await readPlanSnapshot(tx, userId), comparison = compareImport(data, rows), id = randomUUID();
     if (comparison.conflicts.length) throw new DomainError(comparison.conflicts.slice(0, 3).join(" "));
-    await tx.insert(s.financePlanImports).values({ id, userId, payload: rows, expiresAt: new Date(Date.now() + 30 * 60000) });
+    await tx.insert(s.financePlanImports).values({ id, userId, payload: rows, source: source ?? null, expiresAt: new Date(Date.now() + 30 * 60000) });
     return id;
   });
 }
@@ -95,17 +96,18 @@ export async function readImportPreview(db: Database, userId: string, id: string
     const [run] = await tx.select().from(s.financePlanImports).where(and(eq(s.financePlanImports.userId, userId), eq(s.financePlanImports.id, id)));
     if (!run || run.status !== "preview" || run.expiresAt <= new Date()) return null;
     const rows = storedRows.parse(run.payload);
-    return { id: run.id, rows, ...compareImport(await snapshot(tx, userId), rows) };
+    return { id: run.id, rows, source: run.source, ...compareImport(await readPlanSnapshot(tx, userId), rows) };
   }, { isolationLevel: "repeatable read", accessMode: "read only" });
 }
-export async function applyImport(db: Database, userId: string, id: string) {
+export async function applyImport(db: Database, userId: string, id: string, verifiedSource?: import("@/features/sheets/domain").SheetSource) {
   await db.transaction(async tx => {
     await lock(tx, userId);
     const [run] = await tx.select().from(s.financePlanImports).where(and(eq(s.financePlanImports.userId, userId), eq(s.financePlanImports.id, id)));
     if (!run) throw new DomainError("Esta prévia não está disponível. Envie o arquivo novamente.");
     if (run.status === "applied") return;
+    if (run.source) { if (!verifiedSource || JSON.stringify(verifiedSource) !== JSON.stringify(run.source)) throw stale(); await verifySource(tx, userId, run.source); }
     if (run.expiresAt <= new Date()) throw new DomainError("A prévia expirou. Envie o arquivo novamente.");
-    const rows = storedRows.parse(run.payload), data = await snapshot(tx, userId), comparison = compareImport(data, rows);
+    const rows = storedRows.parse(run.payload), data = await readPlanSnapshot(tx, userId), comparison = compareImport(data, rows);
     if (comparison.conflicts.length) throw stale();
     for (const row of rows) {
       let line = data.lines.find(l => l.externalKey === row.key);
@@ -122,4 +124,10 @@ export async function applyImport(db: Database, userId: string, id: string) {
 export function rowsForExport(data: Snapshot, emptyMonth = new Date().toISOString().slice(0, 7)): ImportRow[] {
   const empty: ImportRow[] = data.lines.filter(l => !data.values.some(v => v.lineId === l.id)).map(l => ({ key: l.externalKey, name: l.name, groupName: l.groupName, kind: l.kind, month: emptyMonth, amountMinor: null, dueOn: null, paid: false, expectedVersion: 0 }));
   return [...empty, ...data.values.map(v => { const line = data.lines.find(l => l.id === v.lineId)!; return { key: line.externalKey, name: line.name, groupName: line.groupName, kind: line.kind, month: v.month.slice(0, 7), amountMinor: v.amountMinor, dueOn: v.dueOn, paid: v.paid, expectedVersion: v.version }; })].sort((a, b) => a.key.localeCompare(b.key) || a.month.localeCompare(b.month));
+}
+
+async function verifySource(tx: Tx, userId: string, source: import("@/features/sheets/domain").SheetSource) {
+  const [connection] = await tx.select().from(s.googleSheetsConnections).where(eq(s.googleSheetsConnections.userId, userId)).for("update");
+  const [binding] = await tx.select().from(s.googleSheetBindings).where(eq(s.googleSheetBindings.userId, userId));
+  if (!connection || connection.state !== "active" || connection.generation !== source.generation || connection.version !== source.version || binding?.spreadsheetId !== source.fileId || binding.sheetId !== source.sheetId) throw stale();
 }

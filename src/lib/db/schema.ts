@@ -28,6 +28,7 @@ export const financePlanValues = mysqlTable("finance_plan_values", {
 export const financePlanImports = mysqlTable("finance_plan_imports", {
   id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }),
   payload: json("payload").$type<import("@/features/finance/plan/domain").ImportRow[]>().notNull(),
+  source: json("source").$type<import("@/features/sheets/domain").SheetSource>(),
   status: mysqlEnum("status", ["preview", "applied"]).notNull().default("preview"),
   expiresAt: datetime("expires_at", { mode: "date", fsp: 3 }).notNull(), ...timestamps(),
 }, t => [index("finance_plan_import_owner_idx").on(t.userId, t.expiresAt)]);
@@ -400,3 +401,32 @@ export const financeRecurrenceRules = mysqlTable("finance_recurrence_rules", {
   foreignKey({ name: "finance_recurrence_category_fk", columns: [t.userId, t.categoryId], foreignColumns: [financeCategories.userId, financeCategories.id] }),
   check("finance_recurrence_amount", sql`${t.amountMinor} > 0`), check("finance_recurrence_interval", sql`${t.interval} BETWEEN 1 AND 365`),
   check("finance_recurrence_month_day", sql`${t.monthDay} BETWEEN 1 AND 31`), check("finance_recurrence_week_start", sql`${t.weekStartsOn} BETWEEN 0 AND 6`)]);
+
+// File-scoped grants are independent from Calendar and basic sign-in.
+export const googleSheetsConnections = mysqlTable("google_sheets_connections", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "cascade" }),
+  subject: varchar("subject", { length: 255 }),
+  state: mysqlEnum("state", ["active", "needs_reauth", "disconnected"]).notNull().default("disconnected"),
+  generation: int("generation").notNull().default(0), version: int("version").notNull().default(0),
+  scopes: json("scopes").$type<string[]>().notNull(),
+  accessToken: text("access_token"), refreshToken: text("refresh_token"),
+  expiresAt: datetime("expires_at", { mode: "date", fsp: 3 }),
+  refreshExpiresAt: datetime("refresh_expires_at", { mode: "date", fsp: 3 }),
+  lease: varchar("lease", { length: 36 }), leaseUntil: datetime("lease_until", { mode: "date", fsp: 3 }),
+  ...timestamps(),
+}, t => [uniqueIndex("sheets_connection_owner_uq").on(t.userId)]);
+
+export const googleSheetsOAuthStates = mysqlTable("google_sheets_oauth_states", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "cascade" }),
+  stateHash: varchar("state_hash", { length: 64 }).notNull(),
+  sessionHash: varchar("session_hash", { length: 64 }).notNull(), payload: text("payload").notNull(),
+  expiresAt: datetime("expires_at", { mode: "date", fsp: 3 }).notNull(),
+}, t => [uniqueIndex("sheets_oauth_state_uq").on(t.stateHash), index("sheets_oauth_owner_idx").on(t.userId)]);
+
+
+export const googleSheetBindings = mysqlTable("google_sheet_bindings", {
+  userId: userId().primaryKey().references(() => user.id, { onDelete: "cascade" }),
+  spreadsheetId: varchar("spreadsheet_id", { length: 160 }).notNull(), title: varchar("title", { length: 240 }).notNull(),
+  sheetId: int("sheet_id"), sheetTitle: varchar("sheet_title", { length: 240 }),
+  exportIntent: json("export_intent").$type<import("@/features/sheets/domain").ExportIntent>(), ...timestamps(),
+});

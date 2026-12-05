@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { moneyText, entryKinds, entryStatuses } from "../domain";
 import type { financeAccounts, financeCategories, financeTransactions } from "@/lib/db/schema";
-export function FinanceNav() { return <nav className="finance-nav" aria-label="Seções de finanças"><Link href="/finance">Resumo e lançamentos</Link><Link href="/finance/accounts">Contas</Link><Link href="/finance/categories">Categorias</Link><Link href="/finance/plan">Planejamento mensal</Link><Link href="/finance/budgets">Orçamentos</Link><Link href="/finance/recurring">Séries financeiras</Link></nav>; }
+export function FinanceNav() { return <nav className="finance-nav" aria-label="Seções de finanças"><Link href="/finance">Resumo e lançamentos</Link><Link href="/finance/accounts">Contas</Link><Link href="/finance/categories">Categorias</Link><Link href="/finance/plan">Planejamento mensal</Link><Link href="/finance/budgets">Orçamentos</Link><Link href="/finance/recurring">Séries financeiras</Link><Link href="/finance/sheets">Google Sheets</Link></nav>; }
 export function MoneyStat({ title, value, help }: { title: string; value: string; help?: string }) { return <div><dt>{title}</dt><dd>{moneyText(value)}</dd>{help && <p>{help}</p>}</div>; }
 export function EntryList({ entries, accounts, categories }: { entries: typeof financeTransactions.$inferSelect[]; accounts: typeof financeAccounts.$inferSelect[]; categories: typeof financeCategories.$inferSelect[] }) {
   if (!entries.length) return <p className="panel-copy">Nenhum lançamento neste mês. Registre uma receita, despesa ou transferência para começar.</p>;
