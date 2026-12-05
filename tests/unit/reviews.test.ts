@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { reviewInput } from "../../src/features/reviews/domain";
+import { reviewInput, reviewPeriod, promptsForReview, reviewPeriodLabel } from "../../src/features/reviews/domain";
 
 test("reflexões validam tamanho, período e versão sem aceitar estado ou métricas do cliente", () => {
   const base = { id: "", startsOn: "2026-11-23", endsOn: "2026-11-29", expectedVersion: 0, wins: "  Um avanço  ", challenges: "", lessons: "", nextSteps: "", operation: "save" };
@@ -12,4 +12,25 @@ test("reflexões validam tamanho, período e versão sem aceitar estado ou métr
   assert.equal(reviewInput.safeParse({ ...base, wins: "x".repeat(20001) }).success, false);
   assert.equal(reviewInput.safeParse({ ...base, startsOn: "2026-02-30" }).success, false);
   assert.equal(reviewInput.safeParse({ ...base, expectedVersion: -1 }).success, false);
+});
+
+test("review periods: leap month, calendar quarter, year and week preferences", () => {
+  const leap = reviewPeriod("monthly", "2024-02-10", 1);
+  assert.equal(leap.startsOn, "2024-02-01"); assert.equal(leap.endsOn, "2024-02-29"); assert.equal(leap.next, "2024-03-01");
+  const quarter = reviewPeriod("quarterly", "2026-05-31", 0);
+  assert.equal(quarter.startsOn, "2026-04-01"); assert.equal(quarter.endsOn, "2026-06-30"); assert.equal(quarter.next, "2026-07-01");
+  const annual = reviewPeriod("annual", "2026-12-31", 1);
+  assert.equal(annual.startsOn, "2026-01-01"); assert.equal(annual.endsOn, "2026-12-31"); assert.equal(annual.next, "2027-01-01");
+  assert.equal(reviewPeriod("weekly", "2026-12-05", 0).startsOn, "2026-11-29");
+  assert.equal(reviewPeriod("weekly", "2026-12-05", 1).startsOn, "2026-11-30");
+  assert.throws(() => reviewPeriod("monthly", "2026-02-30", 1));
+});
+
+test("review prompts and labels follow the selected period", () => {
+  assert.equal(promptsForReview("weekly")[3].title, "Qual será o foco da próxima semana?");
+  assert.equal(promptsForReview("monthly")[0].title, "O que funcionou neste mês?");
+  assert.equal(promptsForReview("quarterly")[3].title, "Qual será o foco do próximo trimestre?");
+  assert.equal(promptsForReview("annual")[3].title, "Qual será o foco do próximo ano?");
+  assert.equal(reviewPeriodLabel("quarterly", "2026-04-01", "2026-06-30"), "2º trimestre de 2026");
+  assert.equal(reviewPeriodLabel("annual", "2026-01-01", "2026-12-31"), "2026");
 });

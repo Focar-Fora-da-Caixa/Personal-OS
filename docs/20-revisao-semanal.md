@@ -1,6 +1,6 @@
 # Revisão semanal integrada
 
-O módulo Revisões permite refletir sobre uma semana, guardar um rascunho, concluir e reabrir. Acesso pelo menu, pela Home e pelo planejamento semanal. Mensais, trimestrais e anuais permanecem pendentes; a tabela admite esses períodos sem apresentar funcionalidades inexistentes na interface.
+O módulo Revisões permite refletir sobre uma semana, guardar um rascunho, concluir e reabrir. Acesso pelo menu, pela Home e pelo planejamento semanal. A ampliação para mês, trimestre e ano está descrita em [revisões por período](35-revisoes-por-periodo.md).
 
 ## Reflexão e períodos
 

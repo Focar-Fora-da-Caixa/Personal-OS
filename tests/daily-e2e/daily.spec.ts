@@ -485,7 +485,7 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
     await page.getByRole("link", { name: "Abrir revisão", exact: true }).click();
     await expect(page).toHaveURL(reviewPath);
     await page.goto(`/reviews/new?date=${shiftDate(today, 14)}`);
-    await expect(page.getByRole("heading", { name: "A semana ainda não começou.", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "O período ainda não começou.", exact: true })).toBeVisible();
     await page.goto("/weekly");
     await page.getByRole("link", { name: "Revisar esta semana", exact: true }).click();
     await expect(page.getByLabel("O que funcionou nesta semana?", { exact: true })).toBeVisible();
