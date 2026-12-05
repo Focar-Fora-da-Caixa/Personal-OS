@@ -6,7 +6,7 @@ Recomendação após análise autorizada de uma planilha de uso real: preservar 
 
 A integração deve usar o mesmo arquivo Google Sheets escolhido pelo usuário. A primeira entrega é importação assistida com preview; a evolução permite edição nos dois lugares em uma aba de dados dedicada, com IDs estáveis e sincronização manual explícita. Importar/exportar arquivos continua sendo alternativa de portabilidade, sem ser anunciado como sincronização.
 
-Nenhum arquivo real foi alterado, nenhuma planilha foi criada e nenhum dado financeiro pessoal foi importado no app nesta etapa. A análise do Excel não valida autorização OAuth nem funcionamento de sincronização real. Detalhes privados do mapeamento ficam apenas em `docs/local/`.
+Esta especificação antecedeu a implementação. A primeira grade e troca de arquivos estão descritas na [etapa 28](28-grade-financeira-e-csv.md), com publicação condicionada à migration correspondente. A fonte original permanece preservada e nenhum dado financeiro pessoal foi importado no app nesta etapa. A análise do Excel não valida autorização OAuth nem funcionamento de sincronização real. Detalhes privados do mapeamento ficam apenas em `docs/local/`.
 
 ## Separar três conceitos
 

@@ -818,3 +818,46 @@ test("finance planning: budgets, generated forecasts, permanent occurrence ident
     } await client.end();
   }
 });
+
+test("monthly plan: atomic imports, CSV round trip, concurrent edits and owner isolation without ledger effects", async () => {
+  const { createPlanLine, editPlanLine, removeEmptyLine, savePlanValue, readPlan, createImportPreview, readImportPreview, applyImport, rowsForExport } = await import("../../src/features/finance/plan/repository");
+  const { parsePlanCsv, exportPlanCsv } = await import("../../src/features/finance/plan/domain");
+  const url = new URL(process.env.DATABASE_URL || "http://invalid");
+  assert.ok(["localhost", "127.0.0.1"].includes(url.hostname) && url.pathname.endsWith("_test"));
+  const client = await mysql.createPool({ uri: url.toString(), timezone: "Z", connectionLimit: 4 }), db = drizzle({ client, schema, mode: "default" });
+  const a = randomUUID(), b = randomUUID(), lineId = randomUUID();
+  try {
+    await migrate(db, { migrationsFolder: "db/migrations" });
+    await db.insert(schema.user).values([a,b].map(id => ({ id, name: "Plan test", email: `${id}@example.com`, emailVerified: true })));
+    await createPlanLine(db, a, { id: lineId, name: "Aluguel de teste", groupName: "Moradia", kind: "expense" });
+    const value = { lineId, month: "2026-12", expectedVersion: 0, amountMinor: "100001", dueOn: "2026-12-05", paid: false };
+    await savePlanValue(db, a, value);
+    await assert.rejects(savePlanValue(db, b, value));
+    assert.equal((await readPlan(db, b)).lines.length, 0);
+    const rows = rowsForExport(await readPlan(db, a)); assert.deepEqual(parsePlanCsv(exportPlanCsv(rows)), rows);
+    const run = await createImportPreview(db, a, [{ ...rows[0], amountMinor: "150001" }, { ...rows[0], key: "salary", name: "Receita teste", groupName: "", kind: "income", amountMinor: "200000", expectedVersion: 0 }]);
+    assert.equal(await readImportPreview(db, b, run), null); await assert.rejects(applyImport(db, b, run));
+    assert.equal((await readImportPreview(db, a, run))?.updated, 1);
+    await savePlanValue(db, a, { ...value, amountMinor: "120001", expectedVersion: 1 });
+    await assert.rejects(applyImport(db, a, run));
+    assert.equal((await readPlan(db, a)).lines.length, 1, "failed import creates no partial line");
+    const latest = rowsForExport(await readPlan(db, a)), retry = await createImportPreview(db, a, [{ ...latest[0], amountMinor: "150001", paid: true }, { ...latest[0], key: "salary", name: "Receita teste", groupName: "", kind: "income", amountMinor: "200000", expectedVersion: 0 }]);
+    await Promise.all([applyImport(db, a, retry), applyImport(db, a, retry)]);
+    let data = await readPlan(db, a); assert.equal(data.values.length, 2); assert.equal(data.lines.length, 2);
+    assert.equal(data.values.find(v => v.lineId === lineId)?.amountMinor, "150001"); assert.equal(data.values.find(v => v.lineId === lineId)?.paid, true);
+    assert.equal((await db.select().from(schema.financeTransactions).where(eq(schema.financeTransactions.userId, a))).length, 0);
+    const noop = await createImportPreview(db, a, rowsForExport(data)); await applyImport(db, a, noop); assert.equal((await readPlan(db, a)).values.find(v => v.lineId === lineId)?.version, 3);
+    await assert.rejects(removeEmptyLine(db, a, lineId));
+    await editPlanLine(db, a, { id: lineId, name: "Moradia atualizada", groupName: "Fixos", kind: "expense", previousName: "Aluguel de teste", previousGroupName: "Moradia" });
+    await assert.rejects(editPlanLine(db, b, { id: lineId, name: "Inválido", groupName: "", kind: "expense", previousName: "Moradia atualizada", previousGroupName: "Fixos" }));
+    await assert.rejects(editPlanLine(db, a, { id: lineId, name: "Versão antiga", groupName: "", kind: "expense", previousName: "Aluguel de teste", previousGroupName: "Moradia" }));
+    const concurrent = await Promise.allSettled([savePlanValue(db, a, { ...value, amountMinor: "1", expectedVersion: 3 }), savePlanValue(db, a, { ...value, amountMinor: "2", expectedVersion: 3 })]); assert.equal(concurrent.filter(r => r.status === "fulfilled").length, 1);
+    await savePlanValue(db, a, { ...value, expectedVersion: 4, amountMinor: null, dueOn: null, paid: false });
+    data = await readPlan(db, a); assert.equal(data.values.find(v => v.lineId === lineId)?.amountMinor, null); assert.equal(data.lines.length, 2);
+    await assert.rejects(db.insert(schema.financePlanValues).values({ id: randomUUID(), userId: b, lineId, month: "2026-12-01", amountMinor: "1" }));
+    await removeEmptyLine(db, a, lineId); assert.equal((await readPlan(db, a)).lines.length, 1);
+  } finally {
+    for (const owner of [a,b]) { for (const table of [schema.financePlanImports,schema.financePlanValues,schema.financePlanLines]) await db.delete(table).where(eq(table.userId, owner)); await db.delete(schema.user).where(eq(schema.user.id, owner)); }
+    await client.end();
+  }
+});

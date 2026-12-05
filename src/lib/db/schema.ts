@@ -9,6 +9,29 @@ const timestamps = () => ({
   updatedAt: datetime("updated_at", { mode: "date", fsp: 3 }).notNull().$defaultFn(() => new Date()).$onUpdate(() => new Date()),
 });
 
+export const financePlanLines = mysqlTable("finance_plan_lines", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }),
+  externalKey: varchar("external_key", { length: 80 }).notNull(),
+  name: varchar("name", { length: 120 }).notNull(), groupName: varchar("group_name", { length: 120 }).notNull().default(""),
+  kind: mysqlEnum("kind", ["income", "expense"]).notNull(), ...timestamps(),
+}, t => [uniqueIndex("finance_plan_line_owner_id_uq").on(t.userId, t.id), uniqueIndex("finance_plan_line_key_uq").on(t.userId, t.externalKey)]);
+export const financePlanValues = mysqlTable("finance_plan_values", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }), lineId: varchar("line_id", { length: 36 }).notNull(),
+  month: date("month", { mode: "string" }).notNull(), amountMinor: decimal("amount_minor", { precision: 18, scale: 0 }),
+  dueOn: date("due_on", { mode: "string" }), paid: boolean("paid").notNull().default(false),
+  version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("finance_plan_value_month_uq").on(t.userId, t.lineId, t.month),
+  foreignKey({ name: "finance_plan_value_line_fk", columns: [t.userId, t.lineId], foreignColumns: [financePlanLines.userId, financePlanLines.id] }),
+  check("finance_plan_value_nonnegative", sql`${t.amountMinor} IS NULL OR ${t.amountMinor} >= 0`),
+  check("finance_plan_value_month_start", sql`DAYOFMONTH(${t.month}) = 1`),
+  check("finance_plan_empty_value", sql`${t.amountMinor} IS NOT NULL OR (${t.dueOn} IS NULL AND ${t.paid} = false)`)]);
+export const financePlanImports = mysqlTable("finance_plan_imports", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }),
+  payload: json("payload").$type<import("@/features/finance/plan/domain").ImportRow[]>().notNull(),
+  status: mysqlEnum("status", ["preview", "applied"]).notNull().default("preview"),
+  expiresAt: datetime("expires_at", { mode: "date", fsp: 3 }).notNull(), ...timestamps(),
+}, t => [index("finance_plan_import_owner_idx").on(t.userId, t.expiresAt)]);
+
 // Better Auth owns the four auth tables. Tokens/sessions follow its adapter contract.
 export const user = mysqlTable("users", {
   id: id(),
