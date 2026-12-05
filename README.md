@@ -4,7 +4,7 @@ Sistema pessoal independente para planejamento, execução e desenvolvimento.
 
 Repositório: [nsleo/Personal-OS](https://github.com/nsleo/Personal-OS). Branch principal: `main`.
 
-**Estado em 04/12/2026:** beta gratuito com contas Google individuais e módulos de planejamento/agendas publicado. O primeiro módulo financeiro está publicado. Orçamentos e séries recorrentes também estão publicados após a importação da atualização 0011, conforme [planejamento financeiro](docs/26-orcamentos-e-recorrencias.md). A grade mensal e a importação/exportação CSV estão implementadas em branch, aguardando a migration 0012 conforme [grade financeira](docs/28-grade-financeira-e-csv.md). A conexão direta Google Sheets continua pendente. Os demais módulos continuam no roteiro.
+**Estado em 04/12/2026:** beta gratuito com contas Google individuais e módulos de planejamento/agendas publicado. O primeiro módulo financeiro está publicado. Orçamentos e séries recorrentes também estão publicados após a importação da atualização 0011, conforme [planejamento financeiro](docs/26-orcamentos-e-recorrencias.md). A grade mensal e a importação/exportação CSV estão publicadas após confirmação da migration 0012, conforme [grade financeira](docs/28-grade-financeira-e-csv.md). A conexão direta Google Sheets continua pendente. Os demais módulos continuam no roteiro.
 
 Versão de teste: [Personal OS](https://ethical-plum-toad-20.hostingersite.com/login).
 

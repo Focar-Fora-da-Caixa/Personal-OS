@@ -1,6 +1,6 @@
 # Grade financeira e importação por arquivo
 
-Implementado em branch. Publicação depende da importação da migration 0012, sobre o baseline 0000–0011 confirmado. Esta entrega é troca de arquivo CSV; não é conexão nem sincronização direta com Google Sheets.
+Publicado após confirmação da importação da migration 0012. A Hostinger concluiu o deploy do commit `c160500d2b2997536849fe8831a24960e402c7e3` em `ethical-plum-toad-20.hostingersite.com`. Esta entrega é troca de arquivo CSV; não é conexão nem sincronização direta com Google Sheets.
 
 ## Uso
 
@@ -46,7 +46,7 @@ Dados pessoais, mapping, CSV e fonte ficam fora do Git. O usuário ainda confirm
 
 O SQL exato foi aplicado em MariaDB descartável sobre migrations 0000–0011, preservando um usuário anterior. Resultado: 41 tabelas incluindo journal. Reaplicação rejeitada antes de DDL persistente.
 
-Validação aprovada: 43 testes unitários, 15 de integração e quatro percursos E2E locais; lint, typecheck e build; testes unitários de CSV/moeda/datas/escape; integração de preview/aplicação, concorrência real com pool, reimportação, edição de grupos, remoção somente de vazios e isolamento; percurso E2E de importação, edição, exportação e detalhes privados. A revisão de interface usa dados sintéticos locais. Evidências locais não equivalem a validação autenticada em produção.
+Validação aprovada: 43 testes unitários, 15 de integração e quatro percursos E2E locais; lint, typecheck e build; testes unitários de CSV/moeda/datas/escape; integração de preview/aplicação, concorrência real com pool, reimportação, edição de grupos, remoção somente de vazios e isolamento; percurso E2E de importação, edição, exportação e detalhes privados. A revisão de interface usa dados sintéticos locais. Verificação pública após o deploy: login 200 com texto do app, CSS da grade presente, planejamento/prévias redirecionam anônimos para login; exportação e `/api/v1/me` retornam 401 sem sessão. Evidências locais e verificações públicas não equivalem a validação autenticada em produção.
 
 ## Continua pendente
 
