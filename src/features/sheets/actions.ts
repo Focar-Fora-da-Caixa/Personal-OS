@@ -36,7 +36,8 @@ export async function selectSheetFileAction(fileId: string, version: number) {
 }
 export async function selectSheetTabAction(_state: ActionState, form: FormData) {
   const current = await requireUserSession();
-  return mutate(() => selectTab(getDatabase(), config(), current.user.id, z.coerce.number().int().nonnegative().parse(form.get("sheetId")), z.coerce.number().int().nonnegative().parse(form.get("version"))), "Aba selecionada.");
+  const result = await mutate(() => selectTab(getDatabase(), config(), current.user.id, z.coerce.number().int().nonnegative().parse(form.get("sheetId")), z.coerce.number().int().nonnegative().parse(form.get("version"))), "Aba selecionada.");
+  if (result.status === "success") redirect("/finance/sheets/view"); return result;
 }
 export async function previewSheetAction(_state: ActionState, _form: FormData) {
   void _state; void _form;

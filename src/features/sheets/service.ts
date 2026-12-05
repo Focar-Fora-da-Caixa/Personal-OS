@@ -10,7 +10,7 @@ import { sheetMetadata, readSheetMatrix, addExportTab, SheetsApiError } from "./
 import { sheetsConnection as connection } from "./connection";
 import { rowsToMatrix, matrixToRows, type ExportIntent, type SheetSource } from "./domain";
 const changed = () => new DomainError("A conexão ou o arquivo mudou. Recarregue antes de continuar.");
-const unavailable = (error: unknown) => error instanceof DomainError ? error : new DomainError(error instanceof SheetsApiError && [403,404].includes(error.status) ? "Sem acesso à planilha. Escolha o arquivo novamente e confira se ele continua disponível para sua conta." : error instanceof SheetsApiError && error.status === 413 ? "Esta consulta ultrapassou o limite de dados. Use uma aba no modelo do app." : "Não foi possível consultar o Google Sheets. Tente novamente em instantes.");
+const unavailable = (error: unknown) => error instanceof DomainError ? error : new DomainError(error instanceof SheetsApiError && [403,404].includes(error.status) ? "Sem acesso à planilha. Escolha o arquivo novamente e confira se ele continua disponível para sua conta." : error instanceof SheetsApiError && error.status === 413 ? "Esta consulta ultrapassou o limite de dados. Consulte uma aba menor ou abra o arquivo no Google Sheets." : "Não foi possível consultar o Google Sheets. Tente novamente em instantes.");
 export async function readSheets<T>(db: Database, config: AppConfig, userId: string, read: (token: string) => Promise<T>) {
   for (let attempt = 0; attempt < 2; attempt++) {
     const grant = await connection.token(db, config, userId);
@@ -101,4 +101,15 @@ export async function exportCopy(db: Database, config: AppConfig, userId: string
       await tx.update(s.googleSheetsConnections).set({ version: row.version + 1 }).where(eq(s.googleSheetsConnections.userId, userId));
     });
   } catch (error) { throw error instanceof DomainError ? error : new DomainError("Não foi possível confirmar a exportação. Use Retomar exportação para conferir a mesma aba sem criar outra cópia."); }
+}
+
+export async function originalSheetView(db: Database, config: AppConfig, userId: string, transport: typeof fetch = fetch) {
+  const binding = await getBinding(db,userId);
+  if (!binding || binding.sheetId === null) throw new DomainError("Escolha o arquivo e a aba original em Google Sheets para visualizar.");
+  const { readOriginalSheet } = await import("./source");
+  const result = await readSheets(db,config,userId,token=>readOriginalSheet(token,binding.spreadsheetId,binding.sheetId!,transport));
+  const current = await getBinding(db,userId);
+  if (current?.spreadsheetId!==binding.spreadsheetId || current.sheetId!==binding.sheetId) throw changed();
+  await connection.assertConnection(db,userId,result.generation,result.version);
+  return { ...result.data, fileId:binding.spreadsheetId, sheetId:binding.sheetId };
 }

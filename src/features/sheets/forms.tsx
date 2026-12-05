@@ -44,7 +44,7 @@ export function PickSheetButton({ disabled }: { disabled: boolean }) {
 }
 export function SelectSheetTabForm({ tabs, selected, version, blocked }: { tabs: { sheetId: number; title: string }[]; selected: number | null; version: number; blocked: boolean }) {
   const [value, setValue] = useState(selected === null ? "" : String(selected)), [state, action, pending] = useActionState(selectSheetTabAction, initialState);
-  return <form action={action} className="entry-form finance-form"><input name="version" type="hidden" value={version} /><label>Aba para leitura<select name="sheetId" value={value} onChange={e => setValue(e.target.value)} required><option value="">Escolher aba de dados</option>{tabs.map(t => <option key={t.sheetId} value={t.sheetId}>{t.title}</option>)}</select></label><button className="button quiet" disabled={pending || blocked}>Selecionar aba</button><Feedback state={state} /></form>;
+  return <form action={action} className="entry-form finance-form"><input name="version" type="hidden" value={version} /><label>Aba para leitura<select name="sheetId" value={value} onChange={e => setValue(e.target.value)} required><option value="">Escolher aba da planilha</option>{tabs.map(t => <option key={t.sheetId} value={t.sheetId}>{t.title}</option>)}</select></label><button className="button quiet" disabled={pending || blocked}>Selecionar aba</button><Feedback state={state} /></form>;
 }
 export function SheetPreviewForm({ disabled }: { disabled: boolean }) {
   const [state, action, pending] = useActionState(previewSheetAction, initialState);

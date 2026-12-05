@@ -9,7 +9,7 @@ async function bounded(response: Response) {
   try { while (true) { const { done, value } = await reader.read(); if (done) break; size += value.length; if (size > 2_000_000) throw new SheetsApiError(413); chunks.push(value); } return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown; }
   finally { await reader.cancel().catch(() => {}); }
 }
-async function request(fileId: string, query: URLSearchParams, token: string, transport: typeof fetch, body?: unknown) {
+export async function sheetsRequest(fileId: string, query: URLSearchParams, token: string, transport: typeof fetch, body?: unknown) {
   fileIdInput.parse(fileId);
   const url = new URL(`https://sheets.googleapis.com/v4/spreadsheets/${fileId}${body ? ':batchUpdate' : ''}`); url.search = query.toString();
   const response = await transport(url, { method: body ? "POST" : "GET", headers: { Authorization: `Bearer ${token}`, Accept: "application/json", ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined,
@@ -20,7 +20,7 @@ async function request(fileId: string, query: URLSearchParams, token: string, tr
 const tabSchema = z.object({ sheetId: z.number().int().nonnegative(), title: z.string().max(240), sheetType: z.string().optional(), hidden: z.boolean().optional(), gridProperties: z.object({ rowCount: z.number().int().positive(), columnCount: z.number().int().positive() }).optional() });
 const metadataSchema = z.object({ spreadsheetId: z.string(), properties: z.object({ title: z.string().max(240), locale: z.string().optional() }), sheets: z.array(z.object({ properties: tabSchema })).max(100) });
 export async function sheetMetadata(token: string, fileId: string, transport: typeof fetch = fetch) {
-  const data = metadataSchema.parse(await request(fileId, new URLSearchParams({ fields: "spreadsheetId,properties(title,locale),sheets(properties(sheetId,title,sheetType,hidden,gridProperties(rowCount,columnCount)))" }), token, transport));
+  const data = metadataSchema.parse(await sheetsRequest(fileId, new URLSearchParams({ fields: "spreadsheetId,properties(title,locale),sheets(properties(sheetId,title,sheetType,hidden,gridProperties(rowCount,columnCount)))" }), token, transport));
   if (data.spreadsheetId !== fileId) throw new SheetsApiError(502);
   return { fileId, title: data.properties.title, tabs: data.sheets.map(s => s.properties).filter(s => !s.hidden && (!s.sheetType || s.sheetType === "GRID")) };
 }
@@ -49,7 +49,7 @@ export async function readSheetMatrix(token: string, fileId: string, sheetId: nu
   const meta = await sheetMetadata(token, fileId, transport), tab = meta.tabs.find(t => t.sheetId === sheetId);
   if (!tab) throw new DomainError("Esta aba não está mais disponível. Escolha a aba novamente.");
   const range = `'${tab.title.replaceAll("'", "''")}'!A1:${String.fromCharCode(64 + Math.min(10, tab.gridProperties?.columnCount ?? 10))}${Math.min(1102, tab.gridProperties?.rowCount ?? 1102)}`;
-  const data = gridSchema.parse(await request(fileId, new URLSearchParams({ ranges: range, fields: "sheets(properties(sheetId,title),data(startRow,startColumn,rowData(values(userEnteredValue,effectiveValue,effectiveFormat(numberFormat)))))" }), token, transport));
+  const data = gridSchema.parse(await sheetsRequest(fileId, new URLSearchParams({ ranges: range, fields: "sheets(properties(sheetId,title),data(startRow,startColumn,rowData(values(userEnteredValue,effectiveValue,effectiveFormat(numberFormat)))))" }), token, transport));
   const grid = data.sheets[0]?.data?.[0];
   if (data.sheets[0]?.properties.sheetId !== sheetId || (grid?.startRow ?? 0) !== 0 || (grid?.startColumn ?? 0) !== 0) throw new SheetsApiError(502);
   const matrix = (grid?.rowData ?? []).map(row => Array.from({ length: 10 }, (_, col) => cellText(row.values?.[col] ?? {}, col)));
@@ -59,7 +59,7 @@ export async function readSheetMatrix(token: string, fileId: string, sheetId: nu
 }
 export async function addExportTab(token: string, fileId: string, sheetId: number, title: string, matrix: string[][], transport: typeof fetch = fetch) {
   // One atomic Google request; no mutation retries. The caller reconciles by persisted sheetId.
-  await request(fileId, new URLSearchParams(), token, transport, { requests: [
+  await sheetsRequest(fileId, new URLSearchParams(), token, transport, { requests: [
     { addSheet: { properties: { sheetId, title, gridProperties: { rowCount: Math.max(matrix.length + 1, 100), columnCount: 9, frozenRowCount: 1 } } } },
     { updateCells: { start: { sheetId, rowIndex: 0, columnIndex: 0 }, rows: matrix.map(row => ({ values: row.map(text => ({ userEnteredValue: { stringValue: text } })) })), fields: "userEnteredValue" } },
   ] });

@@ -938,3 +938,20 @@ test("Sheets: isolated OAuth, ambiguous exports, source rereads and disconnect f
     for(const owner of [a,b]) {for(const table of [schema.financePlanImports,schema.financePlanValues,schema.financePlanLines]) await db.delete(table).where(eq(table.userId,owner));await db.delete(schema.user).where(eq(schema.user.id,owner));} await client.end();
   }
 });
+
+test("original sheet: private source read and disconnect during request never creates financial records",async()=>{
+  const {originalSheetView}=await import("../../src/features/sheets/service");const {sheetsConnection}=await import("../../src/features/sheets/connection");const {FILE_SCOPE}=await import("../../src/features/sheets/domain");const {seal,credentialContext}=await import("../../src/features/calendar/crypto");
+  const url=new URL(process.env.DATABASE_URL||'http://invalid');assert.ok(['localhost','127.0.0.1'].includes(url.hostname)&&url.pathname.endsWith('_test'));
+  const client=mysql.createPool({uri:url.toString(),timezone:'Z',connectionLimit:4}),db=drizzle({client,schema,mode:'default'}),a=randomUUID(),b=randomUUID(),id=randomUUID(),file='original_isolation_test';
+  const config={BETTER_AUTH_URL:'https://personal.example',BETTER_AUTH_SECRET:'source-secret'.repeat(5),GOOGLE_CLIENT_ID:'client',GOOGLE_CLIENT_SECRET:'secret'};let release:(()=>void)|undefined,entered:(()=>void)|undefined,waiting=false;
+  const gate=new Promise<void>(resolve=>{release=resolve}),started=new Promise<void>(resolve=>{entered=resolve});
+  const transport:typeof fetch=async(input,options)=>{assert.equal(options?.method,'GET');if(!new URL(String(input)).searchParams.has('ranges'))return Response.json({spreadsheetId:file,properties:{title:'Original test'},sheets:[{properties:{sheetId:7,title:'Principal',gridProperties:{rowCount:100,columnCount:10}}}]});if(waiting){entered!();await gate;}return Response.json({sheets:[{properties:{sheetId:7,title:'Principal'},data:[{rowData:[{values:[{formattedValue:'Item'},{formattedValue:'Mês'}]},{values:[{formattedValue:'Total calculado'},{formattedValue:'R$ 123,45',effectiveValue:{numberValue:123.45}}]}]}]}]});};
+  try{
+    await migrate(db,{migrationsFolder:'db/migrations'});await db.insert(schema.user).values([a,b].map(id=>({id,name:'Source isolation',email:`${id}@example.com`,emailVerified:true})));
+    await db.insert(schema.googleSheetsConnections).values({id,userId:a,state:'active',generation:1,version:1,scopes:[FILE_SCOPE],accessToken:seal(config.BETTER_AUTH_SECRET,credentialContext(a,id,1,'sheets:access'),'test-token'),expiresAt:new Date(Date.now()+3600000)});
+    await db.insert(schema.googleSheetBindings).values({userId:a,spreadsheetId:file,title:'Original test',sheetId:7,sheetTitle:'Principal'});
+    const view=await originalSheetView(db,config,a,transport);assert.equal(view.rows[1].cells[1].text,'R$ 123,45');await assert.rejects(originalSheetView(db,config,b,transport));
+    assert.equal((await db.select().from(schema.financePlanValues).where(eq(schema.financePlanValues.userId,a))).length,0);assert.equal((await db.select().from(schema.financeTransactions).where(eq(schema.financeTransactions.userId,a))).length,0);
+    waiting=true;const pending=originalSheetView(db,config,a,transport);await started;await sheetsConnection.disconnect(db,a);release!();await assert.rejects(pending);
+  }finally{release?.();for(const owner of [a,b])await db.delete(schema.user).where(eq(schema.user.id,owner));await client.end();}
+});

@@ -1,6 +1,6 @@
 # Google Sheets — conexão por arquivo e ações manuais
 
-Publicado após confirmação explícita da importação da migration 0013 sem erros e cadastro das duas variáveis Picker na Hostinger. Deploy concluído do commit `2ee8ac6288c6cb9881a4cb13e1f25fe4d8c0129f`. A presença das variáveis foi verificada pela API sem ler seus valores. Ainda não foi validado com uma autorização/planilha Google real. Esta entrega não é sincronização automática nem escrita de volta sobre a grade antiga.
+Publicado após confirmação explícita da importação da migration 0013 sem erros e cadastro das duas variáveis Picker na Hostinger. Deploy concluído do commit `2ee8ac6288c6cb9881a4cb13e1f25fe4d8c0129f`. A presença das variáveis foi verificada pela API sem ler seus valores. Ainda não foi validado com uma autorização/planilha Google real. Esta entrega não é sincronização automática nem escrita de volta sobre a grade antiga. A preferência posterior do proprietário é usar o app como visualizador da origem; essa evolução está na [etapa 30](30-planilha-original.md).
 
 ## O que a entrega faz
 
