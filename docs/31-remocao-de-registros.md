@@ -24,7 +24,7 @@ A ação exige confirmação explícita, explica o impacto e não pode ser desfe
 
 Whitelist de tipos no servidor; confirmação identificada por hash do registro atual, com valores mensais e duas pernas de transferência incluídos quando aplicável. Mudança entre abertura da tela e exclusão exige recarregar. O hash não substitui autenticação: cada leitura e exclusão filtra pelo ID da sessão.
 
-Locks de proprietário e de registro, transações e FKs protegem concorrência e impedem exclusões parciais. A ação invalida o layout para atualizar listas e indicadores. A listagem é paginada em 50 registros; não envia descrições completas, tokens OAuth nem snapshots financeiros para o cliente.
+Locks de proprietário e de registro, transações e FKs protegem concorrência e impedem exclusões parciais. A ação invalida o layout para atualizar listas e indicadores. A listagem é paginada em 50 registros; envia somente identificação, título, resumo e token de confirmação; não envia tokens OAuth nem snapshots financeiros para o cliente.
 
 Áreas não são recriadas ao abrir sua página: usa-se a inicialização idempotente do workspace. Categorias financeiras padrão são criadas no primeiro bootstrap de um workspace novo; o uso posterior de finanças não recria categorias removidas. Workspaces antigos que ainda não tinham categorias podem criá-las pela tela existente. Nenhum SQL, variável de ambiente, dependência ou serviço adicional.
 
@@ -32,6 +32,6 @@ Locks de proprietário e de registro, transações e FKs protegem concorrência 
 
 - 48 testes unitários e 18 testes de integração passaram; o teste de remoção cobre todos os tipos, isolamento, edição concorrente, rollback por dependência, preservação de ocorrências e remoção atômica de transferência.
 - 7 testes E2E locais passaram, incluindo confirmação obrigatória, cancelamento sem exclusão, recusa de tela desatualizada, exclusão efetiva e dependência financeira. Capturas em 390 e 1280 px.
-- Lint, TypeScript e build de produção.
+- Lint, TypeScript e build de produção. As suítes de banco executam em sequência para não disputar a aplicação de migrations em um banco vazio.
 
 Os testes usam banco local com sufixo `_test`, sessões locais de teste e dados sintéticos. Nenhum registro real foi removido para validar a funcionalidade.
