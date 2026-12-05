@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { RemovalLink } from "@/features/removal/link";
 import type { HabitFrequency } from "../habit-period";
 import { WeekdayChoices } from "@/components/forms/weekday-choices";
 import { Check } from "lucide-react";
@@ -35,7 +36,7 @@ export function TaskRow({ task, today }: { task: TaskView; today: string }) {
       <button className="completion-button" aria-label={`${task.status === "done" ? "Reabrir" : "Concluir"} ${task.title}`} aria-pressed={task.status === "done"} disabled={pending}>{task.status === "done" && <Check size={16} aria-hidden="true" />}</button>
     </form>
     <div className="task-body"><strong>{task.title}</strong><div className="task-meta"><span>{({ inbox: "Inbox", todo: "A fazer", in_progress: "Em andamento", done: "Concluída", canceled: "Cancelada" })[task.status]}</span><span>{task.scheduledDate === today ? "Hoje" : task.scheduledDate ? task.scheduledDate.split("-").reverse().join("/") : "Sem data"}</span></div><Link className="text-link task-context-link" href={`/tasks/${task.id}`}>Área, projeto e metas</Link><Feedback state={state} />
-      <details className="task-details"><summary>Editar e planejar</summary><TaskEditor key={task.version} task={task} /></details>
+      <details className="task-details"><summary>Editar e planejar</summary><TaskEditor key={task.version} task={task} /><RemovalLink kind="task" id={task.id} /></details>
     </div>
   </li>;
 }

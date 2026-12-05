@@ -28,5 +28,5 @@ test("original sheet: computed summary, source colors, collapsed groups and fres
   await page.getByRole('button',{name:'Atualizar da planilha',exact:true}).click();await expect(remaining).toContainText('R$ 250,00');
   expect((await db.select().from(s.financePlanValues).where(eq(s.financePlanValues.userId,owner))).length).toBe(0);expect((await db.select().from(s.financeTransactions).where(eq(s.financeTransactions.userId,owner))).length).toBe(0);
   for(const width of [1280,390]){await page.setViewportSize({width,height:1000});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();await page.evaluate(async()=>{window.scrollTo(0,0);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))});await page.screenshot({path:info.outputPath(`original-${width}.png`),fullPage:false});}
- }finally{for(const table of [s.personalValues,s.areas])await db.delete(table).where(eq(table.userId,owner));await db.delete(s.user).where(eq(s.user.id,owner));await client.end();}
+ }finally{for(const table of [s.financeCategories,s.personalValues,s.areas])await db.delete(table).where(eq(table.userId,owner));await db.delete(s.user).where(eq(s.user.id,owner));await client.end();}
 });

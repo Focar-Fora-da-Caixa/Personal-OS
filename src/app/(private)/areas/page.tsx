@@ -1,8 +1,9 @@
+import { RemovalLink } from "@/features/removal/link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUserSession } from "@/lib/auth/server";
 import { getDatabase } from "@/lib/db/client";
-import { ensureUserDefaults } from "@/features/settings/bootstrap";
+import { ensureUserWorkspace } from "@/features/settings/bootstrap";
 import { readAreas } from "@/features/areas/repository";
 import { AreaForm, AreaStateForm } from "@/features/areas/components/forms";
 
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "Áreas da vida" };
 export default async function AreasPage({ searchParams }: { searchParams: Promise<{ filter?: string }> }) {
   const { user } = await requireUserSession();
   const db = getDatabase();
-  await ensureUserDefaults(db, user.id);
+  await ensureUserWorkspace(db, user.id);
   const all = await readAreas(db, user.id);
   const active = all.filter(area => !area.archivedAt);
   const archived = all.filter(area => !!area.archivedAt);
@@ -23,9 +24,10 @@ export default async function AreasPage({ searchParams }: { searchParams: Promis
       <h2>{area.name}</h2><p className="area-description">{area.description || "Descreva o papel desta área na sua vida."}</p>
       <dl className="area-counts">{[["Metas", area.counts.goals], ["Projetos", area.counts.projects], ["Tarefas", area.counts.tasks], ["Hábitos", area.counts.habits]].map(([label, count]) => <div key={label}><dt>{label}</dt><dd>{count}</dd></div>)}</dl>
       {showArchived ? <AreaStateForm area={area} /> : <details className="area-editor"><summary>Editar e organizar</summary><AreaForm area={area} position={index + 1} total={active.length} /><div className="area-archive"><p className="field-help">Arquivar retira a área das novas escolhas. Os registros e vínculos existentes são preservados. Você pode restaurá-la depois.</p><AreaStateForm area={area} /></div></details>}
+      <RemovalLink kind="area" id={area.id} />
     </article>)}</div>
     {showArchived && !items.length && <section className="panel"><h2>Nenhuma área arquivada.</h2><p className="panel-copy">Quando arquivar uma área, você poderá restaurá-la aqui.</p></section>}
     {!showArchived && <section className="panel area-new" id="new-area"><h2>Nova área</h2><p className="panel-copy">Crie um espaço para uma parte da vida que ainda não está representada.</p><AreaForm position={active.length + 1} total={active.length + 1} /></section>}
     <p className="field-help area-count-note">Os contadores incluem registros não arquivados, inclusive concluídos. Metas e tarefas canceladas ficam fora. Os cinco valores fundamentais do Início são independentes das áreas.</p>
-  </>;
+  <p className="record-management-link"><RemovalLink kind="area" /></p></>;
 }

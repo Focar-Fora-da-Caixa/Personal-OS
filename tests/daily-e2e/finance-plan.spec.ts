@@ -46,7 +46,7 @@ test("monthly plan: preview, confirmed import, editable matrix, CSV export and i
     const foreign = randomUUID(); await db.insert(s.financePlanLines).values({ id: foreign, userId: b, externalKey: "private", name: "Item privado B", groupName: "", kind: "expense" });
     await page.goto(`/finance/plan/${foreign}?month=2026-12`); await expect(page.getByRole("heading", { name: "Esta página não foi encontrada.", exact: true })).toBeVisible();
   } finally {
-    for (const owner of [a,b]) { for (const table of [s.financePlanImports,s.financePlanValues,s.financePlanLines,s.personalValues,s.areas]) await db.delete(table).where(eq(table.userId, owner)); await db.delete(s.user).where(eq(s.user.id, owner)); }
+    for (const owner of [a,b]) { for (const table of [s.financePlanImports,s.financePlanValues,s.financePlanLines,s.financeCategories,s.personalValues,s.areas]) await db.delete(table).where(eq(table.userId, owner)); await db.delete(s.user).where(eq(s.user.id, owner)); }
     await client.end();
   }
 });

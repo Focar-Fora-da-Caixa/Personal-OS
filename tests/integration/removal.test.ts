@@ -1,0 +1,94 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { randomUUID } from "node:crypto";
+import mysql from "mysql2/promise";
+import { drizzle } from "drizzle-orm/mysql2";
+import { migrate } from "drizzle-orm/mysql2/migrator";
+import { eq } from "drizzle-orm";
+import * as s from "../../src/lib/db/schema";
+import { listRemovableRecords, removeRecord } from "../../src/features/removal/repository";
+import type { RemovalKind } from "../../src/features/removal/domain";
+import { captureTask, createHabit, recordHabit } from "../../src/features/daily/repository";
+import { ensureUserWorkspace } from "../../src/features/settings/bootstrap";
+
+test("remoção: isolamento, confirmação antiga, vínculos, transferências e todos os tipos", async () => {
+  const url = new URL(process.env.DATABASE_URL || "http://invalid");
+  assert.ok(["localhost", "127.0.0.1"].includes(url.hostname) && url.pathname.endsWith("_test"));
+  const client = await mysql.createConnection({ uri: url.toString(), timezone: "Z" }), db = drizzle({ client, schema: s, mode: "default" });
+  const a = randomUUID(), b = randomUUID();
+  const listing = (kind: RemovalKind, id: string) => listRemovableRecords(db, a, kind, 1, id);
+  async function input(kind: RemovalKind, id: string) { const { items } = await listing(kind, id); assert.equal(items.length, 1); return { kind, id, token: items[0].token, confirm: "yes" as const }; }
+  async function remove(kind: RemovalKind, id: string) { await removeRecord(db, a, await input(kind, id)); assert.equal((await listing(kind, id)).items.length, 0); }
+  try {
+    await migrate(db, { migrationsFolder: "db/migrations" });
+    await db.insert(s.user).values([a, b].map(id => ({ id, name: "Removal test", email: `${id}@example.com`, emailVerified: true })));
+    await ensureUserWorkspace(db, a); await ensureUserWorkspace(db, b);
+    const [area] = await db.select().from(s.areas).where(eq(s.areas.userId, a));
+    const task = await captureTask(db, a, { title: "A", scheduledDate: null });
+    const original = await input("task", task);
+    assert.equal((await listRemovableRecords(db, b, "task", 1, task)).items.length, 0);
+    await assert.rejects(removeRecord(db, b, original));
+    await db.update(s.tasks).set({ title: "Changed", version: 2 }).where(eq(s.tasks.id, task));
+    await assert.rejects(removeRecord(db, a, original), /mudou/);
+    const project = randomUUID(), goal = randomUUID(), rule = randomUUID();
+    await db.insert(s.goals).values({ id: goal, userId: a, areaId: area.id, title: "Goal" });
+    await db.insert(s.projects).values({ id: project, userId: a, areaId: area.id, title: "Project" });
+    await db.insert(s.projectGoals).values({ userId: a, projectId: project, goalId: goal });
+    await db.insert(s.taskGoals).values({ userId: a, taskId: task, goalId: goal });
+    await db.insert(s.taskRecurrenceRules).values({ id: rule, userId: a, projectId: project, title: "Rule", frequency: "daily", weekdays: [], startsOn: "2026-12-01", nextGenerationOn: "2026-12-31", timezone: "America/Sao_Paulo" });
+    await db.update(s.tasks).set({ projectId: project, recurrenceRuleId: rule, occurrenceDate: "2026-12-05" }).where(eq(s.tasks.id, task));
+    await assert.rejects(removeRecord(db, a, await input("area", area.id)), /vinculados/);
+    assert.equal((await db.select().from(s.goals).where(eq(s.goals.id, goal))).length, 1);
+    await remove("goal", goal); await remove("project", project); await remove("task-rule", rule);
+    const [detached] = await db.select().from(s.tasks).where(eq(s.tasks.id, task));
+    assert.equal(detached.projectId, null); assert.equal(detached.recurrenceRuleId, null); assert.equal(detached.occurrenceDate, null);
+    const day = randomUUID(), week = randomUUID(), review = randomUUID();
+    await db.insert(s.dailyPlans).values({ id: day, userId: a, date: "2026-12-05", timezone: "America/Sao_Paulo" });
+    await db.insert(s.weeklyPlans).values({ id: week, userId: a, startsOn: "2026-11-30", endsOn: "2026-12-06", weekStartsOn: 1 });
+    await db.insert(s.dailyPriorities).values({ userId: a, planId: day, taskId: task, slot: 0 });
+    await db.insert(s.weeklyPriorities).values({ userId: a, planId: week, taskId: task, slot: 1 });
+    await db.insert(s.reviews).values({ id: review, userId: a, weeklyPlanId: week, type: "weekly", startsOn: "2026-11-30", endsOn: "2026-12-06", timezone: "America/Sao_Paulo", answers: { wins: "", challenges: "", lessons: "", nextSteps: "" } });
+    await remove("task", task); await remove("daily-plan", day); await remove("weekly-plan", week);
+    assert.equal((await db.select().from(s.reviews).where(eq(s.reviews.id, review)))[0].weeklyPlanId, null);
+    await remove("review", review);
+    const habit = await createHabit(db, a, "America/Sao_Paulo", "2026-12-05", { name: "Habit", areaId: area.id, frequency: "daily", weekdays: [], target: "1", unit: "vez" });
+    await recordHabit(db, a, "2026-12-05", { id: habit, date: "2026-12-05", expectedVersion: 0, quantity: "1" });
+    const [log] = await db.select().from(s.habitLogs).where(eq(s.habitLogs.habitId, habit));
+    const pause = randomUUID(); await db.insert(s.habitPauses).values({ id: pause, userId: a, habitId: habit, startsOn: "2026-12-06" });
+    await remove("habit-log", log.id); await remove("habit-pause", pause); await remove("habit", habit);
+    await remove("area", area.id); await ensureUserWorkspace(db, a);
+    assert.equal((await db.select().from(s.areas).where(eq(s.areas.id, area.id))).length, 0, "deleted default area stays deleted");
+    const account = randomUUID(), second = randomUUID(), category = randomUUID(), budget = randomUUID(), financialRule = randomUUID(), entry = randomUUID(), transfer = randomUUID();
+    await db.insert(s.financeAccounts).values([account, second].map(id => ({ id, userId: a, name: id, kind: "checking" as const, openingDate: "2026-01-01", openingBalanceMinor: "0" })));
+    await db.insert(s.financeCategories).values({ id: category, userId: a, name: "Removal category", kind: "expense" });
+    await db.insert(s.financeBudgets).values({ id: budget, userId: a, categoryId: category, month: "2026-12-01", amountMinor: "10000" });
+    await db.insert(s.financeRecurrenceRules).values({ id: financialRule, userId: a, accountId: account, categoryId: category, description: "Rule", amountMinor: "100", kind: "expense", frequency: "monthly", weekdays: [], monthDay: 5, weekStartsOn: 1, startsOn: "2026-12-05", nextGenerationOn: "2027-01-05" });
+    await db.insert(s.financeTransactions).values({ id: entry, userId: a, accountId: account, categoryId: category, recurrenceRuleId: financialRule, recurrenceDate: "2026-12-05", description: "Expense", amountMinor: "100", kind: "expense", status: "planned", occurredOn: "2026-12-05" });
+    await assert.rejects(removeRecord(db, a, await input("account", account)), /vinculados/);
+    await assert.rejects(removeRecord(db, a, await input("category", category)), /vinculados/);
+    await remove("budget", budget); await remove("finance-rule", financialRule);
+    assert.equal((await db.select().from(s.financeTransactions).where(eq(s.financeTransactions.id, entry)))[0].recurrenceRuleId, null);
+    await remove("entry", entry);
+    await db.insert(s.financeTransfers).values({ id: transfer, userId: a, fromAccountId: account, toAccountId: second, description: "Transfer", amountMinor: "500", occurredOn: "2026-12-05" });
+    const legs = [randomUUID(), randomUUID()];
+    await db.insert(s.financeTransactions).values(legs.map((id, i) => ({ id, userId: a, accountId: i ? second : account, transferId: transfer, description: "Transfer", amountMinor: "500", kind: i ? "transfer_in" as const : "transfer_out" as const, status: "settled" as const, occurredOn: "2026-12-05", settledOn: "2026-12-05" })));
+    await remove("entry", legs[0]); assert.equal((await listing("entry", legs[1])).items.length, 0);
+    assert.equal((await db.select().from(s.financeTransfers).where(eq(s.financeTransfers.id, transfer))).length, 0);
+    await remove("account", account); await remove("account", second); await remove("category", category);
+    const line = randomUUID(), value = randomUUID();
+    await db.insert(s.financePlanLines).values({ id: line, userId: a, externalKey: line, name: "Plan", kind: "expense" });
+    await db.insert(s.financePlanValues).values({ id: value, userId: a, lineId: line, month: "2026-12-01", amountMinor: "1000" });
+    const oldLine = await input("plan-line", line);
+    await db.update(s.financePlanValues).set({ amountMinor: "2000", version: 2 }).where(eq(s.financePlanValues.id, value));
+    await assert.rejects(removeRecord(db, a, oldLine), /mudou/);
+    await remove("plan-line", line);
+    assert.equal((await db.select().from(s.financePlanValues).where(eq(s.financePlanValues.id, value))).length, 0);
+    const areas = await db.select().from(s.areas).where(eq(s.areas.userId, a));
+    for (const item of areas.slice(1)) await remove("area", item.id);
+    await assert.rejects(removeRecord(db, a, await input("area", areas[0].id)), /outra área/);
+  } finally {
+    const cleanup = [s.financeEvents, s.financeTransactions, s.financeTransfers, s.financeBudgets, s.financeRecurrenceRules, s.financeAccounts, s.financeCategories, s.financePlanValues, s.financePlanLines, s.reviewEvents, s.reviews, s.dailyPriorities, s.weeklyPriorities, s.dailyPlans, s.weeklyPlans, s.taskGoals, s.projectGoals, s.habitGoals, s.taskEvents, s.tasks, s.taskRecurrenceRules, s.habitLogs, s.habitPauses, s.habitSchedules, s.habits, s.projects, s.goals, s.personalValues, s.areas];
+    for (const owner of [a, b]) { for (const table of cleanup) await db.delete(table).where(eq(table.userId, owner)); await db.delete(s.user).where(eq(s.user.id, owner)); }
+    await client.end();
+  }
+});

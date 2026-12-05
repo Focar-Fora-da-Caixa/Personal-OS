@@ -1,3 +1,4 @@
+import { RemovalLink } from "@/features/removal/link";
 import Link from "next/link";
 import { habitHistoryText } from "@/features/daily/habit-period";
 import { and, asc, eq, isNull } from "drizzle-orm";
@@ -15,5 +16,5 @@ export default async function HabitsPage({ searchParams }: { searchParams: Promi
   const [planned, history, areas, habits] = await Promise.all([listHabitDays(db, userId, date), habitHistory(db, userId, date), listUserAreas(db, userId), db.select().from(habitTable).where(and(eq(habitTable.userId, userId), isNull(habitTable.archivedAt))).orderBy(asc(habitTable.createdAt))]);
   return <><div className="page-heading"><div><p className="eyebrow">Constância no seu ritmo</p><h1>Seus hábitos.</h1><p>Registre quantidades reais. O progresso parcial também fica guardado.</p></div></div><DayNavigation date={date} today={today} path="/habits" />
     <div className="daily-grid"><div className="stack"><section className="panel"><div className="panel-heading"><h2>{dayLabel(date)}</h2></div><HabitsForDay habits={planned} date={date} today={today} /></section><section className="panel"><h2>Registros dos últimos 30 dias</h2>{history.length ? <ul className="history-list">{history.map(({ log, name, unit, target, frequency }) => <li key={log.id}><div><strong>{name}</strong><span>{log.date.split("-").reverse().join("/")}</span></div><span>{habitHistoryText({ quantity: log.quantity, target, unit, frequency, state: log.state })}</span></li>)}</ul> : <p className="panel-copy">Seus registros aparecerão aqui. Dias sem registro ficam em branco.</p>}</section><section className="panel"><h2>Hábitos ativos</h2>{habits.length ? <ul className="manage-habits">{habits.map(habit => <li key={habit.id}><Link className="text-link" href={`/habits/${habit.id}`}>{habit.name} · Gerenciar</Link><ArchiveHabitButton id={habit.id} version={habit.version} /></li>)}</ul> : <p className="panel-copy">Crie seu primeiro hábito ao lado.</p>}</section></div><section className="panel planning-panel"><h2>Novo hábito</h2><HabitForm areas={areas} /></section></div>
-  </>;
+  <p className="record-management-link"><RemovalLink kind="habit" /></p></>;
 }

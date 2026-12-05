@@ -93,7 +93,7 @@ function snapshot(entry: Pick<Entry, "kind" | "transferId" | "amountMinor" | "ac
   const { kind, transferId, amountMinor, accountId, categoryId, description, status, occurredOn, settledOn, notes } = entry;
   return { kind, transferId, amountMinor, accountId, categoryId, description, status, occurredOn, settledOn, notes };
 }
-async function audit(tx: Transaction, userId: string, entry: Entry, kind: "created" | "updated" | "void") {
+export async function audit(tx: Transaction, userId: string, entry: Entry, kind: "created" | "updated" | "void") {
   await tx.insert(s.financeEvents).values({ id: randomUUID(), userId, transactionId: entry.id, transactionVersion: entry.version, kind, snapshot: snapshot(entry) });
 }
 export async function saveEntry(db: Database, userId: string, today: string, input: z.infer<typeof entryInput>) {

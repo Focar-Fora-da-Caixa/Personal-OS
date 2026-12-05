@@ -32,5 +32,5 @@ test("Sheets UI: separate connection, on-demand Picker and local disconnect", as
     await page.getByRole("button",{name:"Desconectar Google Sheets",exact:true}).click(); await expect(page.getByRole("button",{name:"Conectar Google Sheets",exact:true})).toBeVisible();
     const [row] = await db.select().from(s.googleSheetsConnections).where(eq(s.googleSheetsConnections.userId,owner)); expect(row.accessToken).toBeNull();expect(row.refreshToken).toBeNull();
     await page.goto("/api/integrations/google/sheets/callback?state=forged&code=private-code");await expect(page).toHaveURL(/finance\/sheets\?notice=failed/);await expect(page.getByText("Não foi possível concluir a conexão. Tente novamente com a mesma conta do login.",{exact:true})).toBeVisible();
-  }finally{for(const table of [s.personalValues,s.areas])await db.delete(table).where(eq(table.userId,owner));await db.delete(s.user).where(eq(s.user.id,owner));await client.end();}
+  }finally{for(const table of [s.financeCategories,s.personalValues,s.areas])await db.delete(table).where(eq(table.userId,owner));await db.delete(s.user).where(eq(s.user.id,owner));await client.end();}
 });

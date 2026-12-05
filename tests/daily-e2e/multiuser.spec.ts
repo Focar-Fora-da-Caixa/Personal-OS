@@ -75,7 +75,7 @@ test("beta: initialization and private records across two independent browser se
   } finally {
     await Promise.all(contexts.map(c => c.close()));
     for (const userId of ids) {
-      for (const table of [s.reviewEvents, s.reviews, s.habitGoals, s.weeklyPriorities, s.weeklyPlans, s.taskGoals, s.projectGoals, s.habitLogs, s.habitPauses, s.habitSchedules, s.habits, s.dailyPriorities, s.dailyPlans, s.taskEvents, s.tasks, s.taskRecurrenceRules, s.projects, s.goals, s.personalValues, s.areas]) await db.delete(table).where(eq(table.userId, userId));
+      for (const table of [s.reviewEvents, s.reviews, s.habitGoals, s.weeklyPriorities, s.weeklyPlans, s.taskGoals, s.projectGoals, s.habitLogs, s.habitPauses, s.habitSchedules, s.habits, s.dailyPriorities, s.dailyPlans, s.taskEvents, s.tasks, s.taskRecurrenceRules, s.projects, s.goals, s.financeCategories,s.personalValues, s.areas]) await db.delete(table).where(eq(table.userId, userId));
       await db.delete(s.user).where(eq(s.user.id, userId));
     }
     await client.end();
