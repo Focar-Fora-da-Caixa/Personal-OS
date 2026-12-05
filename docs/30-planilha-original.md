@@ -1,6 +1,6 @@
 # Visualização da planilha original
 
-Implementado em branch, com publicação após validação. Não requer nova migration, variável de ambiente ou escopo OAuth: usa o arquivo e a aba já escolhidos na conexão Sheets da etapa 29.
+Publicado em 05/12/2026. A Hostinger concluiu o deploy do commit `3b78705240a58d37c0f24645e4819eb218c5009b`, após CI aprovado. Não requer nova migration, variável de ambiente ou escopo OAuth: usa o arquivo e a aba já escolhidos na conexão Sheets da etapa 29.
 
 ## Comportamento
 
@@ -34,6 +34,8 @@ Aprovados: lint, typecheck, build, 48 testes unitários, 17 de integração e se
 - MariaDB: isolamento do vínculo e desconexão durante uma leitura; ausência de registros em lançamentos e planejamento local.
 - E2E: tela da origem, resumo calculado do Google simulado, cores, expansão de grupo, atualização com valor novo, desktop/celular sem transbordamento da página. Os demais fluxos existentes são revalidados.
 - O processo local do Playwright usa um preload exclusivo de testes para simular a API Google no servidor. Há guarda que exige origem localhost e banco `_test`; não existe endpoint de fixture nem login alternativo em produção. O startup de produção não carrega o preload.
+
+Verificação pública após deploy: login 200 com texto do app, CSS da tabela original presente, visualização/conexão redirecionam anônimos para login; exportação e `/api/v1/me` retornam 401.
 
 Validação local não substitui a conferência autenticada da planilha real depois do deploy. Dados usados nos testes são sintéticos; nenhum arquivo financeiro pessoal foi publicado no repositório.
 
