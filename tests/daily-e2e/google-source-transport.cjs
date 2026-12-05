@@ -10,18 +10,26 @@ const date=value=>({formattedValue:value,effectiveValue:{numberValue:serial(valu
 globalThis.fetch=async(input,options)=>{
  const url=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url);
  if(url.hostname==='www.googleapis.com'&&url.pathname.startsWith('/calendar/v3/calendars/')){
-  if(new Headers(options?.headers).get('Authorization')!=='Bearer calendar-month-test-token'||!url.pathname.endsWith('/monthly_calendar_test/events'))throw new Error('Unexpected calendar fixture request');
+  const combined=new Headers(options?.headers).get('Authorization')==='Bearer calendar-combined-test-token';
+  if((!combined&&new Headers(options?.headers).get('Authorization')!=='Bearer calendar-month-test-token')||!url.pathname.endsWith('/monthly_calendar_test/events'))throw new Error('Unexpected calendar fixture request');
   if(options?.method&&options.method!=='GET')throw new Error('Calendar view must never write');
   const start=url.searchParams.get('timeMin'),end=url.searchParams.get('timeMax');
   if(!start||!end||Date.parse(end)-Date.parse(start)>42*86400000+3600000)throw new Error('Invalid calendar fixture interval');
-  const items=[
+  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const items=(combined ? [{id:'google-combined',summary:'Compromisso Google integrado',start:{dateTime:today+'T10:00:00-03:00'},end:{dateTime:today+'T11:00:00-03:00'}}] : [
    {id:'all-day',summary:'Viagem de teste',start:{date:'2026-12-05'},end:{date:'2026-12-07'}},
    {id:'meeting',summary:'Reunião de teste',location:'Sala de teste',start:{dateTime:'2026-12-05T10:00:00-03:00'},end:{dateTime:'2026-12-05T11:00:00-03:00'}},
    {id:'night',summary:'Virada de teste',start:{dateTime:'2026-12-05T23:30:00-03:00'},end:{dateTime:'2026-12-06T01:00:00-03:00'}},
    ...[1,2,3].map(i=>({id:'extra-'+i,summary:'Compromisso '+i,start:{dateTime:'2026-12-05T14:00:00-03:00'},end:{dateTime:'2026-12-05T15:00:00-03:00'}})),
    {id:'late',summary:'Revisão do mês de teste',start:{date:'2026-12-30'},end:{date:'2026-12-31'}}
-  ].filter(e=>Date.parse(e.start.dateTime||e.start.date+'T00:00:00-03:00')<Date.parse(end)&&Date.parse(e.end.dateTime||e.end.date+'T00:00:00-03:00')>Date.parse(start));
+  ]).filter(e=>Date.parse(e.start.dateTime||e.start.date+'T00:00:00-03:00')<Date.parse(end)&&Date.parse(e.end.dateTime||e.end.date+'T00:00:00-03:00')>Date.parse(start));
   return Response.json({items});
+ }
+ if(/^(?:p\d+-)?caldav\.icloud\.com$/.test(url.hostname)){
+  if(url.pathname!=='/combined/calendars/personal/'||options?.method!=='REPORT')throw new Error('Unexpected Apple fixture request');
+  const day=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()).replaceAll('-','');
+  const body=`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:apple-combined\r\nDTSTART:${day}T150000Z\r\nDTEND:${day}T160000Z\r\nSUMMARY:Compromisso Apple integrado\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`;
+  return new Response(`<?xml version="1.0"?><d:multistatus xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:response><d:href>/combined/calendars/personal/a.ics</d:href><d:propstat><d:prop><c:calendar-data><![CDATA[${body}]]></c:calendar-data></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>`,{status:207,headers:{'Content-Type':'application/xml'}});
  }
  if(url.hostname==='sheets.googleapis.com'){
   if(new Headers(options?.headers).get('Authorization')!=='Bearer original-source-test-token'||!url.pathname.endsWith('/original_source_test_file'))throw new Error('Unexpected Google fixture request');

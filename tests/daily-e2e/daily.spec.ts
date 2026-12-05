@@ -49,6 +49,7 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
     await expect(page.getByRole("button", { name: "Reabrir Tarefa do percurso de teste" })).toBeVisible();
     await page.goto("/habits");
     await page.getByLabel("Nome do hábito").fill("Água do percurso");
+    await page.getByLabel("Como registrar", { exact: true }).selectOption("count");
     await page.getByLabel("Meta por dia").fill("8");
     await page.getByLabel("Unidade", { exact: true }).fill("copos");
     await page.getByRole("button", { name: "Criar hábito", exact: true }).click();
@@ -327,6 +328,7 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
 
     await page.goto("/habits");
     await page.getByLabel("Nome do hábito").fill("Treino semanal");
+    await page.getByLabel("Como registrar", { exact: true }).selectOption("count");
     await page.getByRole("combobox", { name: "Frequência", exact: true }).selectOption("weekly");
     await page.getByLabel("Meta por semana", { exact: true }).fill("3");
     await page.getByLabel("Unidade", { exact: true }).fill("treinos");
@@ -339,6 +341,7 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
     await page.reload();
     await expect(weeklyHabit.getByLabel("Quantidade nesta data (treinos)", { exact: true })).toHaveValue("1");
     await page.getByLabel("Nome do hábito").fill("Estudo mensal");
+    await page.getByLabel("Como registrar", { exact: true }).selectOption("count");
     await page.getByRole("combobox", { name: "Frequência", exact: true }).selectOption("monthly");
     await page.getByLabel("Meta por mês", { exact: true }).fill("120");
     await page.getByLabel("Unidade", { exact: true }).fill("minutos");
@@ -494,7 +497,7 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
 
     await page.goto("/settings");
     await expect(page.getByRole("link", { name: "Google Calendar", exact: true })).toBeVisible();
-    await page.goto("/calendar");
+    await page.goto("/calendar?provider=google");
     await expect(page.getByRole("heading", { name: "Conectar agenda", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Conectar Google Calendar", exact: true })).toBeEnabled();
     await page.goto("/api/integrations/google/calendar/callback?state=invalid&code=never-exchange");

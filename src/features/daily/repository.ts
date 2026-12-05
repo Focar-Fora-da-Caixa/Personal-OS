@@ -1,3 +1,4 @@
+import { habitRecordingMode, validateHabitRecording, type HabitRecordingMode } from "./habit-recording";
 import { habitPeriod, sumQuantities, quantityUnits, type HabitFrequency } from "./habit-period";
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, gte, isNull, lte, or, sql } from "drizzle-orm";
@@ -85,13 +86,14 @@ export async function savePlan(db: Database, userId: string, timezone: string, i
   });
 }
 
-export async function createHabit(db: Database, userId: string, timezone: string, date: string, input: { name: string; areaId: string; frequency: HabitFrequency; weekStartsOn?: number; weekdays: number[]; target: string; unit: string }) {
+export async function createHabit(db: Database, userId: string, timezone: string, date: string, input: { recordingMode?: HabitRecordingMode; name: string; areaId: string; frequency: HabitFrequency; weekStartsOn?: number; weekdays: number[]; target: string; unit: string }) {
+  validateHabitRecording(input);
   const id = randomUUID();
   await db.transaction(async tx => {
     const [area] = await tx.select().from(s.areas).where(and(eq(s.areas.userId, userId), eq(s.areas.id, input.areaId), isNull(s.areas.archivedAt)));
     if (!area) throw new DailyError("Escolha uma área da sua vida.");
     await tx.insert(s.habits).values({ id, userId, name: input.name, areaId: input.areaId, startedOn: date });
-    await tx.insert(s.habitSchedules).values({ id: randomUUID(), userId, habitId: id, effectiveFrom: date, frequency: input.frequency, weekStartsOn: input.weekStartsOn ?? 1, weekdays: [...new Set(input.weekdays)], timezone, target: input.target, unit: input.unit });
+    await tx.insert(s.habitSchedules).values({ id: randomUUID(), userId, habitId: id, recordingMode: input.recordingMode ?? null, effectiveFrom: date, frequency: input.frequency, weekStartsOn: input.weekStartsOn ?? 1, weekdays: [...new Set(input.weekdays)], timezone, target: input.target, unit: input.unit });
   });
   return id;
 }
@@ -117,6 +119,7 @@ export async function recordHabit(db: Database, userId: string, today: string, i
     if (pause) throw new DailyError("Este hábito está pausado nessa data.");
     const [schedule] = await tx.select().from(s.habitSchedules).where(and(eq(s.habitSchedules.userId, userId), eq(s.habitSchedules.habitId, input.id), lte(s.habitSchedules.effectiveFrom, input.date), or(isNull(s.habitSchedules.effectiveUntil), gte(s.habitSchedules.effectiveUntil, input.date))));
     if (!schedule || !isHabitDay(schedule, input.date)) throw new DailyError("Este hábito não estava previsto para esse dia.");
+    if (habitRecordingMode(schedule) === "check" && ![0, 1].includes(Number(input.quantity))) throw new DailyError("Use marcar ou desmarcar para este hábito.");
     const [log] = await tx.select().from(s.habitLogs).where(and(eq(s.habitLogs.userId, userId), eq(s.habitLogs.habitId, input.id), eq(s.habitLogs.date, input.date)));
     if ((log?.version ?? 0) !== input.expectedVersion) throw conflict();
     const state = quantityUnits(input.quantity) >= quantityUnits(schedule.target) ? "completed" as const : "partial" as const;

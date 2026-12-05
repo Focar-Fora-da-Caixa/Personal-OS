@@ -9,6 +9,11 @@ export function calendarWindow(date: string, timezone: string, weekStartsOn: num
   return { startsOn, endsOn: end.minus({ days: 1 }).toISODate()!, timeMin: start.toUTC().toISO()!, timeMax: end.toUTC().toISO()!, timezone,
     days: Array.from({ length: 7 }, (_, i) => start.plus({ days: i }).toISODate()!) };
 }
+export function calendarDayWindow(date: string, timezone: string) {
+  const start = DateTime.fromISO(date, { zone: timezone }).startOf("day");
+  if (!start.isValid) throw new Error("Invalid calendar day");
+  return { startsOn: date, endsOn: date, timeMin: start.toUTC().toISO()!, timeMax: start.plus({ days: 1 }).toUTC().toISO()!, timezone, days: [date] };
+}
 
 export function calendarMonthWindow(date: string, timezone: string, weekStartsOn: number) {
   const month = DateTime.fromISO(date, { zone: timezone }).startOf("month");

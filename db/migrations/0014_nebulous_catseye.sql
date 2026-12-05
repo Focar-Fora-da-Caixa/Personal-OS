@@ -1,0 +1,1 @@
+ALTER TABLE `habit_schedules` ADD `recording_mode` enum('check','count');

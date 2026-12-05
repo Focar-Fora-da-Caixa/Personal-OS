@@ -226,6 +226,7 @@ export const habitSchedules = mysqlTable("habit_schedules", {
   id: id(), userId: userId(), habitId: varchar("habit_id", { length: 36 }).notNull(),
   effectiveFrom: date("effective_from", { mode: "string" }).notNull(),
   effectiveUntil: date("effective_until", { mode: "string" }),
+  recordingMode: mysqlEnum("recording_mode", ["check", "count"]),
   frequency: mysqlEnum("frequency", ["daily", "weekdays", "weekly", "monthly"]).notNull(),
   weekStartsOn: int("week_starts_on").notNull().default(1),
   weekdays: json("weekdays").$type<number[]>().notNull(),

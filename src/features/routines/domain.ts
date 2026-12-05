@@ -12,7 +12,7 @@ export const recurrenceEditInput = z.object({ ...recurrenceFields, id: z.uuid(),
   .refine(value => value.frequency !== "weekdays" || value.weekdays.length > 0);
 export const versionInput = z.object({ id: z.uuid(), expectedVersion: z.coerce.number().int().positive() });
 export const recurrenceToggleInput = versionInput.extend({ active: z.enum(["yes", "no"]) });
-export const scheduleInput = versionInput.extend({ effectiveFrom: civilDate, frequency: z.enum(["daily", "weekdays", "weekly", "monthly"]), weekdays: z.array(z.coerce.number().int().min(0).max(6)).max(7), target: quantityInput.refine(value => Number(value) > 0), unit: z.string().trim().min(1).max(40) }).refine(value => value.frequency !== "weekdays" || value.weekdays.length > 0);
+export const scheduleInput = versionInput.extend({ recordingMode: z.enum(["check", "count"]).optional(), effectiveFrom: civilDate, frequency: z.enum(["daily", "weekdays", "weekly", "monthly"]), weekdays: z.array(z.coerce.number().int().min(0).max(6)).max(7), target: quantityInput.refine(value => Number(value) > 0), unit: z.string().trim().min(1).max(40) }).refine(value => value.frequency !== "weekdays" || value.weekdays.length > 0);
 export const pauseInput = versionInput.extend({ startsOn: civilDate, endsOn: optionalDate, reason: z.string().trim().max(500) }).refine(value => !value.endsOn || value.endsOn >= value.startsOn);
 export const pauseEndInput = versionInput.extend({ pauseId: z.uuid() });
 

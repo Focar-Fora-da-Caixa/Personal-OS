@@ -1,3 +1,4 @@
+import { validateHabitRecording } from "@/features/daily/habit-recording";
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, gte, isNull, lte, or, sql } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
@@ -106,13 +107,14 @@ export async function toggleRecurrence(db: Database, userId: string, id: string,
 
 export async function changeHabitSchedule(db: Database, userId: string, timezone: string, today: string, input: z.infer<typeof scheduleInput>, weekStartsOn = 1) {
   if (input.effectiveFrom <= today) throw new DomainError("A nova regra deve começar amanhã ou depois, preservando os registros anteriores.");
+  validateHabitRecording(input);
   await db.transaction(async tx => {
     const [habit] = await tx.select().from(s.habits).where(and(eq(s.habits.userId, userId), eq(s.habits.id, input.id), isNull(s.habits.archivedAt))).for("update");
     if (!habit || habit.version !== input.expectedVersion) throw conflict();
     const [latest] = await tx.select().from(s.habitSchedules).where(and(eq(s.habitSchedules.userId, userId), eq(s.habitSchedules.habitId, input.id))).orderBy(desc(s.habitSchedules.effectiveFrom)).limit(1);
     if (!latest || latest.effectiveFrom > today) throw new DomainError("Já existe uma mudança agendada. Cancele-a antes de agendar outra.");
     await tx.update(s.habitSchedules).set({ effectiveUntil: shiftDate(input.effectiveFrom, -1) }).where(and(eq(s.habitSchedules.userId, userId), eq(s.habitSchedules.id, latest.id)));
-    await tx.insert(s.habitSchedules).values({ id: randomUUID(), userId, habitId: input.id, effectiveFrom: input.effectiveFrom, frequency: input.frequency, weekStartsOn, weekdays: [...new Set(input.weekdays)], target: input.target, unit: input.unit, timezone });
+    await tx.insert(s.habitSchedules).values({ id: randomUUID(), userId, habitId: input.id, recordingMode: input.recordingMode ?? null, effectiveFrom: input.effectiveFrom, frequency: input.frequency, weekStartsOn, weekdays: [...new Set(input.weekdays)], target: input.target, unit: input.unit, timezone });
     await tx.update(s.habits).set({ version: habit.version + 1 }).where(and(eq(s.habits.userId, userId), eq(s.habits.id, input.id)));
   });
 }

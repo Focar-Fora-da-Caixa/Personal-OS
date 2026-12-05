@@ -1,0 +1,34 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
+import { Menu, X } from "lucide-react";
+import { Brand } from "./brand";
+import { Navigation, navigationLinks } from "./navigation";
+import { SignOutButton } from "@/features/auth/components/auth-buttons";
+
+export function MobileNavigation({ name }: { name: string }) {
+  const dialog = useRef<HTMLDialogElement>(null), previousOverflow = useRef("");
+  const pathname = usePathname();
+  function close() { if (dialog.current?.open) dialog.current.close(); }
+  function open() { previousOverflow.current = document.body.style.overflow; document.body.style.overflow = "hidden"; dialog.current?.showModal(); }
+  useEffect(() => { if (dialog.current?.open) dialog.current.close(); }, [pathname]);
+  useEffect(() => () => { if (dialog.current?.open) document.body.style.overflow = previousOverflow.current; }, []);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 800px)");
+    const resize = () => { if (!media.matches && dialog.current?.open) dialog.current.close(); };
+    media.addEventListener("change", resize); return () => media.removeEventListener("change", resize);
+  }, []);
+  const quick = ["/", "/daily", "/habits", "/calendar"];
+  return <div className="mobile-navigation">
+    <header className="mobile-topbar"><Link href="/" aria-label="Personal OS, início"><Brand /></Link><button type="button" className="mobile-menu-toggle" onClick={open} aria-label="Abrir menu" aria-haspopup="dialog"><Menu size={22} aria-hidden="true" /></button></header>
+    <nav className="mobile-bottom-nav" aria-label="Navegação rápida">{quick.map(href => {
+      const item = navigationLinks.find(link => link.href === href)!, Icon = item.icon;
+      return <Link key={href} href={href} prefetch={false} aria-current={pathname === href || href !== "/" && pathname.startsWith(`${href}/`) ? "page" : undefined}><Icon size={20} aria-hidden="true" /><span>{item.label}</span></Link>;
+    })}<button type="button" onClick={open} aria-label="Mais opções"><Menu size={20} aria-hidden="true" /><span>Mais</span></button></nav>
+    <dialog ref={dialog} className="mobile-menu-dialog" aria-labelledby="mobile-menu-title" onClose={() => { document.body.style.overflow = previousOverflow.current; }}>
+      <div className="mobile-menu-heading"><h2 id="mobile-menu-title">Menu</h2><button type="button" className="mobile-menu-toggle" onClick={close} aria-label="Fechar menu"><X size={22} aria-hidden="true" /></button></div>
+      <Navigation onNavigate={close} /><div className="mobile-menu-account"><strong>{name}</strong><SignOutButton /></div>
+    </dialog>
+  </div>;
+}
