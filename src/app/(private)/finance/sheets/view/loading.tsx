@@ -1,1 +1,1 @@
-export default function LoadingSheetView(){return <section className="panel" role="status"><h1>Lendo sua planilha.</h1><p className="panel-copy">Buscando os valores calculados da aba selecionada no Google Sheets.</p></section>;}
+export default function LoadingSheetView(){return <section className="panel" role="status"><h1>Lendo sua planilha.</h1></section>;}

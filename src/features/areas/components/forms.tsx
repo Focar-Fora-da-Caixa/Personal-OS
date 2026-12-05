@@ -1,4 +1,6 @@
 "use client";
+import { ContextHelp } from "@/components/ui/context-help";
+
 import { useActionState, useId, useRef } from "react";
 import { Archive, ArchiveRestore } from "lucide-react";
 import type { areas } from "@/lib/db/schema";
@@ -17,7 +19,7 @@ export function AreaForm({ area, position, total }: { area?: typeof areas.$infer
     <input type="hidden" name="id" value={area?.id ?? ""} /><input type="hidden" name="expectedVersion" value={area?.version ?? 0} />
     <label>Nome da área<input name="name" required maxLength={120} defaultValue={area?.name ?? ""} placeholder="Ex.: Comunidade" /></label>
     <label>O que esta área representa<textarea name="description" rows={3} maxLength={20000} defaultValue={area?.description ?? ""} /></label>
-    <label>Posição na lista<input aria-describedby={positionHelp} name="position" type="number" min={1} max={Math.max(1, total)} required defaultValue={position} /></label><p className="field-help" id={positionHelp}>A ordem também aparece no Início e nas opções dos formulários.</p>
+    <label>Posição na lista<input aria-describedby={positionHelp} name="position" type="number" min={1} max={Math.max(1, total)} required defaultValue={position} /></label><ContextHelp label="Como funciona" id={positionHelp}>A ordem também aparece no Início e nas opções dos formulários.</ContextHelp>
     <button className="button primary" disabled={pending}>{pending ? "Salvando…" : area ? "Salvar área" : "Criar área"}</button>
     {state.message && <p role="status" className={state.status === "error" ? "form-error" : "form-success"}>{state.message}</p>}
   </form>;

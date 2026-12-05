@@ -1,4 +1,6 @@
 "use client";
+import { ContextHelp } from "@/components/ui/context-help";
+
 
 import Link from "next/link";
 import { RemovalLink } from "@/features/removal/link";
@@ -66,7 +68,7 @@ export function HabitForm({ areas }: { areas: { id: string; name: string }[] }) 
     <label>Frequência<select name="frequency" value={frequency} onChange={event => setFrequency(event.target.value as HabitFrequency)}><option value="daily">Todos os dias</option><option value="weekdays">Dias específicos</option><option value="weekly">Meta por semana</option><option value="monthly">Meta por mês</option></select></label>
     {frequency === "weekdays" && <WeekdayChoices />}
     <div className="field-pair"><label>Meta por {period}<input name="target" defaultValue="1" inputMode="decimal" required pattern="[0-9]+([.,][0-9]{1,6})?" /></label><label>Unidade<input name="unit" defaultValue="vez" required maxLength={40} placeholder="minutos, copos, páginas…" /></label></div>
-    {(frequency === "weekly" || frequency === "monthly") && <p className="field-help">Registre a quantidade em cada data. O app soma o período; dias sem registro não são tratados como falha. A semana segue suas preferências. Períodos parciais e pausas não reduzem a meta automaticamente.</p>}
+    {(frequency === "weekly" || frequency === "monthly") && <ContextHelp label="Como funciona">Registre a quantidade em cada data. O app soma o período; dias sem registro não são tratados como falha. A semana segue suas preferências. Períodos parciais e pausas não reduzem a meta automaticamente.</ContextHelp>}
     <button className="button primary" disabled={pending}>{pending ? "Criando…" : "Criar hábito"}</button><Feedback state={state} />
   </form>;
 }

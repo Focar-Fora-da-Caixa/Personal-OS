@@ -18,7 +18,7 @@ test("finance: accounts, exact cash summary, transfer cancellation and private d
     await db.insert(s.session).values({ id: randomUUID(), userId: a, token, expiresAt: new Date(Date.now() + 3600000) });
     const signed = await serializeSignedCookie("better-auth.session_token", token, TEST_SECRET, { path: "/" });
     await context.addCookies([{ name: "better-auth.session_token", value: signed.split(";")[0].split("=").slice(1).join("="), url: "http://127.0.0.1:3100", httpOnly: true, sameSite: "Lax" }]);
-    await page.goto("/finance"); await expect(page.getByRole("heading", { name: "Suas finanças.", exact: true })).toBeVisible();
+    await page.goto("/finance"); await expect(page.getByRole("heading", { name: "Finanças", exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Contas", exact: true }).click();
     const create = page.locator("section").filter({ has: page.getByRole("heading", { name: "Nova conta", exact: true }) });
     await create.getByLabel("Nome da conta", { exact: true }).fill("Conta corrente de teste"); await create.getByLabel("Saldo inicial em reais", { exact: true }).fill("0,00");

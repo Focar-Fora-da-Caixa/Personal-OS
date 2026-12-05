@@ -1,3 +1,4 @@
+import { ContextHelp } from "@/components/ui/context-help";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { dayLabel, shiftDate } from "../domain";
@@ -11,5 +12,5 @@ export function TaskList({ tasks, today, empty = "Nenhuma tarefa por aqui ainda.
   return tasks.length ? <ul className="task-list">{tasks.map(task => <TaskRow key={`${task.id}:${task.version}`} task={task} today={today} />)}</ul> : <p className="panel-copy list-empty">{empty}</p>;
 }
 export function HabitsForDay({ habits, date, today }: { habits: Awaited<ReturnType<typeof listHabitDays>>; date: string; today: string }) {
-  return <>{date > today && <p className="panel-copy">Os registros ficam disponíveis quando o dia chegar.</p>}{habits.length ? habits.map(({ habit, schedule, log, period }) => <HabitCheck key={`${habit.id}:${log?.version ?? 0}:${date}`} date={date} future={date > today} period={period} habit={{ frequency: schedule.frequency, id: habit.id, name: habit.name, target: schedule.target, unit: schedule.unit, quantity: log?.quantity ?? "0", version: log?.version ?? 0, completed: log?.state === "completed" }} />) : <div className="list-empty"><p className="panel-copy">Nenhum hábito previsto para {dayLabel(date)}.</p><Link className="text-link" href="/habits">Gerenciar hábitos</Link></div>}</>;
+  return <>{date > today && <ContextHelp label="Como funciona">Os registros ficam disponíveis quando o dia chegar.</ContextHelp>}{habits.length ? habits.map(({ habit, schedule, log, period }) => <HabitCheck key={`${habit.id}:${log?.version ?? 0}:${date}`} date={date} future={date > today} period={period} habit={{ frequency: schedule.frequency, id: habit.id, name: habit.name, target: schedule.target, unit: schedule.unit, quantity: log?.quantity ?? "0", version: log?.version ?? 0, completed: log?.state === "completed" }} />) : <div className="list-empty"><p className="panel-copy">Nenhum hábito para {dayLabel(date)}.</p><Link className="text-link" href="/habits">Gerenciar hábitos</Link></div>}</>;
 }

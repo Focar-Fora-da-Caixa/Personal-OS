@@ -1,3 +1,4 @@
+import { ContextHelp } from "@/components/ui/context-help";
 import Link from "next/link";
 import { and, eq, gte, isNull, lte, or } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
@@ -12,7 +13,7 @@ export async function GoalHabits({ db, userId, goalId, today }: { db: MySql2Data
     db.select({ habitId: s.habitPauses.habitId }).from(s.habitPauses).where(and(eq(s.habitPauses.userId, userId), lte(s.habitPauses.startsOn, today), or(isNull(s.habitPauses.endsOn), gte(s.habitPauses.endsOn, today)))),
   ]);
   return <section className="panel goal-habits"><div className="panel-heading"><h2>Hábitos que apoiam esta meta</h2><Link className="text-link" href="/habits">Ver hábitos</Link></div>
-    <p className="panel-copy">O placar do percurso acompanha tarefas. Os hábitos e seus registros são acompanhados separadamente aqui.</p>
+    <ContextHelp label="Como funciona">O placar do percurso acompanha tarefas. Os hábitos e seus registros são acompanhados separadamente aqui.</ContextHelp>
     {linked.length ? <ul className="goal-habit-list">{linked.map(habit => {
       const day = planned.find(row => row.habit.id === habit.id);
       const label = habit.archivedAt ? "Arquivado" : pauses.some(pause => pause.habitId === habit.id) ? "Pausado hoje" : day ? "Previsto hoje" : "Sem execução prevista hoje";
@@ -21,6 +22,6 @@ export async function GoalHabits({ db, userId, goalId, today }: { db: MySql2Data
         {day && !habit.archivedAt ? <HabitsForDay habits={[day]} date={today} today={today} /> : <h3>{habit.name}</h3>}
         <Link className="text-link" href={`/habits/${habit.id}`}>Gerenciar {habit.name}</Link>
       </li>;
-    })}</ul> : <div className="list-empty"><p className="panel-copy">Abra um hábito e escolha esta meta em “Metas vinculadas”. Uma mesma rotina pode apoiar mais de uma meta.</p><Link className="text-link" href="/habits">Escolher um hábito</Link></div>}
+    })}</ul> : <div className="list-empty"><ContextHelp label="Como funciona">Abra um hábito e escolha esta meta em “Metas vinculadas”. Uma mesma rotina pode apoiar mais de uma meta.</ContextHelp><Link className="text-link" href="/habits">Escolher um hábito</Link></div>}
   </section>;
 }

@@ -1,3 +1,4 @@
+import { ContextHelp } from "@/components/ui/context-help";
 import Link from "next/link";
 import { readGoalJourneys } from "@/features/planning/repository";
 import { GoalJourneyDashboard } from "@/features/planning/components/goal-journey";
@@ -28,12 +29,12 @@ export default async function HomePage() {
   const tasks = allTasks.filter(task => task.scheduledDate === today && task.status !== "canceled");
   const main = tasks.find(task => task.id === priorities.find(priority => priority.slot === 0)?.taskId);
   return <>
-    <div className="page-heading"><div><p className="eyebrow">{date}</p><h1>Um dia de cada vez.</h1><p>Seu espaço para manter o que importa em vista.</p></div><span className="outline-label">Início</span></div>
-    <section className="values-strip" aria-label="Seus cinco valores fundamentais">{values.map((value, position) => <article key={value.id}><span className="value-number">0{position + 1}</span><h2>{value.name}</h2><p>{value.definition}</p></article>)}</section>
+    <div className="page-heading"><div><p className="eyebrow">{date}</p><h1>Hoje</h1></div><span className="outline-label">Início</span></div>
+    <section className="values-strip" aria-label="Seus cinco valores fundamentais">{values.map((value, position) => <article key={value.id}><span className="value-number">0{position + 1}</span><div className="heading-with-help"><div className="heading-with-help"><h2>{value.name}</h2><ContextHelp label={value.name}>{value.definition}</ContextHelp></div></div></article>)}</section>
     <GoalJourneyDashboard journeys={journeys} />
     <CaptureForm />
-    <div className="dashboard-grid"><div className="stack"><section className="panel daily-panel"><div className="panel-heading"><h2>Seu dia</h2><CalendarDays size={18} aria-hidden="true" /></div>{main && <div className="main-priority"><span className="eyebrow">Prioridade principal</span><p>{main.title}</p></div>}<TaskList tasks={tasks} today={today} empty="Seu dia ainda está livre. Adicione uma tarefa ou escolha o que fazer no Inbox." /><div className="form-actions"><Link className="text-link" href="/daily">Abrir planejamento<ArrowUpRight size={16} aria-hidden="true" /></Link><Link className="text-link" href={`/daily?date=${shiftDate(today, 1)}`}>Planejar amanhã</Link></div></section><section className="panel"><div className="panel-heading"><h2>Hábitos de hoje</h2><Link className="text-link" href="/habits">Ver hábitos</Link></div><HabitsForDay habits={habitDays} date={today} today={today} /></section></div>
+    <div className="dashboard-grid"><div className="stack"><section className="panel daily-panel"><div className="panel-heading"><h2>Seu dia</h2><CalendarDays size={18} aria-hidden="true" /></div>{main && <div className="main-priority"><span className="eyebrow">Prioridade principal</span><p>{main.title}</p></div>}<TaskList tasks={tasks} today={today} empty="Nenhuma tarefa para hoje." /><div className="form-actions"><Link className="text-link" href="/daily">Abrir planejamento<ArrowUpRight size={16} aria-hidden="true" /></Link><Link className="text-link" href={`/daily?date=${shiftDate(today, 1)}`}>Planejar amanhã</Link></div></section><section className="panel"><div className="panel-heading"><h2>Hábitos de hoje</h2><Link className="text-link" href="/habits">Ver hábitos</Link></div><HabitsForDay habits={habitDays} date={today} today={today} /></section></div>
     <section className="panel"><div className="panel-heading"><h2>Áreas da vida</h2><Compass size={18} aria-hidden="true" /></div><ul className="areas-list">{lifeAreas.map((area) => <li key={area.id}>{area.name}</li>)}</ul><Link className="text-link" href="/areas">Ver minhas áreas<ArrowUpRight size={16} aria-hidden="true" /></Link></section></div>
-    <section className="panel home-review"><div><h2>Uma pausa para aprender com a semana</h2><p className="panel-copy">Reconheça os avanços, observe as dificuldades e escolha o próximo foco.</p></div><Link className="text-link" href={`/reviews/new?date=${shiftDate(today, -7)}`}>Revisar semana anterior<ArrowUpRight size={16} aria-hidden="true" /></Link></section>
+    <section className="panel home-review"><div><h2>Revisão semanal</h2></div><Link className="text-link" href={`/reviews/new?date=${shiftDate(today, -7)}`}>Revisar semana anterior<ArrowUpRight size={16} aria-hidden="true" /></Link></section>
   </>;
 }

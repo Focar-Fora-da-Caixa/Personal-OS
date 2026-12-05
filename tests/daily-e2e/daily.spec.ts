@@ -72,8 +72,8 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
     await page.keyboard.press("Escape");
     await page.goto("/goals");
     await page.getByLabel("Título da meta").fill("Meta do percurso");
-    await page.getByLabel("Horizonte em meses").fill("24");
-    await page.getByLabel("Progresso informado (%)").fill("20");
+    await page.getByRole("spinbutton", { name: "Horizonte em meses", exact: true }).fill("24");
+    await page.getByRole("spinbutton", { name: "Progresso informado (%)", exact: true }).fill("20");
     await page.getByRole("button", { name: "Criar meta", exact: true }).click();
     await expect(page.getByText("Meta salva.", { exact: true })).toBeVisible();
     await page.goto("/projects");
@@ -150,7 +150,7 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
     await expect(page.getByText("Ocorrências dos próximos 30 dias atualizadas.", { exact: true })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("recurring-desktop.png"), fullPage: true });
     await page.goto("/tasks");
-    await expect(page.getByRole("heading", { name: "Suas tarefas.", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Tarefas", exact: true })).toBeVisible();
     await expect(page.getByText("Série do percurso", { exact: true })).toHaveCount(3);
     await page.goto("/habits");
     await page.getByRole("link", { name: "Água do percurso · Gerenciar", exact: true }).click();
@@ -422,7 +422,7 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
     expect(new Set(occurrenceDates).size).toBe(occurrenceDates.length);
     await page.goto("/reviews");
     await page.getByRole("link", { name: "Revisar semana anterior", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "O que esta semana te ensinou?", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Nova revisão", exact: true })).toBeVisible();
     const reviewStart = await page.locator('input[name="startsOn"]').inputValue();
     await page.getByLabel("O que funcionou nesta semana?", { exact: true }).fill("Aprendizado do percurso");
     await page.getByLabel("O que você aprendeu?", { exact: true }).fill("Escolhi menos prioridades.");
@@ -495,7 +495,7 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
     await page.goto("/settings");
     await expect(page.getByRole("link", { name: "Google Calendar", exact: true })).toBeVisible();
     await page.goto("/calendar");
-    await expect(page.getByRole("heading", { name: "Traga seus compromissos para cá.", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Conectar agenda", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Conectar Google Calendar", exact: true })).toBeEnabled();
     await page.goto("/api/integrations/google/calendar/callback?state=invalid&code=never-exchange");
     await expect(page).toHaveURL(/calendar\?provider=google&notice=failed/);

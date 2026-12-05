@@ -1,4 +1,6 @@
 "use client";
+import { ContextHelp } from "@/components/ui/context-help";
+
 import { useActionState, useState } from "react";
 import type { financeAccounts, financeBudgets, financeCategories, financeRecurrenceRules } from "@/lib/db/schema";
 import { initialState, type ActionState } from "@/features/daily/domain";
@@ -30,12 +32,12 @@ export function FinancialRuleForm({ id, rule, today, accounts, categories }: { i
     <label>Descrição da série<input name="description" value={description} onChange={e => setDescription(e.target.value)} maxLength={240} required /></label><div className="field-pair"><label>Tipo da série<select name="kind" value={kind} onChange={e => { setKind(e.target.value as Rule["kind"]); setCategory(""); }}><option value="expense">Despesa prevista</option><option value="income">Receita prevista</option></select></label><label>Valor por ocorrência em reais<input name="amountMinor" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} maxLength={24} required /></label></div>
     <div className="field-pair"><label>Conta da série<select name="accountId" value={account} onChange={e => setAccount(e.target.value)} required><option value="">Escolher conta</option>{accounts.filter(a => !a.archivedAt || a.id === rule?.accountId).map(a => <option key={a.id} value={a.id}>{a.name}{a.archivedAt ? " (arquivada)" : ""}</option>)}</select></label><label>Categoria da série<select name="categoryId" value={category} onChange={e => setCategory(e.target.value)} required><option value="">Escolher categoria</option>{categories.filter(c => c.kind === kind && (!c.archivedAt || c.id === rule?.categoryId)).map(c => <option key={c.id} value={c.id}>{c.name}{c.archivedAt ? " (arquivada)" : ""}</option>)}</select></label></div>
     <div className="field-pair"><label>Frequência financeira<select name="frequency" value={frequency} onChange={e => setFrequency(e.target.value as Rule["frequency"])}><option value="monthly">Mensal</option><option value="weekdays">Dias da semana</option><option value="daily">Diária</option></select></label><label>Intervalo da série<input name="interval" type="number" min="1" max="365" value={interval} onChange={e => setInterval(e.target.value)} required /></label></div>
-    <p className="field-help">O intervalo conta {frequency === "monthly" ? "meses. Para uma cobrança anual, use 12" : frequency === "weekdays" ? "semanas" : "dias"}.</p>
+    <ContextHelp label="Intervalo da série">O intervalo conta {frequency === "monthly" ? "meses. Para uma cobrança anual, use 12" : frequency === "weekdays" ? "semanas" : "dias"}.</ContextHelp>
     {frequency === "monthly" ? <label>Dia do mês<input name="monthDay" type="number" min="1" max="31" value={monthDay} onChange={e => setMonthDay(e.target.value)} required /></label> : <input name="monthDay" type="hidden" value={monthDay} />}
     {frequency === "weekdays" && <WeekdayChoices selected={weekdays} onChange={setWeekdays} />}
     <div className="field-pair"><label>Início da série<input name="startsOn" type="date" min={rule ? undefined : today} max="2199-12-31" value={start} onChange={e => setStart(e.target.value)} readOnly={Boolean(rule)} required /></label><label>Fim da série (opcional)<input name="endsOn" type="date" min={start} max="2199-12-31" value={end} onChange={e => setEnd(e.target.value)} /></label></div>
     <label>Notas da série<textarea name="notes" value={notes} onChange={e => setNotes(e.target.value)} rows={3} maxLength={10000} /></label>
-    <p className="field-help">A série cria previsões dos próximos 30 dias quando você abre o financeiro. Nada é marcado como pago automaticamente. Dias inexistentes, como 31 de fevereiro, são pulados.</p>
-    {rule && <p className="field-help">Alterações valem para ocorrências ainda não geradas, a partir de {rule.nextGenerationOn.split("-").reverse().join("/")}. Corrija lançamentos já criados na lista financeira.</p>}
+    <ContextHelp label="Como funciona">A série prepara os próximos 30 dias. Confirme os pagamentos nos lançamentos. Datas que não existem no mês são puladas.</ContextHelp>
+    {rule && <ContextHelp label="Como funciona">Alterações valem para ocorrências ainda não geradas, a partir de {rule.nextGenerationOn.split("-").reverse().join("/")}. Corrija lançamentos já criados na lista financeira.</ContextHelp>}
     <button className="button primary" disabled={pending}>{pending ? "Salvando…" : "Salvar série financeira"}</button><Feedback state={state} /></form>;
 }

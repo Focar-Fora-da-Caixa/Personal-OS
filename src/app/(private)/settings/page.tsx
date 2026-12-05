@@ -1,3 +1,4 @@
+import { sheetsConnection } from "@/features/sheets/connection";
 import { RemovalLink } from "@/features/removal/link";
 import Link from "next/link";
 import { icloudStatus } from "@/features/calendar/icloud/repository";
@@ -17,9 +18,10 @@ export default async function SettingsPage() {
   const db = getDatabase();
   const calendar = await connectionStatus(db, user.id);
   const icloud = await icloudStatus(db, user.id);
+  const sheets = await sheetsConnection.connectionStatus(db, user.id);
   const [settings] = await db.select().from(preferences).where(eq(preferences.userId, user.id));
-  return <><div className="page-heading"><div><p className="eyebrow">Do seu jeito</p><h1>Configurações</h1><p>Ajuste a experiência à sua rotina.</p></div></div>
+  return <><div className="page-heading"><div><h1>Configurações</h1></div></div>
     <div className="settings-grid"><section className="panel"><div className="panel-heading"><h2>Preferências</h2></div><PreferencesForm values={settings} /></section>
-      <div className="settings-side"><section className="panel"><div className="panel-heading"><h2>Conexões</h2></div><p className="panel-copy">O acesso à agenda é autorizado separadamente do login. Arquivos e planilhas chegam nas próximas entregas.</p><ul className="connections-list"><li><Link href="/calendar?provider=icloud" prefetch={false}>iCloud</Link><span className="muted">{icloud.state === "active" ? "Conectado" : icloud.state === "needs_reauth" ? "Reconectar" : "Não conectado"}</span></li><li><Link href="/calendar?provider=google" prefetch={false}>Google Calendar</Link><span className="muted">{calendar.state === "active" ? "Conectado" : calendar.state === "needs_reauth" ? "Reconectar" : "Não conectado"}</span></li>{["Google Drive", "Google Sheets"].map((name) => <li key={name}><span>{name}</span><span className="muted">Não conectado</span></li>)}</ul></section><section className="panel"><div className="panel-heading"><h2>Sua sessão</h2></div><SignOutButton /></section></div></div>
+      <div className="settings-side"><section className="panel"><div className="panel-heading"><h2>Conexões</h2></div><ul className="connections-list"><li><Link href="/calendar?provider=icloud" prefetch={false}>iCloud</Link><span className="muted">{icloud.state === "active" ? "Conectado" : icloud.state === "needs_reauth" ? "Reconectar" : "Não conectado"}</span></li><li><Link href="/calendar?provider=google" prefetch={false}>Google Calendar</Link><span className="muted">{calendar.state === "active" ? "Conectado" : calendar.state === "needs_reauth" ? "Reconectar" : "Não conectado"}</span></li><li><Link href="/finance/sheets" prefetch={false}>Google Sheets</Link><span className="muted">{sheets.state === "active" ? "Conectado" : sheets.state === "needs_reauth" ? "Reconectar" : "Não conectado"}</span></li></ul></section><section className="panel"><div className="panel-heading"><h2>Sua sessão</h2></div><SignOutButton /></section></div></div>
   <p className="record-management-link"><RemovalLink /></p></>;
 }

@@ -1,4 +1,6 @@
 "use client";
+import { ContextHelp } from "@/components/ui/context-help";
+
 import { useActionState, useEffect, useRef } from "react";
 import type { ActionState } from "@/features/daily/domain";
 import { connectCalendarAction, disconnectCalendarAction, selectCalendarsAction, connectICloudAction, disconnectICloudAction, selectICloudCalendarsAction } from "../actions";
@@ -11,7 +13,7 @@ export function ConnectionForm({ connected = false, reconnect = false }: { conne
 }
 export function CalendarSelectionForm({ calendars, selected, version, provider = "google" }: { calendars: CalendarSource[]; selected: string[]; version: number; provider?: "google" | "icloud" }) {
   const [state, action, pending] = useActionState(provider === "icloud" ? selectICloudCalendarsAction : selectCalendarsAction, initial);
-  return <form action={action} className="calendar-selection"><input type="hidden" name="version" value={version} /><fieldset disabled={pending}><legend>Quais calendários entram na sua semana?</legend><p className="panel-copy">Selecione até cinco. O app apenas consulta os eventos.</p>{calendars.length === 0 && <p>Nenhum calendário disponível nesta conta.</p>}{calendars.map(c => <label key={c.calendarId} className="calendar-choice"><input type="checkbox" name="calendarId" value={c.calendarId} defaultChecked={selected.includes(c.calendarId)} disabled={!c.readable} /><span><strong>{c.title}</strong>{!c.readable && <small>Compartilhado apenas como livre/ocupado; detalhes indisponíveis.</small>}</span></label>)}<div className="form-actions"><button className="button primary" disabled={pending}>{pending ? "Salvando…" : "Salvar calendários"}</button></div></fieldset><Feedback state={state} /></form>;
+  return <form action={action} className="calendar-selection"><input type="hidden" name="version" value={version} /><fieldset disabled={pending}><legend>Quais calendários entram na sua semana?</legend><ContextHelp label="Como funciona">Selecione até cinco. O app apenas consulta os eventos.</ContextHelp>{calendars.length === 0 && <p>Nenhum calendário disponível nesta conta.</p>}{calendars.map(c => <label key={c.calendarId} className="calendar-choice"><input type="checkbox" name="calendarId" value={c.calendarId} defaultChecked={selected.includes(c.calendarId)} disabled={!c.readable} /><span><strong>{c.title}</strong>{!c.readable && <small>Compartilhado apenas como livre/ocupado; detalhes indisponíveis.</small>}</span></label>)}<div className="form-actions"><button className="button primary" disabled={pending}>{pending ? "Salvando…" : "Salvar calendários"}</button></div></fieldset><Feedback state={state} /></form>;
 }
 
 export function ICloudConnectionForm({ version, email, reconnect = false }: { version: number; email: string | null; reconnect?: boolean }) {
@@ -21,7 +23,7 @@ export function ICloudConnectionForm({ version, email, reconnect = false }: { ve
   return <form action={action} className="icloud-form"><input type="hidden" name="version" value={version} />
     <label htmlFor="icloud-email">Email da Conta Apple<input id="icloud-email" type="email" name="email" autoComplete="username" maxLength={255} defaultValue={email ?? ""} required /></label>
     <label htmlFor="icloud-password">Senha específica do app<input ref={password} id="icloud-password" type="password" name="password" autoComplete="new-password" placeholder="xxxx-xxxx-xxxx-xxxx" pattern="[a-zA-Z]{4}(-[a-zA-Z]{4}){3}" maxLength={19} required aria-describedby="icloud-password-help" /></label>
-    <p id="icloud-password-help" className="field-help">Gere uma senha em <a href="https://account.apple.com/" target="_blank" rel="noopener noreferrer">Conta Apple → Início de sessão e segurança → Senhas específicas de apps</a>. Use o nome Personal OS. Sua conta precisa ter autenticação de dois fatores. Não use a senha principal da Apple.</p>
+    <ContextHelp label="Senha específica do app" id="icloud-password-help">Gere uma senha em <a href="https://account.apple.com/" target="_blank" rel="noopener noreferrer">Conta Apple → Início de sessão e segurança → Senhas específicas de apps</a>. Use o nome Personal OS. Sua conta precisa ter autenticação de dois fatores. Não use a senha principal da Apple.</ContextHelp>
     <button className="button primary" disabled={pending}>{pending ? "Conectando…" : reconnect ? "Reconectar iCloud" : "Conectar iCloud"}</button><Feedback state={state} />
   </form>;
 }

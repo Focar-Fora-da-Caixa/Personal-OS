@@ -1,3 +1,4 @@
+import { ContextHelp } from "@/components/ui/context-help";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import type { TaskView } from "./forms";
@@ -13,7 +14,7 @@ const columns = [
 
 export function TaskBoard({ tasks, today, filter = "all" }: { tasks: TaskView[]; today: string; filter?: string }) {
   const visible = columns.filter(column => filter === "done" ? column.status === "done" : filter === "open" ? column.status !== "done" && column.status !== "canceled" : true);
-  return <><p className="board-help">Mude o status no cartão e clique em Mover. Datas e vínculos são preservados.</p><div className="task-board" role="region" aria-label="Quadro de tarefas" tabIndex={0}>
+  return <><ContextHelp label="Quadro de tarefas">Escolha o status no cartão e use Mover. A tarefa mantém sua data e seus vínculos.</ContextHelp><div className="task-board" role="region" aria-label="Quadro de tarefas" tabIndex={0}>
     {visible.map(column => {
       const items = tasks.filter(task => task.status === column.status);
       return <section className="board-column" key={column.status} aria-label={column.title} data-status={column.status}>
