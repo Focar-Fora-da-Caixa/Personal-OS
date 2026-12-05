@@ -20,7 +20,7 @@ test("original sheet: computed summary, source colors, collapsed groups and fres
   const signed=await serializeSignedCookie('better-auth.session_token',token,TEST_SECRET,{path:'/'});
   await context.addCookies([{name:'better-auth.session_token',value:signed.split(';')[0].split('=').slice(1).join('='),url:'http://127.0.0.1:3100',httpOnly:true,sameSite:'Lax'}]);
   await page.goto('/finance/sheets/view');await expect(page.getByRole('heading',{name:'Sua planilha financeira.',exact:true})).toBeVisible();
-  await page.getByLabel('Primeiro mês ou coluna',{exact:true}).selectOption('1');
+  await page.getByRole('combobox',{name:'Primeiro mês ou coluna',exact:true}).selectOption('1');
   const remaining=page.locator('.source-summary>div').filter({hasText:'Restante'});await expect(remaining).toContainText('R$ 300,00');
   await expect(page.getByRole('rowheader',{name:'Aluguel de teste',exact:true})).toHaveCount(0);
   await page.getByRole('button',{name:'Moradia',exact:true}).click();await expect(page.getByRole('rowheader',{name:'Aluguel de teste',exact:true})).toBeVisible();
