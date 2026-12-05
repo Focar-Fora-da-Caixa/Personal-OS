@@ -4,7 +4,7 @@ Sistema pessoal independente para planejamento, execução e desenvolvimento.
 
 Repositório: [nsleo/Personal-OS](https://github.com/nsleo/Personal-OS). Branch principal: `main`.
 
-**Estado em 04/12/2026:** beta gratuito com contas Google individuais e módulos de planejamento/agendas publicado. O primeiro módulo financeiro está publicado. Orçamentos e séries recorrentes estão implementados em branch, aguardando a atualização 0011 do banco conforme [planejamento financeiro](docs/26-orcamentos-e-recorrencias.md). Google Sheets é a próxima integração financeira prioritária, ainda pendente de implementação. Os demais módulos continuam no roteiro.
+**Estado em 04/12/2026:** beta gratuito com contas Google individuais e módulos de planejamento/agendas publicado. O primeiro módulo financeiro está publicado. Orçamentos e séries recorrentes também estão publicados após a importação da atualização 0011, conforme [planejamento financeiro](docs/26-orcamentos-e-recorrencias.md). Google Sheets é a próxima integração financeira prioritária, ainda pendente de implementação. Os demais módulos continuam no roteiro.
 
 Versão de teste: [Personal OS](https://ethical-plum-toad-20.hostingersite.com/login).
 
@@ -26,6 +26,7 @@ Versão de teste: [Personal OS](https://ethical-plum-toad-20.hostingersite.com/l
 14. [Beta gratuito](docs/24-beta-gratuito.md) — contas individuais, bootstrap automático e evidências de isolamento.
 15. [Finanças](docs/25-financas.md) — contas, lançamentos, transferências e resumo mensal.
 16. [Orçamentos e recorrências](docs/26-orcamentos-e-recorrencias.md) — limites por categoria, previsões e preparação para Google Sheets.
+17. [Planilha e planejamento financeiro](docs/27-planilha-e-planejamento-financeiro.md) — matriz mensal, importação assistida e evolução da sincronização.
 
 ## Direção recomendada
 

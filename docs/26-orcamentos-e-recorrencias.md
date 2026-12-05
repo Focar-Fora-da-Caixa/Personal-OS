@@ -1,6 +1,6 @@
 # Orçamentos e recorrências financeiras
 
-Implementado em branch. A publicação depende da importação da migration 0011; o primeiro incremento financeiro (0010) já foi confirmado e publicado.
+Publicado em 04/12/2026 após confirmação explícita da importação da migration 0011 sem erros. O deploy concluído corresponde ao commit `345c2adb537666301a9672fc3b83d17175b0efcf`.
 
 ## Comportamento
 
@@ -26,11 +26,12 @@ Não há nova variável de ambiente, pacote ou mensalidade.
 - MariaDB: geração concorrente, identidade permanente após cancelamento/reagendamento, edição sem reescrita, pausa/retomada, orçamento único por mês/categoria, versão concorrente e isolamento entre pessoas.
 - Três percursos E2E locais aprovados: uso diário, financeiro e múltiplos usuários. Financeiro verifica barra em 75%, previsão sem pagamento automático e pausa da série. Layout inspecionado em desktop e celular, sem transbordamento horizontal no orçamento móvel.
 - Arquivo incremental aplicado sobre baseline 0000–0010 em banco local descartável: usuário anterior preservado, 38 tabelas finais (incluindo journal); nova execução rejeitada pela proteção de baseline antes de DDL persistente.
+- Hostinger confirmou o deploy concluído do commit esperado. Verificação HTTP pública: login 200 com texto do app, CSS de orçamento presente, rotas novas redirecionam anônimos para login e `/api/v1/me` retorna 401.
 - Esses testes não equivalem à validação autenticada em produção.
 
 ## Google Sheets: próxima entrega prioritária
 
-A integração faz parte do escopo central do financeiro. Ainda não há planilha conectada no produto. Pendências: Leo escolher arquivo existente ou modelo novo e definir se quer editar nos dois lugares ou ter uma fonte principal.
+A integração faz parte do escopo central do financeiro. Ainda não há planilha conectada no produto. Leo forneceu o arquivo existente, seu link Google Sheets e as regras de vencimento/pagamento. A recomendação de evolução está na [etapa 27](27-planilha-e-planejamento-financeiro.md); sua implementação e validação real continuam pendentes.
 
 A autorização será opcional e separada do login Google e da agenda. O contrato em `03-integracoes-e-api.md` continua valendo: aba dedicada, IDs estáveis, preview, confirmação de importação, reconciliação de conflitos e nenhuma exclusão automática por desaparecimento de linha. A ordem da linha não é identidade. A sincronização não pode sobrescrever silenciosamente uma edição feita na planilha.
 
