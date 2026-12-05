@@ -1,6 +1,6 @@
 # Google Sheets — conexão por arquivo e ações manuais
 
-Implementado em branch, aguardando migration 0013 e configuração do Picker. Ainda não foi validado com uma autorização/planilha Google real. Esta entrega não é sincronização automática nem escrita de volta sobre a grade antiga.
+Publicado após confirmação explícita da importação da migration 0013 sem erros e cadastro das duas variáveis Picker na Hostinger. Deploy concluído do commit `2ee8ac6288c6cb9881a4cb13e1f25fe4d8c0129f`. A presença das variáveis foi verificada pela API sem ler seus valores. Ainda não foi validado com uma autorização/planilha Google real. Esta entrega não é sincronização automática nem escrita de volta sobre a grade antiga.
 
 ## O que a entrega faz
 
@@ -76,6 +76,8 @@ O arquivo exato foi aplicado em MariaDB descartável sobre o baseline esperado: 
 Validação aprovada: 46 testes unitários, 16 de integração e cinco percursos E2E locais; lint, typecheck e build.
 
 Testes locais cobrem: regressão da agenda após extração do OAuth; PKCE/escopos/callback Sheets; state/sessão/proprietário e criptografia separada; refresh concorrente; erro de API e limites; valores/fórmulas e escrita como texto; exportação com resposta perdida após commit Google simulado; retomada sem nova cópia; releitura remota, conflito local, isolamento e desconexão antes de aplicar. E2E cobre conexão separada, Picker carregado sob demanda com API simulada no navegador, cancelamento, desconexão e callback inválido. A revisão visual usa apenas dados locais de teste.
+
+Verificação pública após o deploy: login 200 com texto do app, `/finance/sheets` e callback Sheets redirecionam anônimos para login; exportação e `/api/v1/me` retornam 401.
 
 Essas evidências **não** confirmam OAuth/Picker/API em produção, acesso à planilha real nem permissões reais do Google. O aceite externo requer conectar pelo app publicado, escolher um arquivo autorizado, exportar uma cópia confirmada e importar uma edição de teste preservando a grade original.
 
