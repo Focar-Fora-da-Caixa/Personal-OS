@@ -9,6 +9,19 @@ export function calendarWindow(date: string, timezone: string, weekStartsOn: num
   return { startsOn, endsOn: end.minus({ days: 1 }).toISODate()!, timeMin: start.toUTC().toISO()!, timeMax: end.toUTC().toISO()!, timezone,
     days: Array.from({ length: 7 }, (_, i) => start.plus({ days: i }).toISODate()!) };
 }
+
+export function calendarMonthWindow(date: string, timezone: string, weekStartsOn: number) {
+  const month = DateTime.fromISO(date, { zone: timezone }).startOf("month");
+  if (!month.isValid || !Number.isInteger(weekStartsOn) || weekStartsOn < 0 || weekStartsOn > 6) throw new Error("Invalid calendar month");
+  const offset = (month.weekday % 7 - weekStartsOn + 7) % 7;
+  const count = Math.ceil((offset + month.daysInMonth!) / 7) * 7;
+  const start = month.minus({ days: offset }), end = start.plus({ days: count });
+  return { startsOn: start.toISODate()!, endsOn: end.minus({ days: 1 }).toISODate()!,
+    timeMin: start.toUTC().toISO()!, timeMax: end.toUTC().toISO()!, timezone,
+    days: Array.from({ length: count }, (_, i) => start.plus({ days: i }).toISODate()!),
+    month: month.toFormat("yyyy-MM"), label: month.setLocale("pt-BR").toFormat("LLLL 'de' yyyy"),
+    previous: month.minus({ months: 1 }).toISODate()!, next: month.plus({ months: 1 }).toISODate()! };
+}
 const point = z.object({ date: z.string().optional(), dateTime: z.string().optional(), timeZone: z.string().optional() });
 export const eventSchema = z.object({ id: z.string(), status: z.string().optional(), summary: z.string().optional(), location: z.string().optional(),
   htmlLink: z.string().optional(), start: point.optional(), end: point.optional() });
