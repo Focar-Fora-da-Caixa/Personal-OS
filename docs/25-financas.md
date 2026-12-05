@@ -1,6 +1,6 @@
 # Finanças — primeiro incremento
 
-Implementado em branch; publicação depende da importação da migration 0010. A versão atual no ar não deve consultar as novas tabelas antes dessa confirmação.
+Publicado após confirmação da importação da migration 0010. A etapa seguinte está descrita em [orçamentos e recorrências](26-orcamentos-e-recorrencias.md), com publicação própria condicionada à migration 0011.
 
 ## Entrega
 
@@ -56,4 +56,4 @@ Importar no banco `u278354893_personal_os` pelo phpMyAdmin. Publicar main soment
 
 ## Continua no escopo financeiro
 
-Orçamentos por categoria, recorrências e projeções, políticas de economia configuráveis por vigência, vínculo entre metas financeiras e contas, categoria hierárquica, filtros avançados e importação/integração Sheets com preview. Não há suporte a cartão/fatura, múltiplas moedas, conversão cambial ou sincronização bancária nesta entrega.
+Orçamentos e recorrências estão implementados em branch conforme a etapa 26. Continuam pendentes projeções ampliadas, políticas de economia configuráveis por vigência, vínculo entre metas financeiras e contas, categoria hierárquica, filtros avançados e importação/integração Sheets com preview. Não há suporte a cartão/fatura, múltiplas moedas, conversão cambial ou sincronização bancária nesta entrega.

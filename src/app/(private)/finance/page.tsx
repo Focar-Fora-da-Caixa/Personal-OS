@@ -21,6 +21,6 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
     </section>
     <section className="panel"><div className="panel-heading"><h2>Lançamentos do mês</h2><Link className="text-link" href="/finance/transfers">Registrar transferência</Link></div><EntryList entries={rows.slice(0, 50)} accounts={options.accounts} categories={options.categories} />
       {(page > 1 || rows.length > 50) && <nav className="finance-pagination" aria-label="Páginas de lançamentos">{page > 1 && <Link className="button quiet" href={`/finance?month=${month}&page=${page - 1}`}>Página anterior</Link>}<span>Página {page}</span>{rows.length > 50 && page < 1000 && <Link className="button quiet" href={`/finance?month=${month}&page=${page + 1}`}>Próxima página</Link>}</nav>}
-    </section><p className="finance-scope-note">Primeira entrega: registros manuais em reais. Orçamentos, recorrências financeiras, metas configuráveis e planilhas chegam nos próximos incrementos.</p>
+    </section><p className="finance-scope-note">Primeira entrega: registros manuais em reais. Orçamentos e séries financeiras usam os mesmos lançamentos. Metas configuráveis e integração com planilhas seguem nos próximos incrementos.</p>
   </>;
 }

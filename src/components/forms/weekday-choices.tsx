@@ -1,3 +1,3 @@
-export function WeekdayChoices({ selected = [] }: { selected?: number[] }) {
-  return <fieldset className="weekday-field"><legend>Dias específicos da semana</legend><div>{["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((day, index) => <label key={day}><input type="checkbox" name="weekdays" value={index} defaultChecked={selected.includes(index)} />{day}</label>)}</div></fieldset>;
+export function WeekdayChoices({ selected = [], onChange }: { selected?: number[]; onChange?: (days: number[]) => void }) {
+  return <fieldset className="weekday-field"><legend>Dias específicos da semana</legend><div>{["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((day, index) => <label key={day}><input type="checkbox" name="weekdays" value={index} checked={onChange ? selected.includes(index) : undefined} defaultChecked={onChange ? undefined : selected.includes(index)} onChange={() => onChange?.(selected.includes(index) ? selected.filter(day => day !== index) : [...selected, index])} />{day}</label>)}</div></fieldset>;
 }

@@ -78,6 +78,13 @@
       "when": 1796424741997,
       "tag": "0010_careful_sharon_carter",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "5",
+      "when": 1796429491717,
+      "tag": "0011_perfect_yellow_claw",
+      "breakpoints": true
     }
   ]
 }

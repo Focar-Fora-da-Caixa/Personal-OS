@@ -770,3 +770,51 @@ test("finance: exact monthly cash, planned amounts, atomic transfers, correction
     await client.end();
   }
 });
+
+test("finance planning: budgets, generated forecasts, permanent occurrence identity and tenant boundaries", async () => {
+  const { budgetInput, financeRuleInput } = await import("../../src/features/finance/planning-domain");
+  const { readBudgets, saveBudget, toggleBudget, saveFinancialRule, materializeFinancialRules, toggleFinancialRule, listFinancialRules } = await import("../../src/features/finance/planning-repository");
+  const { accountInput, entryInput } = await import("../../src/features/finance/domain");
+  const { ensureFinanceDefaults, financeOptions, saveAccount, saveEntry, financeSummary, voidEntry } = await import("../../src/features/finance/repository");
+  const url = new URL(process.env.DATABASE_URL || "http://invalid"); assert.ok(["localhost", "127.0.0.1"].includes(url.hostname) && url.pathname.endsWith("_test"));
+  const client = mysql.createPool({ uri: url.toString(), timezone: "Z", connectionLimit: 4 }), db = drizzle({ client, schema, mode: "default" });
+  const a = randomUUID(), b = randomUUID(), account = randomUUID(), today = "2026-12-04";
+  try {
+    await migrate(db, { migrationsFolder: "db/migrations" }); await db.insert(schema.user).values([a, b].map(id => ({ id, email: `${id}@example.com`, name: "Financial planning", emailVerified: true })));
+    await ensureFinanceDefaults(db, a); await ensureFinanceDefaults(db, b);
+    const categories = (await financeOptions(db, a)).categories, cat = categories.find(c => c.kind === "expense")!, incomeCat = categories.find(c => c.kind === "income")!, otherCategory = (await financeOptions(db, b)).categories[0];
+    await saveAccount(db, a, today, accountInput.parse({ id: account, expectedVersion: 0, name: "Account", kind: "checking", openingBalanceMinor: "0,00", openingDate: "2026-01-01", isReserve: "no" }));
+    const budget = budgetInput.parse({ id: randomUUID(), expectedVersion: 0, month: "2026-12", categoryId: cat.id, amountMinor: "1.000,00" });
+    await Promise.all([saveBudget(db, a, budget), saveBudget(db, a, budget)]);
+    await assert.rejects(saveBudget(db, a, { ...budget, id: randomUUID() }));
+    await assert.rejects(saveBudget(db, a, { ...budget, id: randomUUID(), categoryId: otherCategory.id }));
+    await assert.rejects(saveBudget(db, a, { ...budget, id: randomUUID(), categoryId: incomeCat.id }));
+    const entry = entryInput.parse({ id: randomUUID(), expectedVersion: 0, accountId: account, categoryId: cat.id, description: "Paid", amountMinor: "600,00", kind: "expense", status: "settled", occurredOn: "2026-11-30", settledOn: today, notes: "" });
+    await saveEntry(db, a, today, entry);
+    const rule = financeRuleInput.parse({ id: randomUUID(), expectedVersion: 0, accountId: account, categoryId: cat.id, description: "Daily forecast", notes: "", amountMinor: "10,00", kind: "expense", frequency: "daily", interval: 1, weekdays: [], monthDay: 4, startsOn: today, endsOn: "" });
+    await saveFinancialRule(db, a, today, 1, rule);
+    await Promise.all([materializeFinancialRules(db, a, today), materializeFinancialRules(db, a, today)]);
+    let generated = await db.select().from(schema.financeTransactions).where(eq(schema.financeTransactions.recurrenceRuleId, rule.id)); assert.equal(generated.length, 30); assert.ok(generated.every(e => e.status === "planned" && e.settledOn === null));
+    const budgetRows = await readBudgets(db, a, "2026-12", today); assert.equal(budgetRows[0].paid, "60000"); assert.equal(budgetRows[0].planned, "28000"); assert.equal(budgetRows[0].remaining, "40000");
+    assert.equal((await readBudgets(db, b, "2026-12", today)).length, 0); await assert.rejects(toggleBudget(db, b, budget.id, 1, false));
+    const occurrence = generated.find(e => e.recurrenceDate === today)!;
+    await saveEntry(db, a, today, { ...entry, id: occurrence.id, description: occurrence.description, expectedVersion: 1, amountMinor: occurrence.amountMinor, status: "planned", settledOn: null, occurredOn: "2026-12-20" });
+    await voidEntry(db, a, occurrence.id, 2); await materializeFinancialRules(db, a, today);
+    generated = await db.select().from(schema.financeTransactions).where(eq(schema.financeTransactions.recurrenceRuleId, rule.id)); assert.equal(generated.length, 30); assert.equal(generated.find(e => e.id === occurrence.id)!.status, "void");
+    await saveFinancialRule(db, a, today, 1, { ...rule, expectedVersion: 1, amountMinor: "2000", description: "Future edit" });
+    assert.equal((await listFinancialRules(db, a))[0].nextGenerationOn, "2027-01-03");
+    await materializeFinancialRules(db, a, "2026-12-05"); generated = await db.select().from(schema.financeTransactions).where(eq(schema.financeTransactions.recurrenceRuleId, rule.id)); assert.equal(generated.length, 31);
+    assert.equal(generated.find(e => e.recurrenceDate === "2027-01-03")!.amountMinor, "2000"); assert.equal(generated.find(e => e.recurrenceDate === "2026-12-05")!.amountMinor, "1000");
+    await toggleFinancialRule(db, a, rule.id, 2, false, today); await materializeFinancialRules(db, a, "2026-12-10"); assert.equal((await db.select().from(schema.financeTransactions).where(eq(schema.financeTransactions.recurrenceRuleId, rule.id))).length, 31);
+    await toggleFinancialRule(db, a, rule.id, 3, true, today); await materializeFinancialRules(db, a, "2027-02-01"); const afterPause = await db.select().from(schema.financeTransactions).where(eq(schema.financeTransactions.recurrenceRuleId, rule.id)); assert.equal(afterPause.some(e => e.recurrenceDate === "2027-01-10"), false);
+    await assert.rejects(toggleFinancialRule(db, b, rule.id, 4, false, today)); await assert.rejects(saveFinancialRule(db, a, today, 1, { ...rule, id: randomUUID(), categoryId: otherCategory.id }));
+    assert.equal((await financeSummary(db, a, "2026-12", today)).expense, "60000");
+    await toggleBudget(db, a, budget.id, 1, false); assert.equal((await readBudgets(db, a, "2026-12", today))[0].active, false);
+    const editResults = await Promise.allSettled([saveBudget(db, a, { ...budget, expectedVersion: 2, amountMinor: "120000" }), saveBudget(db, a, { ...budget, expectedVersion: 2, amountMinor: "140000" })]); assert.equal(editResults.filter(r => r.status === "fulfilled").length, 1);
+  } finally {
+    for (const owner of [a, b]) {
+      for (const table of [schema.financeEvents, schema.financeTransactions, schema.financeTransfers, schema.financeBudgets, schema.financeRecurrenceRules, schema.financeCategories, schema.financeAccounts]) await db.delete(table).where(eq(table.userId, owner));
+      await db.delete(schema.user).where(eq(schema.user.id, owner));
+    } await client.end();
+  }
+});

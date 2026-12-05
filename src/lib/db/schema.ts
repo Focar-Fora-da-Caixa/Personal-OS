@@ -335,10 +335,14 @@ export const financeTransfers = mysqlTable("finance_transfers", {
   check("finance_transfer_accounts", sql`${t.fromAccountId} <> ${t.toAccountId}`), check("finance_transfer_amount", sql`${t.amountMinor} > 0`)]);
 export const financeTransactions = mysqlTable("finance_transactions", {
   id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }), accountId: varchar("account_id", { length: 36 }).notNull(), categoryId: varchar("category_id", { length: 36 }), transferId: varchar("transfer_id", { length: 36 }),
+  recurrenceRuleId: varchar("recurrence_rule_id", { length: 36 }), recurrenceDate: date("recurrence_date", { mode: "string" }),
   description: varchar("description", { length: 240 }).notNull(), amountMinor: decimal("amount_minor", { precision: 18, scale: 0 }).notNull(), currency: varchar("currency", { length: 3 }).notNull().default("BRL"),
   kind: mysqlEnum("kind", ["income", "expense", "transfer_in", "transfer_out"]).notNull(), status: mysqlEnum("status", ["planned", "settled", "void"]).notNull(),
   occurredOn: date("occurred_on", { mode: "string" }).notNull(), settledOn: date("settled_on", { mode: "string" }), notes: text("notes"), version: int("version").notNull().default(1), ...timestamps(),
 }, t => [uniqueIndex("finance_transactions_owner_id_uq").on(t.userId, t.id), index("finance_transactions_period_idx").on(t.userId, t.settledOn),
+  uniqueIndex("finance_recurrence_occurrence_uq").on(t.userId, t.recurrenceRuleId, t.recurrenceDate),
+  foreignKey({ name: "finance_transaction_recurrence_fk", columns: [t.userId, t.recurrenceRuleId], foreignColumns: [financeRecurrenceRules.userId, financeRecurrenceRules.id] }),
+  check("finance_transaction_recurrence_pair", sql`(${t.recurrenceRuleId} IS NULL AND ${t.recurrenceDate} IS NULL) OR (${t.recurrenceRuleId} IS NOT NULL AND ${t.recurrenceDate} IS NOT NULL AND ${t.transferId} IS NULL)`),
   uniqueIndex("finance_transfer_leg_uq").on(t.userId, t.transferId, t.kind),
   foreignKey({ name: "finance_transaction_account_fk", columns: [t.userId, t.accountId], foreignColumns: [financeAccounts.userId, financeAccounts.id] }),
   foreignKey({ name: "finance_transaction_category_fk", columns: [t.userId, t.categoryId], foreignColumns: [financeCategories.userId, financeCategories.id] }),
@@ -353,3 +357,23 @@ export const financeEvents = mysqlTable("finance_events", {
   occurredAt: datetime("occurred_at", { mode: "date", fsp: 3 }).notNull().$defaultFn(() => new Date()),
 }, t => [uniqueIndex("finance_events_version_uq").on(t.userId, t.transactionId, t.transactionVersion),
   foreignKey({ name: "finance_event_transaction_fk", columns: [t.userId, t.transactionId], foreignColumns: [financeTransactions.userId, financeTransactions.id] })]);
+
+export const financeBudgets = mysqlTable("finance_budgets", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }), month: date("month", { mode: "string" }).notNull(),
+  categoryId: varchar("category_id", { length: 36 }).notNull(), amountMinor: decimal("amount_minor", { precision: 18, scale: 0 }).notNull(), active: boolean("active").notNull().default(true),
+  version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("finance_budget_category_month_uq").on(t.userId, t.month, t.categoryId),
+  foreignKey({ name: "finance_budget_category_fk", columns: [t.userId, t.categoryId], foreignColumns: [financeCategories.userId, financeCategories.id] }),
+  check("finance_budget_nonnegative", sql`${t.amountMinor} >= 0`), check("finance_budget_month_start", sql`DAYOFMONTH(${t.month}) = 1`)]);
+
+export const financeRecurrenceRules = mysqlTable("finance_recurrence_rules", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }), accountId: varchar("account_id", { length: 36 }).notNull(), categoryId: varchar("category_id", { length: 36 }).notNull(),
+  description: varchar("description", { length: 240 }).notNull(), notes: text("notes"), amountMinor: decimal("amount_minor", { precision: 18, scale: 0 }).notNull(), kind: mysqlEnum("kind", ["income", "expense"]).notNull(),
+  frequency: mysqlEnum("frequency", ["daily", "weekdays", "monthly"]).notNull(), interval: int("interval").notNull().default(1), weekdays: json("weekdays").$type<number[]>().notNull(), monthDay: int("month_day").notNull(), weekStartsOn: int("week_starts_on").notNull(),
+  startsOn: date("starts_on", { mode: "string" }).notNull(), endsOn: date("ends_on", { mode: "string" }), nextGenerationOn: date("next_generation_on", { mode: "string" }).notNull(),
+  active: boolean("active").notNull().default(true), version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("finance_recurrence_owner_id_uq").on(t.userId, t.id),
+  foreignKey({ name: "finance_recurrence_account_fk", columns: [t.userId, t.accountId], foreignColumns: [financeAccounts.userId, financeAccounts.id] }),
+  foreignKey({ name: "finance_recurrence_category_fk", columns: [t.userId, t.categoryId], foreignColumns: [financeCategories.userId, financeCategories.id] }),
+  check("finance_recurrence_amount", sql`${t.amountMinor} > 0`), check("finance_recurrence_interval", sql`${t.interval} BETWEEN 1 AND 365`),
+  check("finance_recurrence_month_day", sql`${t.monthDay} BETWEEN 1 AND 31`), check("finance_recurrence_week_start", sql`${t.weekStartsOn} BETWEEN 0 AND 6`)]);

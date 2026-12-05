@@ -1,4 +1,6 @@
 "use server";
+import { budgetInput, financeRuleInput, togglePlanningInput } from "./planning-domain";
+import { saveBudget, toggleBudget, saveFinancialRule, toggleFinancialRule } from "./planning-repository";
 import { redirect } from "next/navigation";
 import { financeContext } from "./context";
 import { accountInput, archiveInput, categoryInput, entryInput, transferInput, versionInput } from "./domain";
@@ -36,4 +38,22 @@ export async function createTransferAction(_state: ActionState, form: FormData) 
 export async function voidEntryAction(_state: ActionState, form: FormData) {
   const { db, userId } = await financeContext();
   return mutate(async () => { const input = versionInput.parse(Object.fromEntries(form)); await voidEntry(db, userId, input.id, input.expectedVersion); }, "Registro cancelado; o histórico foi preservado.");
+}
+
+export async function saveBudgetAction(_state: ActionState, form: FormData) {
+  const { db, userId } = await financeContext();
+  return mutate(async () => { await saveBudget(db, userId, budgetInput.parse(Object.fromEntries(form))); }, "Orçamento salvo.");
+}
+export async function toggleBudgetAction(_state: ActionState, form: FormData) {
+  const { db, userId } = await financeContext();
+  return mutate(async () => { const input = togglePlanningInput.parse(Object.fromEntries(form)); await toggleBudget(db, userId, input.id, input.expectedVersion, input.active === "yes"); }, "Orçamento atualizado.");
+}
+export async function saveFinancialRuleAction(_state: ActionState, form: FormData) {
+  const { db, userId, today, weekStartsOn } = await financeContext();
+  const result = await mutate(async () => { const input = financeRuleInput.parse({ ...Object.fromEntries(form), weekdays: form.getAll("weekdays") }); await saveFinancialRule(db, userId, today, weekStartsOn, input); }, "Série salva; os lançamentos gerados continuam previstos.");
+  return result;
+}
+export async function toggleFinancialRuleAction(_state: ActionState, form: FormData) {
+  const { db, userId, today } = await financeContext();
+  return mutate(async () => { const input = togglePlanningInput.parse(Object.fromEntries(form)); await toggleFinancialRule(db, userId, input.id, input.expectedVersion, input.active === "yes", today); }, "Série atualizada; os lançamentos já gerados foram preservados.");
 }

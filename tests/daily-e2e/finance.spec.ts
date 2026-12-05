@@ -58,6 +58,28 @@ test("finance: accounts, exact cash summary, transfer cancellation and private d
     page.once("dialog", d => d.accept()); await page.getByRole("button", { name: "Cancelar transferência nas duas contas", exact: true }).click();
     await expect(page.getByText("Versão 2 · Cancelado", { exact: true })).toBeVisible(); await page.goto("/finance");
     await expect(metric("Resultado do mês")).toHaveText("R$ 400,00"); await expect(page.locator(".finance-account-balances li").filter({ hasText: "Reserva de teste" })).toContainText("R$ 0,00");
+    await page.goto("/finance/budgets");
+    await page.getByRole("combobox", { name: "Categoria do orçamento", exact: true }).selectOption({ label: "Alimentação" });
+    await page.getByLabel("Limite mensal em reais", { exact: true }).fill("800,00"); await page.getByRole("button", { name: "Salvar orçamento", exact: true }).click();
+    const budgetCard = page.locator(".budget-card").filter({ has: page.getByRole("heading", { name: "Alimentação", exact: true }) });
+    await expect(budgetCard).toContainText("R$ 600,00"); await expect(budgetCard.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "75");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy(); await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: info.outputPath("finance-budget-mobile.png"), fullPage: true });
+    await page.goto("/finance/recurring"); const newRule = page.locator("section").filter({ has: page.getByRole("heading", { name: "Nova série financeira", exact: true }) });
+    await newRule.getByLabel("Descrição da série", { exact: true }).fill("Assinatura recorrente de teste");
+    await newRule.getByLabel("Valor por ocorrência em reais", { exact: true }).fill("50,00");
+    await newRule.getByRole("combobox", { name: "Conta da série", exact: true }).selectOption({ label: "Conta corrente de teste" });
+    await newRule.getByRole("combobox", { name: "Categoria da série", exact: true }).selectOption({ label: "Alimentação" });
+    await newRule.getByRole("button", { name: "Salvar série financeira", exact: true }).click();
+    const ruleCard = page.locator(".financial-rule-card").filter({ has: page.getByRole("heading", { name: "Assinatura recorrente de teste", exact: true }) });
+    await expect(ruleCard).toBeVisible();
+    const [storedRule] = await db.select().from(s.financeRecurrenceRules).where(eq(s.financeRecurrenceRules.userId, a));
+    await page.goto("/finance");
+    const [forecast] = await db.select().from(s.financeTransactions).where(eq(s.financeTransactions.recurrenceRuleId, storedRule.id));
+    expect(forecast.status).toBe("planned"); expect(forecast.settledOn).toBeNull();
+    await expect(metric("Despesas pagas")).toHaveText("R$ 600,00");
+    await page.goto("/finance/recurring"); await ruleCard.getByRole("button", { name: "Pausar série", exact: true }).click(); await expect(ruleCard).toContainText("Série pausada");
+    await page.setViewportSize({ width: 1280, height: 1000 }); await page.evaluate(async () => { window.scrollTo(0, 0); await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); }); await page.screenshot({ path: info.outputPath("finance-recurring-desktop.png"), fullPage: false });
     // A forged detail ID must not reveal another user's transaction.
     const foreignAccount = randomUUID(), foreignCategory = randomUUID(), foreignEntry = randomUUID();
     await db.insert(s.financeAccounts).values({ id: foreignAccount, userId: b, name: "Conta B privada", kind: "cash", openingDate: "2026-01-01", openingBalanceMinor: "0" });
@@ -67,7 +89,7 @@ test("finance: accounts, exact cash summary, transfer cancellation and private d
     await page.goto(incomePath); await expect(page.getByRole("heading", { name: "Receita de teste", exact: true })).toBeVisible();
   } finally {
     for (const owner of [a, b]) {
-      for (const table of [s.financeEvents, s.financeTransactions, s.financeTransfers, s.financeCategories, s.financeAccounts, s.personalValues, s.areas]) await db.delete(table).where(eq(table.userId, owner));
+      for (const table of [s.financeEvents, s.financeTransactions, s.financeTransfers, s.financeBudgets, s.financeRecurrenceRules, s.financeCategories, s.financeAccounts, s.personalValues, s.areas]) await db.delete(table).where(eq(table.userId, owner));
       await db.delete(s.user).where(eq(s.user.id, owner));
     }
     await client.end();
