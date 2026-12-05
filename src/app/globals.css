@@ -89,4 +89,4 @@
 .removal-submit { background: #b42318; color: #fff; border: 1px solid #b42318; }
 .removal-submit:hover { background: #912018; }
 .record-management-link { margin-top: 1.5rem; }
-.records-filter select { min-height: 44px; }
+.records-filter select { width:100%; min-height:44px; padding:10px 36px 10px 12px; border:1px solid var(--border); border-radius:7px; background:var(--surface); color:var(--text); }

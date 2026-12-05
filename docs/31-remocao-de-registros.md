@@ -24,7 +24,7 @@ A ação exige confirmação explícita, explica o impacto e não pode ser desfe
 
 Whitelist de tipos no servidor; confirmação identificada por hash do registro atual, com valores mensais e duas pernas de transferência incluídos quando aplicável. Mudança entre abertura da tela e exclusão exige recarregar. O hash não substitui autenticação: cada leitura e exclusão filtra pelo ID da sessão.
 
-Locks de proprietário e de registro, transações e FKs protegem concorrência e impedem exclusões parciais. A ação invalida o layout para atualizar listas e indicadores. A listagem é paginada em 50 registros; envia somente identificação, título, resumo e token de confirmação; não envia tokens OAuth nem snapshots financeiros para o cliente.
+Locks de proprietário e de registro, transações e FKs protegem concorrência e impedem exclusões parciais. A ação invalida o layout para atualizar listas e indicadores. A tela abre com todos os tipos, agrupados, exibindo até 10 registros por grupo e um atalho para a lista completa. O filtro troca a lista imediatamente, sem botão de envio. A lista de um tipo é paginada em 50 registros; envia somente identificação, título, resumo e token de confirmação; não envia tokens OAuth nem snapshots financeiros para o cliente.
 
 Áreas não são recriadas ao abrir sua página: usa-se a inicialização idempotente do workspace. Categorias financeiras padrão são criadas no primeiro bootstrap de um workspace novo; o uso posterior de finanças não recria categorias removidas. Workspaces antigos que ainda não tinham categorias podem criá-las pela tela existente. Nenhum SQL, variável de ambiente, dependência ou serviço adicional.
 

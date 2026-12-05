@@ -27,9 +27,10 @@ async function confirmationToken(db: Database | Tx, userId: string, kind: Remova
   }
   return digest(row);
 }
-export async function listRemovableRecords(db: Database, userId: string, kind: RemovalKind, page = 1, id?: string) {
+export async function listRemovableRecords(db: Database, userId: string, kind: RemovalKind, page = 1, id?: string, pageSize = 50) {
   const table = tables[kind];
-  const rows: Row[] = await db.select().from(table).where(and(eq(table.userId, userId), id ? eq(table.id, id) : undefined)).orderBy(asc(table.id)).limit(51).offset((page - 1) * 50);
+  const size = Math.max(1, Math.min(50, pageSize));
+  const rows: Row[] = await db.select().from(table).where(and(eq(table.userId, userId), id ? eq(table.id, id) : undefined)).orderBy(asc(table.id)).limit(size + 1).offset((page - 1) * size);
   const names = new Map<string, string>();
   if (kind === "habit-log" || kind === "habit-pause") {
     const ids = rows.map(row => String(row.habitId));
@@ -39,13 +40,13 @@ export async function listRemovableRecords(db: Database, userId: string, kind: R
     const ids = rows.map(row => String(row.categoryId));
     if (ids.length) for (const category of await db.select({ id: s.financeCategories.id, name: s.financeCategories.name }).from(s.financeCategories).where(and(eq(s.financeCategories.userId, userId), inArray(s.financeCategories.id, ids)))) names.set(category.id, category.name);
   }
-  const items = await Promise.all(rows.slice(0, 50).map(async row => ({
+  const items = await Promise.all(rows.slice(0, size).map(async row => ({
     id: row.id,
     title: names.get(String(row.habitId ?? row.categoryId)) ?? String(row.title ?? row.name ?? row.description ?? row.date ?? row.startsOn ?? row.month ?? "Registro"),
     detail: [row.date, row.month, row.startsOn, row.archivedAt ? "Arquivado" : null, row.status, row.state].filter(Boolean).map(String).join(" · "),
     token: await confirmationToken(db, userId, kind, row),
   })));
-  return { items, hasMore: rows.length > 50 };
+  return { items, hasMore: rows.length > size };
 }
 
 export async function removeRecord(db: Database, userId: string, input: z.infer<typeof removalInput>) {
