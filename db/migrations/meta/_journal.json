@@ -127,6 +127,13 @@
       "when": 1796597965000,
       "tag": "0017_perfect_black_queen",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "5",
+      "when": 1796599456523,
+      "tag": "0018_lush_deathstrike",
+      "breakpoints": true
     }
   ]
 }

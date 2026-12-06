@@ -14,7 +14,7 @@ export function createGoogleConnectionStore(options: {
   connections: typeof s.googleConnections | typeof s.googleSheetsConnections;
   states: typeof s.googleOAuthStates | typeof s.googleSheetsOAuthStates;
   provider: Provider; callbackUrl: (config: AppConfig) => string; hasScopes: (scopes: string[]) => boolean;
-  label: string; namespace?: string; onDisconnect?: (tx: Tx, connectionId: string) => Promise<void>;
+  label: string; namespace?: string; returnPaths?: readonly string[]; onDisconnect?: (tx: Tx, connectionId: string) => Promise<void>;
 }) {
 const { connections, states: statesTable, provider: defaultProvider, callbackUrl, hasScopes: hasRequiredScopes } = options;
 const aad = (user: string, id: string, generation: number, purpose: string) => credentialContext(user, id, generation, options.namespace ? `${options.namespace}:${purpose}` : purpose);
@@ -30,7 +30,8 @@ async function connectionStatus(db: Database, userId: string) {
 async function readConnection(db: Database, userId: string) {
   const [row] = await db.select().from(connections).where(eq(connections.userId, userId)); return row;
 }
-async function beginAuthorization(db: Database, config: AppConfig, userId: string, sessionId: string, email: string, provider: Provider = defaultProvider) {
+async function beginAuthorization(db: Database, config: AppConfig, userId: string, sessionId: string, email: string, provider: Provider = defaultProvider, returnTo?: string) {
+  if (returnTo && !options.returnPaths?.includes(returnTo)) throw conflict();
   const state = randomBytes(32).toString("base64url"), nonce = randomBytes(32).toString("base64url"), verifier = randomBytes(48).toString("base64url");
   await db.transaction(async tx => {
     await tx.insert(connections).values({ id: randomUUID(), userId, scopes: [] }).onDuplicateKeyUpdate({ set: { userId } });
@@ -43,7 +44,7 @@ async function beginAuthorization(db: Database, config: AppConfig, userId: strin
     if (states.length >= 5) throw new DomainError("Há autorizações em andamento. Aguarde dez minutos antes de tentar novamente.");
     const id = randomUUID();
     await tx.insert(statesTable).values({ id, userId, stateHash: digest(state), sessionHash: binding(config.BETTER_AUTH_SECRET, userId, sessionId),
-      payload: seal(config.BETTER_AUTH_SECRET, stateContext(id), JSON.stringify({ nonce, verifier, subject: identity.accountId, generation: connection.generation })), expiresAt: new Date(Date.now() + 600_000) });
+      payload: seal(config.BETTER_AUTH_SECRET, stateContext(id), JSON.stringify({ nonce, verifier, subject: identity.accountId, generation: connection.generation, returnTo })), expiresAt: new Date(Date.now() + 600_000) });
   });
   try { return await provider.authorize(config, state, nonce, verifier, email); }
   catch {
@@ -51,7 +52,7 @@ async function beginAuthorization(db: Database, config: AppConfig, userId: strin
     throw transient();
   }
 }
-async function finishAuthorization(db: Database, config: AppConfig, userId: string, sessionId: string, email: string, query: URLSearchParams, provider: Provider = defaultProvider) {
+async function finishAuthorizationWithReturn(db: Database, config: AppConfig, userId: string, sessionId: string, email: string, query: URLSearchParams, provider: Provider = defaultProvider) {
   const states = query.getAll("state");
   if (states.length !== 1 || !/^[A-Za-z0-9_-]{43}$/.test(states[0])) throw reconnect();
   const state = states[0];
@@ -59,9 +60,10 @@ async function finishAuthorization(db: Database, config: AppConfig, userId: stri
     const [row] = await tx.select().from(statesTable).where(and(eq(statesTable.userId, userId), eq(statesTable.stateHash, digest(state)))).for("update");
     if (!row || row.expiresAt <= new Date() || row.sessionHash !== binding(config.BETTER_AUTH_SECRET, userId, sessionId)) throw reconnect();
     await tx.delete(statesTable).where(eq(statesTable.id, row.id));
-    return JSON.parse(unseal(config.BETTER_AUTH_SECRET, stateContext(row.id), row.payload)) as { nonce: string; verifier: string; subject: string; generation: number };
+    return JSON.parse(unseal(config.BETTER_AUTH_SECRET, stateContext(row.id), row.payload)) as { nonce: string; verifier: string; subject: string; generation: number; returnTo?: string };
   });
-  if (query.has("error")) return "denied";
+  const returnTo = pending.returnTo && options.returnPaths?.includes(pending.returnTo) ? pending.returnTo : undefined;
+  if (query.has("error")) return { status: "denied", returnTo };
   const url = new URL(callbackUrl(config)); url.search = query.toString();
   const grant = await provider.exchange(config, url, state, pending.nonce, pending.verifier);
   if (!grant.subject || grant.subject !== pending.subject || !grant.emailVerified || grant.email?.toLowerCase() !== email.toLowerCase() || !hasRequiredScopes(grant.scopes ?? []) || grant.expiresIn <= 0) throw reconnect();
@@ -80,8 +82,9 @@ async function finishAuthorization(db: Database, config: AppConfig, userId: stri
       refreshExpiresAt: grant.refreshExpiresIn ? new Date(Date.now() + grant.refreshExpiresIn * 1000) : grant.refreshToken ? null : connection.refreshExpiresAt }).where(eq(connections.id, connection.id));
     await tx.delete(statesTable).where(eq(statesTable.userId, userId));
   });
-  return "connected";
+  return { status: "connected", returnTo };
 }
+async function finishAuthorization(...args: Parameters<typeof finishAuthorizationWithReturn>) { return (await finishAuthorizationWithReturn(...args)).status; }
 function encryptedGrant(config: AppConfig, row: Connection, generation: number, grant: Grant) {
   return { accessToken: seal(config.BETTER_AUTH_SECRET, aad(row.userId, row.id, generation, "access"), grant.accessToken),
     ...(grant.refreshToken ? { refreshToken: seal(config.BETTER_AUTH_SECRET, aad(row.userId, row.id, generation, "refresh"), grant.refreshToken) } : {}),
@@ -149,5 +152,5 @@ async function assertConnection(db: Database, userId: string, generation: number
   if (!row || row.state !== "active" || row.generation !== generation || (version !== undefined && row.version !== version)) throw conflict();
 }
 
-return { connectionStatus, beginAuthorization, finishAuthorization, disconnect, token, invalidateAccess, rejectAccess, assertConnection };
+return { connectionStatus, beginAuthorization, finishAuthorization, finishAuthorizationWithReturn, disconnect, token, invalidateAccess, rejectAccess, assertConnection };
 }

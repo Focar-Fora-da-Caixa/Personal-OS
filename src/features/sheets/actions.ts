@@ -23,12 +23,12 @@ export async function connectSheetsAction(_state: ActionState, _form: FormData) 
 export async function disconnectSheetsAction(_state: ActionState, _form: FormData) {
   void _state; void _form;
   const current = await requireUserSession();
-  return mutate(() => sheetsConnection.disconnect(getDatabase(), current.user.id), "Google Sheets desconectado no app. Os arquivos do Google e seus dados locais foram preservados.");
+  return mutate(() => sheetsConnection.disconnect(getDatabase(), current.user.id), "Arquivos Google desconectados no app. Os arquivos originais, atalhos e valores locais foram preservados.");
 }
 export async function pickerAccessAction() {
   const current = await requireUserSession();
   try { const c = config(), picker = readPickerConfig()!, grant = await sheetsConnection.token(getDatabase(), c, current.user.id); await sheetsConnection.assertConnection(getDatabase(), current.user.id, grant.generation, grant.version); return { ok: true as const, token: grant.token, version: grant.version, apiKey: picker.apiKey, appId: picker.appId, origin: c.BETTER_AUTH_URL.replace(/\/$/, "") }; }
-  catch { return { ok: false as const, message: "Não foi possível abrir a seleção. Confira a conexão Google Sheets e tente novamente." }; }
+  catch { return { ok: false as const, message: "Não foi possível abrir a seleção. Confira a conexão de arquivos Google e tente novamente." }; }
 }
 export async function selectSheetFileAction(fileId: string, version: number) {
   const current = await requireUserSession();

@@ -1,8 +1,10 @@
 import { z } from "zod";
 
-export const removalKinds = ["skill", "study-session", "skill-resource", "task", "project", "goal", "habit", "task-rule", "review", "area", "daily-plan", "weekly-plan", "account", "category", "entry", "budget", "finance-rule", "plan-line", "habit-log", "habit-pause", "journal"] as const;
+export const removalKinds = ["drive-shortcut", "drive-group", "skill", "study-session", "skill-resource", "task", "project", "goal", "habit", "task-rule", "review", "area", "daily-plan", "weekly-plan", "account", "category", "entry", "budget", "finance-rule", "plan-line", "habit-log", "habit-pause", "journal"] as const;
 export type RemovalKind = typeof removalKinds[number];
 export const removalInfo: Record<RemovalKind, { label: string; impact: string }> = {
+  "drive-shortcut": { label: "Atalhos do Drive", impact: "Remove o atalho local e seus vínculos. O arquivo ou pasta original no Google Drive permanece intacto." },
+  "drive-group": { label: "Grupos de arquivos", impact: "Remove o grupo local. Seus atalhos continuam existindo, sem grupo; os arquivos originais são preservados." },
   skill: { label: "Habilidades", impact: "Exclui a habilidade, suas sessões de estudo, materiais e vínculos. Metas, hábitos e projetos são preservados." },
   "study-session": { label: "Sessões de estudo", impact: "Exclui a sessão e atualiza o tempo estudado e os dias ativos. A habilidade é preservada." },
   "skill-resource": { label: "Materiais de estudo", impact: "Remove o link da habilidade. O arquivo original permanece intacto." },

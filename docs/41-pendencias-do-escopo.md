@@ -1,29 +1,22 @@
 # O que falta do escopo
 
-Conferência em 06/12/2026 entre o anexo funcional, o código e os incrementos documentados até Habilidades preparado localmente (migration 0017 ainda aguarda importação pelo usuário). A existência de um módulo utilizável não significa atendimento integral de todos os seus itens.
+Conferência em 06/12/2026 entre o anexo funcional, o código e os incrementos documentados até Habilidades preparado localmente (migrations 0017/0018 aguardam importação pelo usuário). A existência de um módulo utilizável não significa atendimento integral de todos os seus itens.
 
-## Módulos inteiros ainda não implementados
+## Entregas preparadas, ainda não publicadas
 
-| Módulo | Falta entregar | Referência original |
-|---|---|---|
+Habilidades e Drive estão preparados localmente e aguardam a importação das migrations 0017 e 0018. O usuário autorizou seguir com o código e importar depois. O pacote único pendente parte da 0016; detalhes em [Habilidades](45-habilidades.md) e [Drive](46-drive-e-arquivos.md).
 
-| Drive | Seleção real de arquivos/pastas, pesquisa, recentes, favoritos, atalhos com grupos/ordem/cores/ícones e arquivos dos projetos | §14 e §10 |
-
-A integração Sheets existente não substitui um módulo de arquivos do Drive. Os atalhos devem apontar aos itens efetivamente selecionados, sem links fictícios nem exclusão do original.
-
-## Entrega preparada, ainda não publicada
-
-Habilidades está implementado localmente: objetivo e níveis, plano, progresso informado, sessões com data/duração/anotações/aprendizados, materiais HTTPS e vínculos a metas/hábitos/projetos. Edição, arquivo, remoção e exportação acompanham o módulo. Publicação aguarda confirmação da importação do SQL 0017; o último retorno do usuário foi “Ainda vou importar”. Ver [Habilidades](45-habilidades.md).
+Habilidades inclui plano, sessões e materiais. Drive inclui seleção de arquivos/pastas reais no Picker, metadados verificados, atalhos, grupos, favoritos, busca e recentes locais, ícones/cores/ordem, Home e vínculos com projetos/habilidades. Busca de outros itens acontece no Picker; pastas abrem no Google. O aceite com as permissões reais ainda está pendente.
 
 ## Complementos dos módulos existentes
 
 | Área | Já existe | Ainda falta |
 |---|---|---|
-| Home | Saudação/apelido, valores, tarefas e hábitos, percurso das metas, Constância e agenda de hoje | Widgets adicionáveis/removíveis/reordenáveis/redimensionáveis, colunas e layouts salvos, cores/ícones de widgets; resumo financeiro, foco semanal e atalhos Drive; frase cadastrada e relógio opcional |
+| Home | Saudação/apelido, valores, tarefas e hábitos, percurso das metas, Constância e agenda de hoje | Widgets adicionáveis/removíveis/reordenáveis/redimensionáveis, colunas e layouts salvos, cores/ícones de widgets; resumo financeiro e foco semanal; frase cadastrada e relógio opcional |
 | Daily/Weekly/Tasks | Inbox, tarefa única, datas, prioridades diárias/semanais, vínculos, observações, recorrências e quadro de status | Horários, duração e blocos de tempo; agenda dentro do planejamento diário/semanal; encerramento/revisão diária; prioridades/categorias próprias das tarefas e pesquisa textual; visão semanal de compromissos e projetos prioritários |
 | Habits | Check/contagem, frequências diária/dias específicos/semanal/mensal, pausas, regras futuras, arquivo e histórico; indicadores agregados de Constância | Calendário e tendências por hábito, taxas semanais/mensais individuais, frequência personalizada, horário sugerido, descrição/observações/categoria/cores/ícones; oferta de hábitos iniciais sem execuções fictícias |
 | Goals | Horizontes configuráveis, prazo, percentual informado, status, área e vínculos; percurso com evidência de execução | Metas mensuráveis por valor/quantidade/frequência/marcos, hierarquia entre objetivos, prioridade/resultado esperado próprios e demais visualizações (lista, kanban, timeline) |
-| Projects | Cadastro, datas, status, área, metas, tarefas compartilhadas e progresso; lista de projetos em cards e quadro das tarefas do projeto | Prioridade/recursos/arquivos, histórico próprio e visualizações dos projetos em lista, kanban, timeline e calendário. O quadro de tarefas não é um kanban de projetos |
+| Projects | Cadastro, datas, status, área, metas, tarefas compartilhadas e progresso; lista de projetos em cards e quadro das tarefas do projeto | Prioridade/recursos além dos atalhos Drive, histórico próprio e visualizações dos projetos em lista, kanban, timeline e calendário. O quadro de tarefas não é um kanban de projetos |
 | Areas | Cadastro, descrição, ordem, arquivo e contagens de vínculos; acesso ao Diário da área | Visão detalhada da área com registros, objetivos, indicadores, histórico e próximos passos |
 | Calendar | Leitura combinada Google/iCloud, escolha de calendários, mês e lista semanal; eventos de hoje na Home | Criar/editar/reagendar/cancelar eventos Google, sincronização periódica com reconciliação/conflitos, tarefa com horário e duração no calendário, arrastar horários e demais visões (dia, semana em grade, timeline). Escrita no iCloud é evolução adicional ao escopo inicial Google |
 | Finance/Sheets | Contas, categorias, lançamentos, transferências, reserva por conta, resumo mensal, orçamento, recorrências, grade/CSV, importação e leitura/cópia da planilha original | Metas financeiras ligadas aos objetivos, relatórios e séries históricas de reserva/patrimônio, percentual de economia configurável (a referência atual é fixa em 20%), expansão do mapeamento e sincronização bidirecional restrita com identidade estável/conflitos, somente por opção explícita |
@@ -44,9 +37,9 @@ O acesso gratuito por contas Google já existe. Planos, limites comerciais, cobr
 
 ## Ordem sugerida
 
-1. Concluir validação de Habilidades e publicar após confirmação do SQL 0017.
+1. Publicar Habilidades e Drive após confirmação do pacote SQL 0017+0018 e fazer aceite com Google real.
 2. Backup/restauração adiado por decisão expressa do usuário em 06/12/2026; retomar quando solicitado.
-3. Drive e arquivos/materiais vinculados.
+3. Refinar arquivos conforme o aceite real; seleção de pastas não importa automaticamente seu conteúdo.
 4. Pesquisa global reunindo os módulos existentes.
 5. Widgets e visões complementares de planejamento.
 6. Agenda com escrita e sincronização, seguida de notificações.

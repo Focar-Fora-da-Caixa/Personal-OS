@@ -45,3 +45,5 @@ Sem uploads, sincronização Drive ou verificação automática de domínio. Nã
 Build com TypeScript e lint passaram. Suítes: 67 testes unitários e 25 de integração no MariaDB. Os fluxos de interface de Habilidades, Home/Constância e evolução/exportação passaram; Habilidades inclui criação, edição de sessão/material, conflito entre abas, arquivo/restauração, vínculo inverso, isolamento de conta e remoção. A revisão visual em 390px confirmou plano e histórico antes do editor recolhido, sem overflow horizontal.
 
 A importação do SQL 0017 foi exercitada localmente com preservação dos registros anteriores. O deploy de Habilidades permanece pendente da confirmação da importação em produção.
+
+Atualização da sequência de publicação: com Drive preparado em seguida, o pacote único 0017+0018 substitui a importação isolada de 0017 para quem ainda está na 0016. Ver [Drive e arquivos](46-drive-e-arquivos.md). Não aplicar pacote e arquivos individuais juntos.

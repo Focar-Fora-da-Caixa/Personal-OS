@@ -9,6 +9,12 @@ const money=(n,paid=false)=>({formattedValue:'R$ '+n.toFixed(2).replace('.',',')
 const date=value=>({formattedValue:value,effectiveValue:{numberValue:serial(value)},effectiveFormat:{numberFormat:{type:'DATE'}}});
 globalThis.fetch=async(input,options)=>{
  const url=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url);
+ if(url.hostname==='www.googleapis.com'&&url.pathname.startsWith('/drive/v3/files/')){
+  const id=url.pathname.split('/').at(-1);
+  if(new Headers(options?.headers).get('Authorization')!=='Bearer drive-e2e-short-lived'||!['drive_e2e_file','drive_e2e_folder'].includes(id)||options?.method!=='GET')throw new Error('Unexpected Drive fixture request');
+  if(url.searchParams.get('fields')!=='id,name,mimeType,trashed,resourceKey,modifiedTime'||url.searchParams.has('alt'))throw new Error('Only bounded Drive metadata is permitted');
+  return Response.json({id,name:id==='drive_e2e_folder'?'Pasta de teste':'Arquivo real de teste',mimeType:id==='drive_e2e_folder'?'application/vnd.google-apps.folder':'application/pdf',modifiedTime:'2026-12-06T10:00:00Z'});
+ }
  if(url.hostname==='www.googleapis.com'&&url.pathname.startsWith('/calendar/v3/calendars/')){
   const combined=new Headers(options?.headers).get('Authorization')==='Bearer calendar-combined-test-token';
   if((!combined&&new Headers(options?.headers).get('Authorization')!=='Bearer calendar-month-test-token')||!url.pathname.endsWith('/monthly_calendar_test/events'))throw new Error('Unexpected calendar fixture request');

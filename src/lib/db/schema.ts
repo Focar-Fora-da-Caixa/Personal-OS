@@ -479,3 +479,29 @@ export const skillHabits = mysqlTable("skill_habits", {
 export const skillProjects = mysqlTable("skill_projects", {
   userId: userId(), skillId: varchar("skill_id", { length: 36 }).notNull(), projectId: varchar("project_id", { length: 36 }).notNull(),
 }, t => [primaryKey({ columns: [t.userId, t.skillId, t.projectId] }), foreignKey({ name: "skill_project_skill_fk", columns: [t.userId, t.skillId], foreignColumns: [skills.userId, skills.id] }).onDelete("cascade"), foreignKey({ name: "skill_project_target_fk", columns: [t.userId, t.projectId], foreignColumns: [projects.userId, projects.id] })]);
+
+export const driveGroups = mysqlTable("drive_groups", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }), name: varchar("name", { length: 120 }).notNull(),
+  sortOrder: int("sort_order").notNull().default(0), version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("drive_group_owner_id_uq").on(t.userId, t.id)]);
+export const driveShortcuts = mysqlTable("drive_shortcuts", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }), fileId: varchar("file_id", { length: 200 }).notNull(),
+  resourceKey: varchar("resource_key", { length: 200 }), originalName: varchar("original_name", { length: 240 }).notNull(),
+  mimeType: varchar("mime_type", { length: 240 }).notNull(), label: varchar("label", { length: 240 }).notNull(),
+  groupId: varchar("group_id", { length: 36 }), icon: varchar("icon", { length: 30 }).notNull().default("file"),
+  color: varchar("color", { length: 30 }).notNull().default("blue"), favorite: boolean("favorite").notNull().default(false),
+  showOnHome: boolean("show_on_home").notNull().default(false), sortOrder: int("sort_order").notNull().default(0),
+  lastOpenedAt: datetime("last_opened_at", { mode: "date", fsp: 3 }), modifiedTime: datetime("modified_time", { mode: "date", fsp: 3 }),
+  verifiedAt: datetime("verified_at", { mode: "date", fsp: 3 }).notNull(), version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("drive_shortcut_owner_id_uq").on(t.userId, t.id), uniqueIndex("drive_shortcut_owner_file_uq").on(t.userId, t.fileId),
+  foreignKey({ name: "drive_shortcut_group_fk", columns: [t.userId, t.groupId], foreignColumns: [driveGroups.userId, driveGroups.id] })]);
+export const driveProjects = mysqlTable("drive_projects", {
+  userId: userId(), shortcutId: varchar("shortcut_id", { length: 36 }).notNull(), projectId: varchar("project_id", { length: 36 }).notNull(),
+}, t => [primaryKey({ columns: [t.userId, t.shortcutId, t.projectId] }),
+  foreignKey({ name: "drive_project_shortcut_fk", columns: [t.userId, t.shortcutId], foreignColumns: [driveShortcuts.userId, driveShortcuts.id] }).onDelete("cascade"),
+  foreignKey({ name: "drive_project_target_fk", columns: [t.userId, t.projectId], foreignColumns: [projects.userId, projects.id] })]);
+export const driveSkills = mysqlTable("drive_skills", {
+  userId: userId(), shortcutId: varchar("shortcut_id", { length: 36 }).notNull(), skillId: varchar("skill_id", { length: 36 }).notNull(),
+}, t => [primaryKey({ columns: [t.userId, t.shortcutId, t.skillId] }),
+  foreignKey({ name: "drive_skill_shortcut_fk", columns: [t.userId, t.shortcutId], foreignColumns: [driveShortcuts.userId, driveShortcuts.id] }).onDelete("cascade"),
+  foreignKey({ name: "drive_skill_target_fk", columns: [t.userId, t.skillId], foreignColumns: [skills.userId, skills.id] })]);

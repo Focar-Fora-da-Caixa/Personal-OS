@@ -9,7 +9,7 @@ import type { z } from "zod";
 
 type Database = MySql2Database<typeof s>;
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
-const tables = { skill: s.skills, "study-session": s.studySessions, "skill-resource": s.skillResources, journal: s.journalEntries, task: s.tasks, project: s.projects, goal: s.goals, habit: s.habits, "task-rule": s.taskRecurrenceRules, review: s.reviews, area: s.areas, "daily-plan": s.dailyPlans, "weekly-plan": s.weeklyPlans, account: s.financeAccounts, category: s.financeCategories, entry: s.financeTransactions, budget: s.financeBudgets, "finance-rule": s.financeRecurrenceRules, "plan-line": s.financePlanLines, "habit-log": s.habitLogs, "habit-pause": s.habitPauses };
+const tables = { "drive-shortcut": s.driveShortcuts, "drive-group": s.driveGroups, skill: s.skills, "study-session": s.studySessions, "skill-resource": s.skillResources, journal: s.journalEntries, task: s.tasks, project: s.projects, goal: s.goals, habit: s.habits, "task-rule": s.taskRecurrenceRules, review: s.reviews, area: s.areas, "daily-plan": s.dailyPlans, "weekly-plan": s.weeklyPlans, account: s.financeAccounts, category: s.financeCategories, entry: s.financeTransactions, budget: s.financeBudgets, "finance-rule": s.financeRecurrenceRules, "plan-line": s.financePlanLines, "habit-log": s.habitLogs, "habit-pause": s.habitPauses };
 const changed = () => new DomainError("O registro mudou ou não está mais disponível. Recarregue antes de remover.");
 type Row = { id: string; [key: string]: unknown };
 function digest(value: unknown) { return createHash("sha256").update(JSON.stringify(value)).digest("hex"); }
@@ -17,6 +17,15 @@ function digest(value: unknown) { return createHash("sha256").update(JSON.string
 // Child values are included in the confirmation token: a newly edited month or
 // transfer leg must never be deleted using an older confirmation screen.
 async function confirmationToken(db: Database | Tx, userId: string, kind: RemovalKind, row: Row) {
+  if (kind === "drive-group") {
+    const children = await db.select().from(s.driveShortcuts).where(and(eq(s.driveShortcuts.userId, userId), eq(s.driveShortcuts.groupId, row.id))).orderBy(asc(s.driveShortcuts.id));
+    return digest([row, children]);
+  }
+  if (kind === "drive-shortcut") {
+    const projects = await db.select().from(s.driveProjects).where(and(eq(s.driveProjects.userId, userId), eq(s.driveProjects.shortcutId, row.id))).orderBy(asc(s.driveProjects.projectId));
+    const skills = await db.select().from(s.driveSkills).where(and(eq(s.driveSkills.userId, userId), eq(s.driveSkills.shortcutId, row.id))).orderBy(asc(s.driveSkills.skillId));
+    return digest([row, projects, skills]);
+  }
   if (kind === "skill") {
     const children = [];
     for (const table of [s.studySessions, s.skillResources]) children.push(await db.select().from(table).where(and(eq(table.userId, userId), eq(table.skillId, row.id))).orderBy(asc(table.id)));
@@ -69,6 +78,12 @@ export async function removeRecord(db: Database, userId: string, input: z.infer<
       if (!row || await confirmationToken(tx, userId, kind, row) !== token) throw changed();
       // Explicit cascades are kept in one transaction; unrelated records survive.
       switch (kind) {
+        case "drive-group":
+          await tx.update(s.driveShortcuts).set({ groupId: null, version: sql`${s.driveShortcuts.version} + 1` }).where(and(eq(s.driveShortcuts.userId, userId), eq(s.driveShortcuts.groupId, id)));
+          break;
+        case "skill":
+          await tx.delete(s.driveSkills).where(and(eq(s.driveSkills.userId, userId), eq(s.driveSkills.skillId, id)));
+          break;
         case "task":
           await tx.delete(s.dailyPriorities).where(and(eq(s.dailyPriorities.userId, userId), eq(s.dailyPriorities.taskId, id)));
           await tx.delete(s.weeklyPriorities).where(and(eq(s.weeklyPriorities.userId, userId), eq(s.weeklyPriorities.taskId, id)));
@@ -76,6 +91,7 @@ export async function removeRecord(db: Database, userId: string, input: z.infer<
           await tx.delete(s.taskEvents).where(and(eq(s.taskEvents.userId, userId), eq(s.taskEvents.taskId, id)));
           break;
         case "project":
+          await tx.delete(s.driveProjects).where(and(eq(s.driveProjects.userId, userId), eq(s.driveProjects.projectId, id)));
           await tx.delete(s.skillProjects).where(and(eq(s.skillProjects.userId, userId), eq(s.skillProjects.projectId, id)));
           await tx.delete(s.journalProjects).where(and(eq(s.journalProjects.userId, userId), eq(s.journalProjects.projectId, id)));
           await tx.update(s.tasks).set({ projectId: null, version: sql`${s.tasks.version} + 1` }).where(and(eq(s.tasks.userId, userId), eq(s.tasks.projectId, id)));
