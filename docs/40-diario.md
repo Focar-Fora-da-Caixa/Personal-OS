@@ -29,3 +29,5 @@ Habilidades, Drive, busca global e widgets continuam no plano do produto. A busc
 ## Validação local
 
 Build, lint e TypeScript passaram. Suíte unitária: 63 testes; integração MariaDB: 23 testes; interface: 15 fluxos validados, repetindo o fluxo novo após corrigir o rótulo acessível do editor. O teste do Diário cobre rascunho preservado ao cancelar navegação, persistência, ligações nos dois sentidos, busca sem trechos do corpo, conflito entre abas, arquivamento/restauração, confirmação de remoção e isolamento de uma segunda conta. Integração usa conexões separadas para validar a concorrência e cobre texto Unicode de 100 mil caracteres, paginação e vários registros na mesma data. Layout mobile revisado em captura Chromium de 390px. Os dados usados são sintéticos, em banco local isolado.
+
+O editor agora aguarda a hidratação dos controles antes de permitir edição/submissão. Essa proteção evita que texto digitado antes da ligação dos eventos seja restaurado ao valor inicial após um conflito. O fluxo de duas abas e os downloads foram repetidos três vezes na validação da exportação/evolução pessoal.
