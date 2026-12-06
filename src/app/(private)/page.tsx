@@ -1,3 +1,5 @@
+import { readConsistency } from "@/features/consistency/repository";
+import { ConsistencyCard } from "@/features/consistency/components/card";
 import { greeting } from "@/features/experience/domain";
 import { Greeting } from "@/features/experience/components/greeting";
 import { Suspense } from "react";
@@ -28,12 +30,13 @@ export default async function HomePage() {
   ]);
   const date = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: settings.timezone }).format(new Date());
   const today = todayIn(settings.timezone);
-  const [allTasks, habitDays, { priorities }] = await Promise.all([listTasks(db, user.id), listHabitDays(db, user.id, today), readPlan(db, user.id, today)]);
+  const [allTasks, habitDays, { priorities }, consistency] = await Promise.all([listTasks(db, user.id), listHabitDays(db, user.id, today), readPlan(db, user.id, today), readConsistency(db, user.id, today, settings.timezone, settings.weekStartsOn)]);
   const journeys = await readGoalJourneys(db, user.id, allTasks, today, settings.timezone);
   const tasks = allTasks.filter(task => task.scheduledDate === today && task.status !== "canceled");
   const main = tasks.find(task => task.id === priorities.find(priority => priority.slot === 0)?.taskId);
   return <>
     <div className="page-heading"><div><Greeting nickname={settings.nickname} timezone={settings.timezone} initial={greeting(settings.nickname, settings.timezone)} /><p className="eyebrow">{date}</p><h1>Hoje</h1></div><span className="outline-label">Início</span></div>
+    <ConsistencyCard value={consistency} />
     <section className="values-strip" aria-label="Seus cinco valores fundamentais">{values.map((value, position) => <article key={value.id}><span className="value-number">0{position + 1}</span><div className="heading-with-help"><div className="heading-with-help"><h2>{value.name}</h2><ContextHelp label={value.name}>{value.definition}</ContextHelp></div></div></article>)}</section>
     <GoalJourneyDashboard journeys={journeys} />
     <Suspense fallback={<section className="panel home-agenda-loading" aria-busy="true"><h2>Agenda de hoje</h2><p role="status">Carregando compromissos…</p></section>}><HomeAgenda userId={user.id} date={today} timezone={settings.timezone} /></Suspense>

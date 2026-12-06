@@ -50,7 +50,8 @@ test("personalization: existing/new accounts, nickname, ordered favorites, motio
     expect(await page.locator(".page-transition").evaluate(node => getComputedStyle(node).animationName)).toBe("none");
     // Show the real loading component without slowing every navigation artificially.
     const skeleton = renderToStaticMarkup(createElement(AppLoading));
-    await page.locator("#main").evaluate((node, markup) => { node.innerHTML = markup; }, skeleton);
+    const styles = await page.locator('link[rel="stylesheet"]').evaluateAll(nodes => nodes.map(node => node.outerHTML).join(""));
+    await page.setContent(`<html><head>${styles}</head><body><main id="main" class="page-content">${skeleton}</main></body></html>`);
     await expect(page.getByRole("status", { name: "Carregando página", exact: true })).toBeVisible();
     expect(await page.locator(".skeleton").first().evaluate(node => getComputedStyle(node).animationName)).toBe("none");
     await page.screenshot({ path: info.outputPath("loading-mobile.png"), fullPage: false });

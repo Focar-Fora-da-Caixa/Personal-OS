@@ -182,7 +182,7 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
       }
     }
     await page.goto("/");
-    for (const value of ["Disciplina", "Constância", "Confiança", "Confiabilidade", "Temperança"]) await expect(page.getByRole("heading", { name: value, exact: true })).toBeVisible();
+    for (const value of ["Disciplina", "Constância", "Confiança", "Confiabilidade", "Temperança"]) await expect(page.locator(".values-strip").getByRole("heading", { name: value, exact: true })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("daily-home-desktop.png"), fullPage: true });
     await page.setViewportSize({ width: 360, height: 900 });
     await expect(page.locator(".sidebar")).toHaveCSS("position", "relative");
@@ -324,7 +324,7 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
     expect((await db.select().from(s.habitLogs).where(eq(s.habitLogs.userId, userId))).filter(log => log.date === today)).toHaveLength(1);
     await page.goto("/");
 
-    for (const value of ["Disciplina", "Constância", "Confiança", "Confiabilidade", "Temperança"]) await expect(page.getByRole("heading", { name: value, exact: true })).toBeVisible();
+    for (const value of ["Disciplina", "Constância", "Confiança", "Confiabilidade", "Temperança"]) await expect(page.locator(".values-strip").getByRole("heading", { name: value, exact: true })).toBeVisible();
 
     await page.goto("/habits");
     await page.getByLabel("Nome do hábito").fill("Treino semanal");

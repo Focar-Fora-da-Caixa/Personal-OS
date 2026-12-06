@@ -1,6 +1,6 @@
 # Proposta: Constância
 
-Proposta de produto; pontuação e sequência ainda não implementadas.
+A primeira entrega foi implementada em 6 de dezembro de 2026: cartão semanal, frequência recente, conquistas acumuladas e taxa de hábitos. Regras em [Constância](39-constancia.md). As evoluções abaixo continuam como proposta; sequências ainda não foram implementadas.
 
 ## Primeira entrega recomendada
 
