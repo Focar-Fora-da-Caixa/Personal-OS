@@ -1,5 +1,4 @@
 import { XP_PER_ACTIVE_DAY } from "@/features/progression/domain";
-import { ProgressionSummary } from "@/features/progression/components/summary";
 import Link from "next/link";
 import { Check, Sprout, Trophy } from "lucide-react";
 import { ContextHelp } from "@/components/ui/context-help";
@@ -9,7 +8,6 @@ import type { Consistency } from "../domain";
 export function ConsistencyCard({ value }: { value: Consistency }) {
   return <section className="panel consistency-card" aria-label="Constância">
     <div className="panel-heading"><div className="heading-with-help"><h2>Constância</h2><ContextHelp label="Constância"><span className="help-paragraph">Um dia ativo tem um hábito registrado com quantidade maior que zero ou uma tarefa planejada concluída. Vários registros no mesmo dia contam uma vez. Atividade não significa que todas as metas do dia foram cumpridas.</span><span className="help-paragraph">A taxa considera metas de hábitos dos últimos 28 dias encerrados, com pelo menos uma semana de histórico. Metas semanais e mensais entram ao encerrar o período. Pausas ficam neutras; períodos semanais ou mensais com pausa não entram na taxa. Dias futuros e o dia atual não são cobrados.</span><span className="help-paragraph">Cada dia ativo vale {XP_PER_ACTIVE_DAY} XP na evolução pessoal. Acompanhe seus níveis em Minha evolução.</span><span className="help-paragraph">As conquistas somam dias ativos, sem exigir uma sequência. Arquivar preserva atividade; desmarcar, reabrir ou remover registros recalcula o resultado. O fuso atual define a data das conclusões de tarefas.</span></ContextHelp></div><Sprout size={20} aria-hidden="true" /></div>
-    <ProgressionSummary days={value.totalActive} />
     <div className="consistency-heading"><p><strong>{value.weekActive}</strong> {value.weekActive === 1 ? "dia ativo" : "dias ativos"}<span>nesta semana</span></p><div className="consistency-rate"><strong>{value.rate === null ? "—" : `${value.rate}%`}</strong><span>{value.rate === null ? "Histórico em construção" : "Hábitos cumpridos"}</span></div></div>
     <ol className="consistency-week" aria-label="Atividade da semana">{value.days.map(day => {
       const label = day.future ? "Ainda não começou" : day.active ? "Dia ativo" : day.today ? "Em andamento" : day.planned ? "Sem atividade registrada" : "Sem meta diária";
