@@ -458,3 +458,24 @@ export const journalReviews = mysqlTable("journal_reviews", {
 }, t => [primaryKey({ columns: [t.userId, t.entryId, t.reviewId] }),
   foreignKey({ name: "journal_review_entry_fk", columns: [t.userId, t.entryId], foreignColumns: [journalEntries.userId, journalEntries.id] }).onDelete("cascade"),
   foreignKey({ name: "journal_review_target_fk", columns: [t.userId, t.reviewId], foreignColumns: [reviews.userId, reviews.id] })]);
+
+export const skills = mysqlTable("skills", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }), areaId: varchar("area_id", { length: 36 }).notNull(),
+  name: varchar("name", { length: 240 }).notNull(), objective: mediumtext("objective").notNull(), currentLevel: varchar("current_level", { length: 240 }).notNull(), desiredLevel: varchar("desired_level", { length: 240 }).notNull(), studyPlan: mediumtext("study_plan").notNull(),
+  manualProgress: int("manual_progress").notNull().default(0), archivedAt: datetime("archived_at", { mode: "date", fsp: 3 }), version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("skills_owner_id_uq").on(t.userId, t.id), foreignKey({ name: "skills_area_fk", columns: [t.userId, t.areaId], foreignColumns: [areas.userId, areas.id] }), check("skill_progress_range", sql`${t.manualProgress} BETWEEN 0 AND 100`), check("skill_version_positive", sql`${t.version} > 0`)]);
+export const studySessions = mysqlTable("study_sessions", {
+  id: id(), userId: userId(), skillId: varchar("skill_id", { length: 36 }).notNull(), date: date("date", { mode: "string" }).notNull(), durationMinutes: int("duration_minutes").notNull(), notes: mediumtext("notes").notNull(), learning: mediumtext("learning").notNull(), version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("study_owner_id_uq").on(t.userId, t.id), index("study_owner_skill_date_idx").on(t.userId, t.skillId, t.date), foreignKey({ name: "study_skill_fk", columns: [t.userId, t.skillId], foreignColumns: [skills.userId, skills.id] }).onDelete("cascade"), check("study_duration_range", sql`${t.durationMinutes} BETWEEN 1 AND 1440`), check("study_version_positive", sql`${t.version} > 0`)]);
+export const skillResources = mysqlTable("skill_resources", {
+  id: id(), userId: userId(), skillId: varchar("skill_id", { length: 36 }).notNull(), label: varchar("label", { length: 240 }).notNull(), url: varchar("url", { length: 2048 }).notNull(), version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("skill_resource_owner_id_uq").on(t.userId, t.id), foreignKey({ name: "resource_skill_fk", columns: [t.userId, t.skillId], foreignColumns: [skills.userId, skills.id] }).onDelete("cascade")]);
+export const skillGoals = mysqlTable("skill_goals", {
+  userId: userId(), skillId: varchar("skill_id", { length: 36 }).notNull(), goalId: varchar("goal_id", { length: 36 }).notNull(),
+}, t => [primaryKey({ columns: [t.userId, t.skillId, t.goalId] }), foreignKey({ name: "skill_goal_skill_fk", columns: [t.userId, t.skillId], foreignColumns: [skills.userId, skills.id] }).onDelete("cascade"), foreignKey({ name: "skill_goal_target_fk", columns: [t.userId, t.goalId], foreignColumns: [goals.userId, goals.id] })]);
+export const skillHabits = mysqlTable("skill_habits", {
+  userId: userId(), skillId: varchar("skill_id", { length: 36 }).notNull(), habitId: varchar("habit_id", { length: 36 }).notNull(),
+}, t => [primaryKey({ columns: [t.userId, t.skillId, t.habitId] }), foreignKey({ name: "skill_habit_skill_fk", columns: [t.userId, t.skillId], foreignColumns: [skills.userId, skills.id] }).onDelete("cascade"), foreignKey({ name: "skill_habit_target_fk", columns: [t.userId, t.habitId], foreignColumns: [habits.userId, habits.id] })]);
+export const skillProjects = mysqlTable("skill_projects", {
+  userId: userId(), skillId: varchar("skill_id", { length: 36 }).notNull(), projectId: varchar("project_id", { length: 36 }).notNull(),
+}, t => [primaryKey({ columns: [t.userId, t.skillId, t.projectId] }), foreignKey({ name: "skill_project_skill_fk", columns: [t.userId, t.skillId], foreignColumns: [skills.userId, skills.id] }).onDelete("cascade"), foreignKey({ name: "skill_project_target_fk", columns: [t.userId, t.projectId], foreignColumns: [projects.userId, projects.id] })]);

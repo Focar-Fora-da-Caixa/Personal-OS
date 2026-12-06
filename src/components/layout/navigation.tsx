@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, CheckSquare, Compass, FolderOpen, House, Inbox, Settings2, Sprout, Target, CalendarRange, ClipboardCheck, Wallet, BookOpen, Award } from "lucide-react";
+import { CalendarDays, CheckSquare, Compass, FolderOpen, House, Inbox, Settings2, Sprout, Target, CalendarRange, ClipboardCheck, Wallet, BookOpen, Award, GraduationCap } from "lucide-react";
 
 export const navigationLinks = [
   { href: "/", label: "Início", icon: House },
@@ -11,6 +11,7 @@ export const navigationLinks = [
   { href: "/calendar", label: "Agenda", icon: CalendarDays },
   { href: "/finance", label: "Finanças", icon: Wallet },
   { href: "/progress", label: "Minha evolução", icon: Award },
+  { href: "/skills", label: "Habilidades", icon: GraduationCap },
   { href: "/journal", label: "Diário", icon: BookOpen },
   { href: "/reviews", label: "Revisões", icon: ClipboardCheck },
   { href: "/projects", label: "Projetos", icon: FolderOpen },

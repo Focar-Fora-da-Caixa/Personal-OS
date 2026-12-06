@@ -27,3 +27,5 @@ A proposta de compromissos escolhidos, sequências por hábito e snapshots de co
 ## Validação
 
 Build, lint e TypeScript passaram. Suíte unitária: 61 testes; MariaDB: 22 testes; interface: 14 fluxos validados, com repetição dos três afetados pelo novo cartão. O teste novo verifica dados reais do banco, conclusão/reabertura de tarefa, marcação/desmarcação de hábito, período encerrado, link do dia, ajuda contextual e ausência de rolagem horizontal em 390px. Os testes de domínio cobrem metas diárias, dias específicos, semanas e meses, pausas, arquivamento, mudança de regra e insuficiência de histórico. Integração verifica isolamento, datas locais, deduplicação e recálculo após correções. A composição mobile foi revisada em captura local de Chromium.
+
+O incremento Habilidades acrescenta sessões de estudo realizadas aos dias ativos pela data civil informada. A deduplicação por dia reúne hábitos, tarefas e estudos; a taxa de cumprimento de hábitos permanece específica dos hábitos. Depende da publicação após o SQL 0017.

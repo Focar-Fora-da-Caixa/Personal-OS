@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { randomUUID } from "node:crypto";
+import mysql from "mysql2/promise";
+import { drizzle } from "drizzle-orm/mysql2";
+import { migrate } from "drizzle-orm/mysql2/migrator";
+import { eq } from "drizzle-orm";
+import * as s from "../../src/lib/db/schema";
+import { listSkills, readSkill, saveSkill, saveStudySession, saveResource, studyStats, changeSkillState, readStudySession, readResource } from "../../src/features/skills/repository";
+import { listRemovableRecords, removeRecord } from "../../src/features/removal/repository";
+import { readActiveDays } from "../../src/features/consistency/repository";
+import { readAccountExport } from "../../src/features/data-export/repository";
+
+test("skills: owned links, concurrent edits, study replay, archive, export and stale cascade confirmation", async () => {
+  const url = new URL(process.env.DATABASE_URL || "http://invalid");
+  assert.ok(["localhost", "127.0.0.1"].includes(url.hostname) && url.pathname.endsWith("_test"));
+  const client = mysql.createPool({ uri: url.toString(), timezone: "Z", connectionLimit: 3 }), db = drizzle({ client, schema: s, mode: "default" });
+  const owners = [randomUUID(), randomUUID()], area = randomUUID(), otherArea = randomUUID(), project = randomUUID(), otherProject = randomUUID(), goal = randomUUID(), habit = randomUUID();
+  let seeded = false;
+  const today = "2026-12-06";
+  const input = { id: "", expectedVersion: 0, name: "Violão %_literal", areaId: area, objective: "Tocar uma música", currentLevel: "Iniciante", desiredLevel: "Intermediário", studyPlan: "Praticar acordes", manualProgress: 15, goalIds: [goal], habitIds: [habit], projectIds: [project] };
+  try {
+    await migrate(db, { migrationsFolder: "db/migrations" });
+    await db.insert(s.user).values(owners.map(id => ({ id, name: "Study", email: id + "@example.com", emailVerified: true }))); seeded = true;
+    await db.insert(s.areas).values([{ id: area, userId: owners[0], name: "Estudo", code: "study", sortOrder: 0 }, { id: otherArea, userId: owners[1], name: "Privada", code: "study", sortOrder: 0 }]);
+    await db.insert(s.projects).values([{ id: project, userId: owners[0], areaId: area, title: "Música" }, { id: otherProject, userId: owners[1], areaId: otherArea, title: "Privado" }]);
+    await db.insert(s.goals).values({ id: goal, userId: owners[0], areaId: area, title: "Meta", horizonMonths: 6 });
+    await db.insert(s.habits).values({ id: habit, userId: owners[0], areaId: area, name: "Praticar", startedOn: today });
+    const id = await saveSkill(db, owners[0], input);
+    assert.equal(await readSkill(db, owners[1], id), undefined);
+    assert.equal((await listSkills(db, owners[0], "%_literal")).length, 1);
+    assert.equal((await listSkills(db, owners[0], "%_absent")).length, 0);
+    assert.equal((await listSkills(db, owners[1])).length, 0);
+    await assert.rejects(saveSkill(db, owners[0], { ...input, id, expectedVersion: 1, projectIds: [otherProject] }));
+    await assert.rejects(saveSkill(db, owners[0], { ...input, id, expectedVersion: 1, areaId: otherArea }));
+    assert.equal((await readSkill(db, owners[0], id))!.skill.version, 1);
+    const edits = await Promise.allSettled(["A", "B"].map(objective => saveSkill(db, owners[0], { ...input, id, expectedVersion: 1, objective })));
+    assert.equal(edits.filter(result => result.status === "fulfilled").length, 1);
+    const session = { id: randomUUID(), skillId: id, expectedVersion: 0, date: today, durationMinutes: 45, notes: "<script>private</script>", learning: "Acordes" };
+    await assert.rejects(saveStudySession(db, owners[1], today, session));
+    await assert.rejects(saveStudySession(db, owners[0], today, { ...session, date: "2026-12-07" }));
+    await Promise.all([saveStudySession(db, owners[0], today, session), saveStudySession(db, owners[0], today, session)]);
+    assert.equal((await studyStats(db, owners[0], today, id))[0].sessions, 1);
+    await saveStudySession(db, owners[0], today, { ...session, id: randomUUID(), durationMinutes: 15 });
+    assert.deepEqual(await readActiveDays(db, owners[0], today, "America/Sao_Paulo"), [today]);
+    assert.deepEqual(await readActiveDays(db, owners[1], today, "America/Sao_Paulo"), []);
+    assert.equal(Number((await studyStats(db, owners[0], today, id))[0].minutes), 60);
+    const sessionEdits = await Promise.allSettled([30, 50].map(durationMinutes => saveStudySession(db, owners[0], today, { ...session, expectedVersion: 1, durationMinutes })));
+    assert.equal(sessionEdits.filter(result => result.status === "fulfilled").length, 1);
+    const resource = { id: randomUUID(), skillId: id, expectedVersion: 0, label: "Material", url: "https://example.com/course" };
+    await saveResource(db, owners[0], resource); await saveResource(db, owners[0], resource);
+    assert.equal((await readResource(db, owners[0], id, resource.id))!.version, 1);
+    assert.equal(await readResource(db, owners[1], id, resource.id), undefined);
+    await assert.rejects(saveResource(db, owners[0], { ...resource, expectedVersion: 1, url: "javascript:alert(1)" }));
+    const exported = await readAccountExport(db, owners[0]);
+    assert.equal(exported.datasets.skills.length, 1); assert.equal(exported.datasets.studySessions.length, 2); assert.equal(exported.datasets.skillResources.length, 1);
+    assert.equal(exported.datasets.skillProjects.length, 1);
+    const token = async (kind: "skill" | "study-session" | "skill-resource" | "project" | "goal" | "habit", target: string) => (await listRemovableRecords(db, owners[0], kind, 1, target)).items[0].token;
+    const stale = await token("skill", id);
+    await saveStudySession(db, owners[0], today, { ...session, id: randomUUID(), date: "2026-11-30", durationMinutes: 20 });
+    await assert.rejects(removeRecord(db, owners[0], { kind: "skill", id, token: stale, confirm: "yes" }));
+    assert.equal(Number((await studyStats(db, owners[0], today, id))[0].monthMinutes), Number((await studyStats(db, owners[0], today, id))[0].minutes) - 20);
+    await changeSkillState(db, owners[0], { id, expectedVersion: 2, operation: "archive" });
+    assert.equal((await listSkills(db, owners[0])).length, 0);
+    assert.equal((await listSkills(db, owners[0], "", "archived")).length, 1);
+    await assert.rejects(saveStudySession(db, owners[0], today, { ...session, id: randomUUID() }));
+    await assert.rejects(saveResource(db, owners[0], { ...resource, id: randomUUID() }));
+    await changeSkillState(db, owners[0], { id, expectedVersion: 3, operation: "restore" });
+    for (const [kind, target] of [["project", project], ["goal", goal], ["habit", habit]] as const) await removeRecord(db, owners[0], { kind, id: target, token: await token(kind, target), confirm: "yes" });
+    const remaining = (await readSkill(db, owners[0], id))!;
+    assert.deepEqual([remaining.goalIds, remaining.habitIds, remaining.projectIds], [[], [], []]);
+    await removeRecord(db, owners[0], { kind: "study-session", id: session.id, token: await token("study-session", session.id), confirm: "yes" });
+    assert.equal(await readStudySession(db, owners[0], id, session.id), undefined);
+    await removeRecord(db, owners[0], { kind: "skill-resource", id: resource.id, token: await token("skill-resource", resource.id), confirm: "yes" });
+    await removeRecord(db, owners[0], { kind: "skill", id, token: await token("skill", id), confirm: "yes" });
+    assert.equal(await readSkill(db, owners[0], id), undefined);
+    assert.deepEqual(await readActiveDays(db, owners[0], today, "America/Sao_Paulo"), []);
+  } finally {
+    try { for (const userId of seeded ? owners : []) {
+      for (const table of [s.skills, s.projects, s.habits, s.goals, s.areas]) await db.delete(table).where(eq(table.userId, userId));
+      await db.delete(s.user).where(eq(s.user.id, userId));
+    } } finally { await client.end(); }
+  }
+});

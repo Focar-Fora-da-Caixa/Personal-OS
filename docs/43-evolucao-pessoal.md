@@ -1,6 +1,6 @@
 # Gamificação: evolução pessoal
 
-Decisão do usuário em 06/12/2026: começar por patente pessoal. Nenhum ranking entre contas foi implementado. A tela Minha evolução (`/progress`) e o resumo no cartão Constância mostram níveis, XP, próximos marcos e conquistas visuais.
+Decisão do usuário em 06/12/2026: começar por patente pessoal. Nenhum ranking entre contas foi implementado. A tela Minha evolução (`/progress`) e o resumo compacto na Home mostram níveis, XP, próximos marcos e conquistas visuais.
 
 ## Regra inicial
 
@@ -30,3 +30,5 @@ Referências primárias consultadas: [Mekler et al. (2017), repositório da Univ
 ## Validação
 
 Regras unitárias verificam zero XP, limites de patentes, dias restantes e nível máximo atual. No navegador, seis dias históricos produzem 60 XP; concluir uma atividade em outro dia leva a 70 XP e nível 3; reabrir/concluir não multiplica o total. Outra conta começa com seu próprio histórico. A interface mobile de 390px foi revisada em captura de Chromium, incluindo ajuda de regras e ausência de rolagem horizontal. Comportamento físico no iPhone ainda exige conferência no aparelho.
+
+Com Habilidades (SQL 0017), sessões de estudo realizadas também entram nos dias ativos, na data civil informada, sempre uma vez por dia mesmo com várias sessões, tarefas e hábitos. Alterar ou remover sessões recalcula a evolução; duração e progresso informado não multiplicam XP. Essa extensão ainda aguarda publicação.

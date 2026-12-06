@@ -1,15 +1,19 @@
 # O que falta do escopo
 
-Conferência em 06/12/2026 entre o anexo funcional, o código e os incrementos documentados até o Diário (migration 0016 confirmada pelo usuário). A existência de um módulo utilizável não significa atendimento integral de todos os seus itens.
+Conferência em 06/12/2026 entre o anexo funcional, o código e os incrementos documentados até Habilidades preparado localmente (migration 0017 ainda aguarda importação pelo usuário). A existência de um módulo utilizável não significa atendimento integral de todos os seus itens.
 
 ## Módulos inteiros ainda não implementados
 
 | Módulo | Falta entregar | Referência original |
 |---|---|---|
-| Habilidades | Objetivos e níveis, plano de estudo, sessões/duração/aprendizados, materiais e projetos práticos, progresso e vínculos com metas/hábitos | §15 |
+
 | Drive | Seleção real de arquivos/pastas, pesquisa, recentes, favoritos, atalhos com grupos/ordem/cores/ícones e arquivos dos projetos | §14 e §10 |
 
 A integração Sheets existente não substitui um módulo de arquivos do Drive. Os atalhos devem apontar aos itens efetivamente selecionados, sem links fictícios nem exclusão do original.
+
+## Entrega preparada, ainda não publicada
+
+Habilidades está implementado localmente: objetivo e níveis, plano, progresso informado, sessões com data/duração/anotações/aprendizados, materiais HTTPS e vínculos a metas/hábitos/projetos. Edição, arquivo, remoção e exportação acompanham o módulo. Publicação aguarda confirmação da importação do SQL 0017; o último retorno do usuário foi “Ainda vou importar”. Ver [Habilidades](45-habilidades.md).
 
 ## Complementos dos módulos existentes
 
@@ -40,8 +44,8 @@ O acesso gratuito por contas Google já existe. Planos, limites comerciais, cobr
 
 ## Ordem sugerida
 
-1. Fechar backup/restauração para o uso com dados reais; exportação já implementada.
-2. Habilidades, com plano e sessões de estudo.
+1. Concluir validação de Habilidades e publicar após confirmação do SQL 0017.
+2. Backup/restauração adiado por decisão expressa do usuário em 06/12/2026; retomar quando solicitado.
 3. Drive e arquivos/materiais vinculados.
 4. Pesquisa global reunindo os módulos existentes.
 5. Widgets e visões complementares de planejamento.

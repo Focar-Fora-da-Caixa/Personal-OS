@@ -5,11 +5,12 @@ import { todayIn } from "@/features/daily/domain";
 import { buildConsistency, consistencyWindow } from "./domain";
 
 export async function readActiveDays(db: MySql2Database<typeof s>, userId: string, today: string, timezone: string) {
-  const [habitDays, completedTasks] = await Promise.all([
+  const [habitDays, completedTasks, studyDays] = await Promise.all([
     db.selectDistinct({ date: s.habitLogs.date }).from(s.habitLogs).where(and(eq(s.habitLogs.userId, userId), lte(s.habitLogs.date, today), gt(s.habitLogs.quantity, "0"), ne(s.habitLogs.state, "skipped"))),
     db.select({ completedAt: s.tasks.completedAt }).from(s.tasks).where(and(eq(s.tasks.userId, userId), eq(s.tasks.status, "done"), isNotNull(s.tasks.scheduledDate), isNotNull(s.tasks.completedAt))),
+    db.selectDistinct({ date: s.studySessions.date }).from(s.studySessions).where(and(eq(s.studySessions.userId, userId), lte(s.studySessions.date, today), gt(s.studySessions.durationMinutes, 0))),
   ]);
-  return [...new Set([...habitDays.map(row => row.date), ...completedTasks.filter(row => row.completedAt).map(row => todayIn(timezone, row.completedAt!))])].filter(date => date <= today);
+  return [...new Set([...studyDays.map(row => row.date), ...habitDays.map(row => row.date), ...completedTasks.filter(row => row.completedAt).map(row => todayIn(timezone, row.completedAt!))])].filter(date => date <= today);
 }
 
 export async function readConsistency(db: MySql2Database<typeof s>, userId: string, today: string, timezone: string, weekStartsOn: number) {

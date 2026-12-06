@@ -1,8 +1,11 @@
 import { z } from "zod";
 
-export const removalKinds = ["task", "project", "goal", "habit", "task-rule", "review", "area", "daily-plan", "weekly-plan", "account", "category", "entry", "budget", "finance-rule", "plan-line", "habit-log", "habit-pause", "journal"] as const;
+export const removalKinds = ["skill", "study-session", "skill-resource", "task", "project", "goal", "habit", "task-rule", "review", "area", "daily-plan", "weekly-plan", "account", "category", "entry", "budget", "finance-rule", "plan-line", "habit-log", "habit-pause", "journal"] as const;
 export type RemovalKind = typeof removalKinds[number];
 export const removalInfo: Record<RemovalKind, { label: string; impact: string }> = {
+  skill: { label: "Habilidades", impact: "Exclui a habilidade, suas sessões de estudo, materiais e vínculos. Metas, hábitos e projetos são preservados." },
+  "study-session": { label: "Sessões de estudo", impact: "Exclui a sessão e atualiza o tempo estudado e os dias ativos. A habilidade é preservada." },
+  "skill-resource": { label: "Materiais de estudo", impact: "Remove o link da habilidade. O arquivo original permanece intacto." },
   journal: { label: "Registros do diário", impact: "Exclui o registro e seus vínculos. Dias, áreas, metas, projetos e revisões são preservados." },
   task: { label: "Tarefas", impact: "Exclui a tarefa, seu histórico e sua presença nas prioridades do dia e da semana." },
   project: { label: "Projetos", impact: "Exclui o projeto e seus vínculos com metas. As tarefas e séries continuam existindo, sem este projeto." },

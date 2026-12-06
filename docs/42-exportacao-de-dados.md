@@ -29,3 +29,5 @@ Exportação é portabilidade da conta, não backup operacional do banco. Não i
 ## Validação
 
 Build, lint e TypeScript aprovados; 66 testes unitários e 24 de integração. A integração altera tarefas e Diário durante a leitura e comprova que o snapshot preserva as versões anteriores de ambas as tabelas; também verifica isolamento, dados arquivados, valores financeiros extensos e marcadores de credenciais ausentes. Um leitor ZIP independente em Python valida CRC, manifesto, hashes e CSV. Os downloads JSON/ZIP, bloqueios de acesso e segunda conta foram validados no navegador local, dentro dos 16 fluxos do produto. Os fluxos de exportação/evolução e do Diário foram repetidos três vezes após corrigir o bloqueio de edição antes da hidratação do editor.
+
+O incremento Habilidades acrescenta habilidades, sessões, materiais e os três tipos de vínculo ao JSON e aos CSVs. Essa extensão depende do SQL 0017 antes da publicação.

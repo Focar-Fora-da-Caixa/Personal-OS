@@ -20,7 +20,7 @@ A agenda combina leitura dos calendários selecionados do Google e iCloud, com v
 
 A experiência inclui remoção com confirmação, ajuda contextual, ícones de instalação, navegação mobile com favoritos, apelido/saudação, loading, movimentos reduzidos e cartão de Constância. A evolução pessoal e a exportação da conta são descritas nos documentos 42 e 43. O Diário acrescenta registros privados, busca e vínculos, conforme [Diário](40-diario.md); importação da migration 0016 confirmada pelo usuário.
 
-Habilidades e Drive ainda não foram implementados. A conferência detalhada está em [O que falta do escopo](41-pendencias-do-escopo.md). Busca global, personalização completa de widgets/layouts, notificações, demais visualizações, backup independente/restauração e preparação comercial continuam pendentes. Publicação e testes locais não substituem aceite de uso em contas reais e dispositivos físicos.
+Habilidades está preparado localmente e aguarda a importação do SQL 0017 para publicação; ver [Habilidades](45-habilidades.md). Drive ainda não foi implementado. Backup foi adiado por decisão do usuário. A conferência detalhada está em [O que falta do escopo](41-pendencias-do-escopo.md). Busca global, personalização completa de widgets/layouts, notificações, demais visualizações, backup independente/restauração e preparação comercial continuam pendentes. Publicação e testes locais não substituem aceite de uso em contas reais e dispositivos físicos.
 
 O anexo funcional original permanece em `docs/reference/escopo-funcional-v1.md`, preservado localmente e fora do repositório público. O escopo completo permanece válido; etapas parciais não são tratadas como conclusão do produto.
 

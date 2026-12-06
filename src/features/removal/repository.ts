@@ -9,7 +9,7 @@ import type { z } from "zod";
 
 type Database = MySql2Database<typeof s>;
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
-const tables = { journal: s.journalEntries, task: s.tasks, project: s.projects, goal: s.goals, habit: s.habits, "task-rule": s.taskRecurrenceRules, review: s.reviews, area: s.areas, "daily-plan": s.dailyPlans, "weekly-plan": s.weeklyPlans, account: s.financeAccounts, category: s.financeCategories, entry: s.financeTransactions, budget: s.financeBudgets, "finance-rule": s.financeRecurrenceRules, "plan-line": s.financePlanLines, "habit-log": s.habitLogs, "habit-pause": s.habitPauses };
+const tables = { skill: s.skills, "study-session": s.studySessions, "skill-resource": s.skillResources, journal: s.journalEntries, task: s.tasks, project: s.projects, goal: s.goals, habit: s.habits, "task-rule": s.taskRecurrenceRules, review: s.reviews, area: s.areas, "daily-plan": s.dailyPlans, "weekly-plan": s.weeklyPlans, account: s.financeAccounts, category: s.financeCategories, entry: s.financeTransactions, budget: s.financeBudgets, "finance-rule": s.financeRecurrenceRules, "plan-line": s.financePlanLines, "habit-log": s.habitLogs, "habit-pause": s.habitPauses };
 const changed = () => new DomainError("O registro mudou ou não está mais disponível. Recarregue antes de remover.");
 type Row = { id: string; [key: string]: unknown };
 function digest(value: unknown) { return createHash("sha256").update(JSON.stringify(value)).digest("hex"); }
@@ -17,6 +17,14 @@ function digest(value: unknown) { return createHash("sha256").update(JSON.string
 // Child values are included in the confirmation token: a newly edited month or
 // transfer leg must never be deleted using an older confirmation screen.
 async function confirmationToken(db: Database | Tx, userId: string, kind: RemovalKind, row: Row) {
+  if (kind === "skill") {
+    const children = [];
+    for (const table of [s.studySessions, s.skillResources]) children.push(await db.select().from(table).where(and(eq(table.userId, userId), eq(table.skillId, row.id))).orderBy(asc(table.id)));
+    children.push(await db.select().from(s.skillGoals).where(and(eq(s.skillGoals.userId, userId), eq(s.skillGoals.skillId, row.id))).orderBy(asc(s.skillGoals.goalId)));
+    children.push(await db.select().from(s.skillHabits).where(and(eq(s.skillHabits.userId, userId), eq(s.skillHabits.skillId, row.id))).orderBy(asc(s.skillHabits.habitId)));
+    children.push(await db.select().from(s.skillProjects).where(and(eq(s.skillProjects.userId, userId), eq(s.skillProjects.skillId, row.id))).orderBy(asc(s.skillProjects.projectId)));
+    return digest([row, children]);
+  }
   if (kind === "plan-line") {
     const values = await db.select().from(s.financePlanValues).where(and(eq(s.financePlanValues.userId, userId), eq(s.financePlanValues.lineId, row.id))).orderBy(asc(s.financePlanValues.id));
     return digest([row, values]);
@@ -42,7 +50,7 @@ export async function listRemovableRecords(db: Database, userId: string, kind: R
   }
   const items = await Promise.all(rows.slice(0, size).map(async row => ({
     id: row.id,
-    title: kind === "journal" ? String(row.title || `Registro · ${row.date}`) : names.get(String(row.habitId ?? row.categoryId)) ?? String(row.title ?? row.name ?? row.description ?? row.date ?? row.startsOn ?? row.month ?? "Registro"),
+    title: kind === "journal" ? String(row.title || `Registro · ${row.date}`) : names.get(String(row.habitId ?? row.categoryId)) ?? String(row.title ?? row.name ?? row.label ?? row.description ?? row.date ?? row.startsOn ?? row.month ?? "Registro"),
     detail: [row.date, row.month, row.startsOn, row.archivedAt ? "Arquivado" : null, row.status, row.state].filter(Boolean).map(String).join(" · "),
     token: await confirmationToken(db, userId, kind, row),
   })));
@@ -68,18 +76,21 @@ export async function removeRecord(db: Database, userId: string, input: z.infer<
           await tx.delete(s.taskEvents).where(and(eq(s.taskEvents.userId, userId), eq(s.taskEvents.taskId, id)));
           break;
         case "project":
+          await tx.delete(s.skillProjects).where(and(eq(s.skillProjects.userId, userId), eq(s.skillProjects.projectId, id)));
           await tx.delete(s.journalProjects).where(and(eq(s.journalProjects.userId, userId), eq(s.journalProjects.projectId, id)));
           await tx.update(s.tasks).set({ projectId: null, version: sql`${s.tasks.version} + 1` }).where(and(eq(s.tasks.userId, userId), eq(s.tasks.projectId, id)));
           await tx.update(s.taskRecurrenceRules).set({ projectId: null, version: sql`${s.taskRecurrenceRules.version} + 1` }).where(and(eq(s.taskRecurrenceRules.userId, userId), eq(s.taskRecurrenceRules.projectId, id)));
           await tx.delete(s.projectGoals).where(and(eq(s.projectGoals.userId, userId), eq(s.projectGoals.projectId, id)));
           break;
         case "goal":
+          await tx.delete(s.skillGoals).where(and(eq(s.skillGoals.userId, userId), eq(s.skillGoals.goalId, id)));
           await tx.delete(s.journalGoals).where(and(eq(s.journalGoals.userId, userId), eq(s.journalGoals.goalId, id)));
           await tx.delete(s.taskGoals).where(and(eq(s.taskGoals.userId, userId), eq(s.taskGoals.goalId, id)));
           await tx.delete(s.projectGoals).where(and(eq(s.projectGoals.userId, userId), eq(s.projectGoals.goalId, id)));
           await tx.delete(s.habitGoals).where(and(eq(s.habitGoals.userId, userId), eq(s.habitGoals.goalId, id)));
           break;
         case "habit":
+          await tx.delete(s.skillHabits).where(and(eq(s.skillHabits.userId, userId), eq(s.skillHabits.habitId, id)));
           await tx.delete(s.habitLogs).where(and(eq(s.habitLogs.userId, userId), eq(s.habitLogs.habitId, id)));
           await tx.delete(s.habitPauses).where(and(eq(s.habitPauses.userId, userId), eq(s.habitPauses.habitId, id)));
           await tx.delete(s.habitGoals).where(and(eq(s.habitGoals.userId, userId), eq(s.habitGoals.habitId, id)));
