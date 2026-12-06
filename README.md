@@ -4,7 +4,7 @@ Sistema pessoal independente para planejamento, execução e desenvolvimento.
 
 Repositório: [nsleo/Personal-OS](https://github.com/nsleo/Personal-OS). Branch principal: `main`.
 
-**Estado em 05/12/2026:** beta gratuito com contas Google individuais, planejamento, hábitos, revisões, agendas Google/iCloud, finanças e Google Sheets. A agenda tem [visão mensal](docs/33-calendario-mensal.md); a interface usa [ajuda contextual](docs/32-interface-e-ajuda-contextual.md) e [remoção de registros](docs/31-remocao-de-registros.md). Esta atualização acrescenta [ícones para atalhos](docs/34-icones-do-app.md) e [revisões mensais, trimestrais e anuais](docs/35-revisoes-por-periodo.md). A base financeira/Sheets usa migrations até 0013 já confirmadas; estas novas entregas não exigem SQL. A leitura de contas reais e o uso em dispositivos físicos continuam tendo aceite próprio; testes locais e deploy não os substituem. Demais módulos permanecem no [plano de implementação](docs/05-plano-e-aceite.md).
+**Estado em 06/12/2026:** beta gratuito com contas Google individuais, planejamento integrado, hábitos com check/contagem, revisões por período, agendas Google/iCloud, finanças e Google Sheets. A experiência inclui ajuda contextual, remoção com confirmação, ícones para instalação, favoritos mobile, apelido, carregamento e [Constância](docs/39-constancia.md). O próximo incremento preparado é o [Diário privado](docs/40-diario.md), que exige SQL 0016 antes da publicação. Habilidades, Drive e demais recursos continuam no [plano de implementação](docs/05-plano-e-aceite.md). Testes locais e deploy não substituem o aceite de uso em contas reais e dispositivos físicos.
 
 Versão de teste: [Personal OS](https://ethical-plum-toad-20.hostingersite.com/login).
 

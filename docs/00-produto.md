@@ -12,18 +12,18 @@ As integrações previstas são Google Calendar, iCloud Calendar, Drive e Sheets
 
 O produto contempla planejamento diário/semanal, hábitos com frequência e histórico, metas em diferentes horizontes, projetos, tarefas, finanças, estudo de habilidades, diário e revisões. Desktop é o contexto principal; mobile prioriza captura, tarefas, hábitos e agenda. Layouts, busca e notificações serão configuráveis.
 
-## Estado atual
+## Estado atual — 06/12/2026
 
-Fundação publicada; o piloto de login Google privado evolui para [beta gratuito com contas individuais](24-beta-gratuito.md). O primeiro incremento diário implementa Inbox de tarefas, planejamento por data com uma prioridade principal e três secundárias, lista central de tarefas, hábitos diários ou em dias específicos, registro de quantidade e histórico de 30 dias. A Home consulta os mesmos dados e preserva os cinco valores.
+O beta gratuito permite contas Google individuais e mantém os registros isolados por conta. Estão em uso: Home, Inbox/Tasks, Daily, Weekly, Habits, Goals, Areas, Projects, Calendar, Finance, Review e Settings. O planejamento compartilha a mesma tarefa; hábitos têm check ou contagem, regras por vigência, metas semanais/mensais e pausas. Revisões incluem semana, mês, trimestre e ano.
 
-O primeiro incremento de planejamento acrescenta Weekly, projetos e metas com vínculos à tarefa única. Recorrências diárias/semanais/mensais de tarefas, pausas e edição de vigência dos hábitos foram acrescentadas. Hábitos semanais/mensais e edição dos modelos recorrentes também estão entregues. A primeira revisão semanal está preparada conforme [revisão semanal](20-revisao-semanal.md), condicionada à publicação após migration. Revisões dos outros períodos, demais recursos de planejamento e integrações Calendar/Drive/Sheets permanecem nas próximas etapas. O percurso de uso foi validado com sessão de teste local; isso não substitui o aceite de uso do proprietário. Nenhum dado fictício é apresentado como progresso pessoal real.
+A agenda combina leitura dos calendários selecionados do Google e iCloud, com visão mensal/lista e compromissos de hoje no início. Finanças incluem contas, lançamentos, transferências, orçamentos, recorrências, grade mensal/CSV e visualização da planilha original do Google. A escrita em calendários, sincronização com fila/conflitos e sincronização bidirecional arbitrária de planilhas continuam pendentes.
 
-O anexo funcional original e os detalhes internos da infraestrutura são preservados localmente e não integram este repositório público. A arquitetura, o modelo de dados, os contratos e a matriz de aceite estão nos demais documentos técnicos.
+A experiência inclui remoção com confirmação, ajuda contextual, ícones de instalação, navegação mobile com favoritos, apelido/saudação, loading, movimentos reduzidos e cartão de Constância. O Diário é a próxima entrega preparada, descrita em [Diário](40-diario.md), dependente da migration 0016 antes de publicar.
+
+Habilidades e Drive ainda não foram implementados. Busca global, personalização completa de widgets/layouts, notificações, demais visualizações, exportação geral, backup independente/restauração e preparação comercial continuam pendentes. Publicação e testes locais não substituem aceite de uso em contas reais e dispositivos físicos.
+
+O anexo funcional original permanece em `docs/reference/escopo-funcional-v1.md`, preservado localmente e fora do repositório público. O escopo completo permanece válido; etapas parciais não são tratadas como conclusão do produto.
 
 ## Distribuição futura
 
 O produto deverá poder ser distribuído/vendido após o piloto privado. Acesso gratuito por conta Google individual foi priorizado; planos e cobrança continuam pendentes. Ver [evolução comercial](23-evolucao-comercial.md) e [conexão direta iCloud](22-icloud-calendar.md).
-
-## Primeiro incremento financeiro
-
-Contas, categorias, receitas/despesas, transferências atômicas e resumo mensal foram implementados em branch; dependem da migration 0010 e da publicação. Ver [finanças](25-financas.md). Orçamentos, recorrências financeiras e planilhas continuam pendentes.

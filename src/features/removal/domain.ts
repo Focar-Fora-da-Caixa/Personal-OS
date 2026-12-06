@@ -1,8 +1,9 @@
 import { z } from "zod";
 
-export const removalKinds = ["task", "project", "goal", "habit", "task-rule", "review", "area", "daily-plan", "weekly-plan", "account", "category", "entry", "budget", "finance-rule", "plan-line", "habit-log", "habit-pause"] as const;
+export const removalKinds = ["task", "project", "goal", "habit", "task-rule", "review", "area", "daily-plan", "weekly-plan", "account", "category", "entry", "budget", "finance-rule", "plan-line", "habit-log", "habit-pause", "journal"] as const;
 export type RemovalKind = typeof removalKinds[number];
 export const removalInfo: Record<RemovalKind, { label: string; impact: string }> = {
+  journal: { label: "Registros do diário", impact: "Exclui o registro e seus vínculos. Dias, áreas, metas, projetos e revisões são preservados." },
   task: { label: "Tarefas", impact: "Exclui a tarefa, seu histórico e sua presença nas prioridades do dia e da semana." },
   project: { label: "Projetos", impact: "Exclui o projeto e seus vínculos com metas. As tarefas e séries continuam existindo, sem este projeto." },
   goal: { label: "Metas", impact: "Exclui a meta e seus vínculos. Projetos, tarefas e hábitos continuam existindo." },

@@ -1,6 +1,6 @@
 import type { ReviewAnswers, ReviewMetrics } from "@/features/reviews/domain";
 import { sql } from "drizzle-orm";
-import { boolean, check, date, datetime, decimal, foreignKey, index, int, json, primaryKey, mysqlEnum, mysqlTable, text, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
+import { boolean, check, date, datetime, decimal, foreignKey, index, int, json, primaryKey, mediumtext, mysqlEnum, mysqlTable, text, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
 
 const id = () => varchar("id", { length: 36 }).primaryKey();
 const userId = () => varchar("user_id", { length: 36 }).notNull();
@@ -433,3 +433,28 @@ export const googleSheetBindings = mysqlTable("google_sheet_bindings", {
   sheetId: int("sheet_id"), sheetTitle: varchar("sheet_title", { length: 240 }),
   exportIntent: json("export_intent").$type<import("@/features/sheets/domain").ExportIntent>(), ...timestamps(),
 });
+
+export const journalEntries = mysqlTable("journal_entries", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }),
+  date: date("date", { mode: "string" }).notNull(), title: varchar("title", { length: 240 }).notNull().default(""),
+  body: mediumtext("body").notNull(),
+  kind: mysqlEnum("kind", ["journal", "note", "reflection", "learning", "gratitude", "observation"]).notNull().default("journal"),
+  areaId: varchar("area_id", { length: 36 }), archivedAt: datetime("archived_at", { mode: "date", fsp: 3 }),
+  version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("journal_owner_id_uq").on(t.userId, t.id), index("journal_owner_date_idx").on(t.userId, t.date),
+  foreignKey({ name: "journal_area_fk", columns: [t.userId, t.areaId], foreignColumns: [areas.userId, areas.id] }), check("journal_version_positive", sql`${t.version} > 0`)]);
+export const journalGoals = mysqlTable("journal_goals", {
+  userId: userId(), entryId: varchar("entry_id", { length: 36 }).notNull(), goalId: varchar("goal_id", { length: 36 }).notNull(),
+}, t => [primaryKey({ columns: [t.userId, t.entryId, t.goalId] }),
+  foreignKey({ name: "journal_goal_entry_fk", columns: [t.userId, t.entryId], foreignColumns: [journalEntries.userId, journalEntries.id] }).onDelete("cascade"),
+  foreignKey({ name: "journal_goal_target_fk", columns: [t.userId, t.goalId], foreignColumns: [goals.userId, goals.id] })]);
+export const journalProjects = mysqlTable("journal_projects", {
+  userId: userId(), entryId: varchar("entry_id", { length: 36 }).notNull(), projectId: varchar("project_id", { length: 36 }).notNull(),
+}, t => [primaryKey({ columns: [t.userId, t.entryId, t.projectId] }),
+  foreignKey({ name: "journal_project_entry_fk", columns: [t.userId, t.entryId], foreignColumns: [journalEntries.userId, journalEntries.id] }).onDelete("cascade"),
+  foreignKey({ name: "journal_project_target_fk", columns: [t.userId, t.projectId], foreignColumns: [projects.userId, projects.id] })]);
+export const journalReviews = mysqlTable("journal_reviews", {
+  userId: userId(), entryId: varchar("entry_id", { length: 36 }).notNull(), reviewId: varchar("review_id", { length: 36 }).notNull(),
+}, t => [primaryKey({ columns: [t.userId, t.entryId, t.reviewId] }),
+  foreignKey({ name: "journal_review_entry_fk", columns: [t.userId, t.entryId], foreignColumns: [journalEntries.userId, journalEntries.id] }).onDelete("cascade"),
+  foreignKey({ name: "journal_review_target_fk", columns: [t.userId, t.reviewId], foreignColumns: [reviews.userId, reviews.id] })]);

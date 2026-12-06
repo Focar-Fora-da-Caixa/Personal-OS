@@ -9,7 +9,7 @@ import type { z } from "zod";
 
 type Database = MySql2Database<typeof s>;
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
-const tables = { task: s.tasks, project: s.projects, goal: s.goals, habit: s.habits, "task-rule": s.taskRecurrenceRules, review: s.reviews, area: s.areas, "daily-plan": s.dailyPlans, "weekly-plan": s.weeklyPlans, account: s.financeAccounts, category: s.financeCategories, entry: s.financeTransactions, budget: s.financeBudgets, "finance-rule": s.financeRecurrenceRules, "plan-line": s.financePlanLines, "habit-log": s.habitLogs, "habit-pause": s.habitPauses };
+const tables = { journal: s.journalEntries, task: s.tasks, project: s.projects, goal: s.goals, habit: s.habits, "task-rule": s.taskRecurrenceRules, review: s.reviews, area: s.areas, "daily-plan": s.dailyPlans, "weekly-plan": s.weeklyPlans, account: s.financeAccounts, category: s.financeCategories, entry: s.financeTransactions, budget: s.financeBudgets, "finance-rule": s.financeRecurrenceRules, "plan-line": s.financePlanLines, "habit-log": s.habitLogs, "habit-pause": s.habitPauses };
 const changed = () => new DomainError("O registro mudou ou não está mais disponível. Recarregue antes de remover.");
 type Row = { id: string; [key: string]: unknown };
 function digest(value: unknown) { return createHash("sha256").update(JSON.stringify(value)).digest("hex"); }
@@ -42,7 +42,7 @@ export async function listRemovableRecords(db: Database, userId: string, kind: R
   }
   const items = await Promise.all(rows.slice(0, size).map(async row => ({
     id: row.id,
-    title: names.get(String(row.habitId ?? row.categoryId)) ?? String(row.title ?? row.name ?? row.description ?? row.date ?? row.startsOn ?? row.month ?? "Registro"),
+    title: kind === "journal" ? String(row.title || `Registro · ${row.date}`) : names.get(String(row.habitId ?? row.categoryId)) ?? String(row.title ?? row.name ?? row.description ?? row.date ?? row.startsOn ?? row.month ?? "Registro"),
     detail: [row.date, row.month, row.startsOn, row.archivedAt ? "Arquivado" : null, row.status, row.state].filter(Boolean).map(String).join(" · "),
     token: await confirmationToken(db, userId, kind, row),
   })));
@@ -68,11 +68,13 @@ export async function removeRecord(db: Database, userId: string, input: z.infer<
           await tx.delete(s.taskEvents).where(and(eq(s.taskEvents.userId, userId), eq(s.taskEvents.taskId, id)));
           break;
         case "project":
+          await tx.delete(s.journalProjects).where(and(eq(s.journalProjects.userId, userId), eq(s.journalProjects.projectId, id)));
           await tx.update(s.tasks).set({ projectId: null, version: sql`${s.tasks.version} + 1` }).where(and(eq(s.tasks.userId, userId), eq(s.tasks.projectId, id)));
           await tx.update(s.taskRecurrenceRules).set({ projectId: null, version: sql`${s.taskRecurrenceRules.version} + 1` }).where(and(eq(s.taskRecurrenceRules.userId, userId), eq(s.taskRecurrenceRules.projectId, id)));
           await tx.delete(s.projectGoals).where(and(eq(s.projectGoals.userId, userId), eq(s.projectGoals.projectId, id)));
           break;
         case "goal":
+          await tx.delete(s.journalGoals).where(and(eq(s.journalGoals.userId, userId), eq(s.journalGoals.goalId, id)));
           await tx.delete(s.taskGoals).where(and(eq(s.taskGoals.userId, userId), eq(s.taskGoals.goalId, id)));
           await tx.delete(s.projectGoals).where(and(eq(s.projectGoals.userId, userId), eq(s.projectGoals.goalId, id)));
           await tx.delete(s.habitGoals).where(and(eq(s.habitGoals.userId, userId), eq(s.habitGoals.goalId, id)));
@@ -87,6 +89,7 @@ export async function removeRecord(db: Database, userId: string, input: z.infer<
           await tx.update(s.tasks).set({ recurrenceRuleId: null, occurrenceDate: null, version: sql`${s.tasks.version} + 1` }).where(and(eq(s.tasks.userId, userId), eq(s.tasks.recurrenceRuleId, id)));
           break;
         case "review":
+          await tx.delete(s.journalReviews).where(and(eq(s.journalReviews.userId, userId), eq(s.journalReviews.reviewId, id)));
           await tx.delete(s.reviewEvents).where(and(eq(s.reviewEvents.userId, userId), eq(s.reviewEvents.reviewId, id)));
           break;
         case "daily-plan":

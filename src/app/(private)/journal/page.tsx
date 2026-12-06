@@ -1,0 +1,22 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { BookOpen, Plus, Search } from "lucide-react";
+import { ContextHelp } from "@/components/ui/context-help";
+import { RemovalLink } from "@/features/removal/link";
+import { dailyContext } from "@/features/daily/context";
+import { journalFilters, journalKinds, journalLabels, journalTitle } from "@/features/journal/domain";
+import { journalOptions, listJournal } from "@/features/journal/repository";
+export const metadata: Metadata = { title: "Diário" };
+export default async function JournalPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const { db, userId } = await dailyContext(), params = await searchParams;
+  const raw = Object.fromEntries(Object.entries(params).filter(([, value]) => typeof value === "string"));
+  if (raw.kind === "all") delete raw.kind;
+  const parsed = journalFilters.safeParse(raw), filters = parsed.success ? parsed.data : journalFilters.parse({});
+  const [rows, options] = await Promise.all([listJournal(db, userId, filters), journalOptions(db, userId)]);
+  const pageLink = (page: number) => { const query = new URLSearchParams(Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== undefined).map(([key, value]) => [key, String(value)]))); query.set("page", String(page)); return `/journal?${query}`; };
+  return <><div className="page-heading"><div><h1>Diário</h1></div><Link className="button primary" href="/journal/new"><Plus size={17} aria-hidden="true" />Novo registro</Link></div>
+    {!parsed.success && <p role="alert" className="form-error">Confira os filtros e as datas.</p>}
+    <form action="/journal" className="journal-search"><label>Buscar no diário<input name="q" type="search" defaultValue={filters.q} maxLength={160} /></label><label>Tipo<select name="kind" aria-label="Filtrar tipo" defaultValue={filters.kind ?? "all"}><option value="all">Todos</option>{journalKinds.map(kind => <option key={kind} value={kind}>{journalLabels[kind]}</option>)}</select></label><label>Estado<select name="state" aria-label="Estado dos registros" defaultValue={filters.state}><option value="active">Ativos</option><option value="archived">Arquivados</option><option value="all">Todos</option></select></label><label>De<input type="date" name="from" defaultValue={filters.from} /></label><label>Até<input type="date" name="to" defaultValue={filters.to} /></label><label>Área<select name="area" aria-label="Filtrar área" defaultValue={filters.area ?? ""}><option value="">Todas</option>{options.areas.map(area => <option key={area.id} value={area.id}>{area.name}</option>)}</select></label>{(["goal", "project", "review"] as const).map(key => <input key={key} type="hidden" name={key} value={filters[key] ?? ""} />)}<button className="button quiet"><Search size={16} aria-hidden="true" />Buscar</button><Link className="text-link" href="/journal">Limpar filtros</Link><ContextHelp label="Busca no diário">A pesquisa consulta título e texto dos seus registros. Os resultados mostram apenas título, tipo e data.</ContextHelp></form>
+    <div className="journal-list">{rows.length ? rows.slice(0, 30).map(entry => <article className="panel journal-list-card" key={entry.id}><div><span className="outline-label">{journalLabels[entry.kind]}</span>{entry.archivedAt && <span className="outline-label">Arquivado</span>}<h2><Link href={`/journal/${entry.id}`}>{journalTitle(entry)}</Link></h2><time dateTime={entry.date}>{entry.date.split("-").reverse().join("/")}</time></div><Link className="text-link" href={`/journal/${entry.id}`}>Abrir registro</Link></article>) : <section className="panel journal-empty"><BookOpen size={26} aria-hidden="true" /><h2>{filters.q || filters.kind || filters.from || filters.to || filters.area || filters.goal || filters.project || filters.review || filters.state !== "active" ? "Nenhum registro neste filtro." : "Seu diário começa aqui."}</h2><Link className="text-link" href="/journal/new">Escrever um registro</Link></section>}</div>
+    <nav className="day-links journal-pagination" aria-label="Páginas do diário">{filters.page > 1 && <Link className="button quiet" href={pageLink(filters.page - 1)}>Anterior</Link>}{rows.length > 30 && <Link className="button quiet" href={pageLink(filters.page + 1)}>Próxima</Link>}</nav><p className="record-management-link"><RemovalLink kind="journal" /></p></>;
+}

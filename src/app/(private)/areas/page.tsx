@@ -25,6 +25,7 @@ export default async function AreasPage({ searchParams }: { searchParams: Promis
       <h2>{area.name}</h2><p className="area-description">{area.description || "Descreva o papel desta área na sua vida."}</p>
       <dl className="area-counts">{[["Metas", area.counts.goals], ["Projetos", area.counts.projects], ["Tarefas", area.counts.tasks], ["Hábitos", area.counts.habits]].map(([label, count]) => <div key={label}><dt>{label}</dt><dd>{count}</dd></div>)}</dl>
       {showArchived ? <AreaStateForm area={area} /> : <details className="area-editor"><summary>Editar e organizar</summary><AreaForm area={area} position={index + 1} total={active.length} /><div className="area-archive"><ContextHelp label="Como funciona">Arquivar retira a área das novas escolhas. Os registros e vínculos existentes são preservados. Você pode restaurá-la depois.</ContextHelp><AreaStateForm area={area} /></div></details>}
+      <Link className="text-link" href={`/journal?area=${area.id}`}>Registros do diário</Link>
       <RemovalLink kind="area" id={area.id} />
     </article>)}</div>
     {showArchived && !items.length && <section className="panel"><div className="heading-with-help"><h2>Nenhuma área arquivada.</h2><ContextHelp label="Nenhuma área arquivada">Quando arquivar uma área, você poderá restaurá-la aqui.</ContextHelp></div></section>}
