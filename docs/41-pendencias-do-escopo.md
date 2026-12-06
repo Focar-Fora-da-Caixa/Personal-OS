@@ -1,10 +1,10 @@
 # O que falta do escopo
 
-Conferência em 06/12/2026 entre o anexo funcional, o código e os incrementos documentados até Habilidades preparado localmente (migrations 0017/0018 aguardam importação pelo usuário). A existência de um módulo utilizável não significa atendimento integral de todos os seus itens.
+Conferência em 06/12/2026 entre o anexo funcional, o código e os incrementos documentados até Pesquisa global preparada localmente (migrations 0017/0018 aguardam importação pelo usuário). A existência de um módulo utilizável não significa atendimento integral de todos os seus itens.
 
 ## Entregas preparadas, ainda não publicadas
 
-Habilidades e Drive estão preparados localmente e aguardam a importação das migrations 0017 e 0018. O usuário autorizou seguir com o código e importar depois. O pacote único pendente parte da 0016; detalhes em [Habilidades](45-habilidades.md) e [Drive](46-drive-e-arquivos.md).
+Habilidades, Drive e pesquisa global estão preparados localmente e aguardam a importação das migrations 0017 e 0018. O usuário autorizou seguir com o código e importar depois. O pacote único pendente parte da 0016; detalhes em [Habilidades](45-habilidades.md), [Drive](46-drive-e-arquivos.md) e [Pesquisa global](47-pesquisa-global.md). A busca não acrescenta SQL ao pacote.
 
 Habilidades inclui plano, sessões e materiais. Drive inclui seleção de arquivos/pastas reais no Picker, metadados verificados, atalhos, grupos, favoritos, busca e recentes locais, ícones/cores/ordem, Home e vínculos com projetos/habilidades. Busca de outros itens acontece no Picker; pastas abrem no Google. O aceite com as permissões reais ainda está pendente.
 
@@ -21,12 +21,12 @@ Habilidades inclui plano, sessões e materiais. Drive inclui seleção de arquiv
 | Calendar | Leitura combinada Google/iCloud, escolha de calendários, mês e lista semanal; eventos de hoje na Home | Criar/editar/reagendar/cancelar eventos Google, sincronização periódica com reconciliação/conflitos, tarefa com horário e duração no calendário, arrastar horários e demais visões (dia, semana em grade, timeline). Escrita no iCloud é evolução adicional ao escopo inicial Google |
 | Finance/Sheets | Contas, categorias, lançamentos, transferências, reserva por conta, resumo mensal, orçamento, recorrências, grade/CSV, importação e leitura/cópia da planilha original | Metas financeiras ligadas aos objetivos, relatórios e séries históricas de reserva/patrimônio, percentual de economia configurável (a referência atual é fixa em 20%), expansão do mapeamento e sincronização bidirecional restrita com identidade estável/conflitos, somente por opção explícita |
 | Review | Reflexões semanais/mensais/trimestrais/anuais, rascunho/conclusão/reabertura, pesquisa e histórico preservado | Consolidação mais ampla dos módulos nas revisões e encerramento diário simples previsto no Daily. As reflexões existentes não são relatórios automáticos de toda a vida |
-| Journal | Registro/nota/reflexão/aprendizado/gratidão/observação, pesquisa, filtros, histórico, vínculos, arquivo e remoção | Integrar os resultados à pesquisa global quando ela existir |
+| Journal | Registro/nota/reflexão/aprendizado/gratidão/observação, pesquisa local e global, filtros, histórico, vínculos, arquivo e remoção | Aceite em conta real após publicar a pesquisa global |
 | Settings | Tema, fuso, início da semana, apelido, favoritos mobile e conexões existentes | Widgets/layouts/densidade/cores/ícones gerais, formatos/idioma/moeda configuráveis, horários, categorias de notificação, frequência/histórico de sincronização e gestão de dados completa |
 
 ## Recursos transversais ainda pendentes
 
-- **Pesquisa global (§19):** resultados privados por tipo, incluindo tarefas, projetos, metas, hábitos, áreas, Diário, revisões e arquivos. Buscas locais de Diário/revisões não a substituem.
+- **Pesquisa global (§19):** implementada localmente, com resultados privados por tipo, filtros, paginação e acesso por teclado. Publicação e aceite ainda pendentes, conforme [Pesquisa global](47-pesquisa-global.md).
 - **Lembretes (§20):** tarefas, hábitos, planejamento, revisões, compromissos e sincronização, com categorias e horários configuráveis. Não duplicar alertas de calendário. Push com navegador fechado exige implementação e aceite próprios.
 - **Dados e recuperação (§18/§23):** a exportação JSON/CSV foi implementada em [Exportação](42-exportacao-de-dados.md). Continuam pendentes backup automático do app com cópia independente, restauração demonstrada, retenção e processo de recuperação. Backups disponíveis na hospedagem não constituem evidência de recuperação testada do app.
 - **Operação e aceite (§25/§26):** observação de jobs agendados, monitoramento sem conteúdo privado, desempenho com volumes definidos, revisão de acessibilidade e teste no iPhone/dispositivos reais. Build/testes locais não provam toda a experiência instalada nem as operações reais dos provedores.
@@ -37,11 +37,11 @@ O acesso gratuito por contas Google já existe. Planos, limites comerciais, cobr
 
 ## Ordem sugerida
 
-1. Publicar Habilidades e Drive após confirmação do pacote SQL 0017+0018 e fazer aceite com Google real.
+1. Publicar Habilidades, Drive e pesquisa global após confirmação do pacote SQL 0017+0018 e fazer aceite com Google real.
 2. Backup/restauração adiado por decisão expressa do usuário em 06/12/2026; retomar quando solicitado.
 3. Refinar arquivos conforme o aceite real; seleção de pastas não importa automaticamente seu conteúdo.
-4. Pesquisa global reunindo os módulos existentes.
-5. Widgets e visões complementares de planejamento.
+4. Widgets e visões de planejamento, agora com a pesquisa global preparada.
+5. Consolidar personalização e demais visões de planejamento.
 6. Agenda com escrita e sincronização, seguida de notificações.
 7. Relatórios/metas financeiras, acabamentos e aceite operacional completo.
 

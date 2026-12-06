@@ -1,3 +1,4 @@
+import { SearchTrigger } from "@/features/search/components/trigger";
 import Link from "next/link";
 import { Navigation } from "./navigation";
 import { Brand } from "./brand";
@@ -13,6 +14,6 @@ export function AppShell({ children, name, theme, favorites }: { children: React
 
       <div className="sidebar-user"><span className="avatar" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span><div><strong>{name}</strong><span>Beta gratuito</span></div><SignOutButton /></div>
     </aside>
-    <div className="workspace"><header className="workspace-header"><span>Personal OS</span><span className="private-label"><span className="status-dot" />Privado</span></header><main id="main" className="page-content">{children}</main></div>
+    <div className="workspace"><header className="workspace-header"><SearchTrigger /><span className="private-label"><span className="status-dot" />Privado</span></header><main id="main" className="page-content">{children}</main></div>
   </div>;
 }

@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, CheckSquare, Compass, FolderOpen, House, Inbox, Settings2, Sprout, Target, CalendarRange, ClipboardCheck, Wallet, BookOpen, Award, GraduationCap, HardDrive } from "lucide-react";
+import { CalendarDays, CheckSquare, Compass, FolderOpen, House, Inbox, Settings2, Sprout, Target, CalendarRange, ClipboardCheck, Wallet, BookOpen, Award, GraduationCap, HardDrive, Search } from "lucide-react";
 
 export const navigationLinks = [
   { href: "/", label: "Início", icon: House },
+  { href: "/search", label: "Buscar", icon: Search },
   { href: "/daily", label: "Meu dia", icon: CalendarDays },
   { href: "/inbox", label: "Inbox", icon: Inbox },
   { href: "/weekly", label: "Minha semana", icon: CalendarRange },

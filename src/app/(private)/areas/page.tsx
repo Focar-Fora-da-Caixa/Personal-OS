@@ -20,7 +20,7 @@ export default async function AreasPage({ searchParams }: { searchParams: Promis
   const items = showArchived ? archived : active;
   return <><div className="page-heading"><div><h1>Áreas da vida</h1></div><div className="form-actions"><span className="outline-label">{active.length} ativas · {archived.length} arquivadas</span>{!showArchived && <Link className="button primary" href="#new-area">Nova área</Link>}</div></div>
     <nav className="filter-tabs" aria-label="Filtrar áreas"><Link href="/areas" aria-current={!showArchived ? "page" : undefined}>Ativas</Link><Link href="/areas?filter=archived" aria-current={showArchived ? "page" : undefined}>Arquivadas</Link></nav>
-    <div className="area-grid area-management">{items.map((area, index) => <article className="panel area-card" key={`${area.id}:${area.version}`} aria-label={`Área ${area.name}`}>
+    <div className="area-grid area-management">{items.map((area, index) => <article id={"area-" + area.id} className="panel area-card" key={`${area.id}:${area.version}`} aria-label={`Área ${area.name}`}>
       <div className="panel-heading"><span className="value-number">{String(index + 1).padStart(2, "0")}</span>{showArchived && <span className="outline-label">Arquivada</span>}</div>
       <h2>{area.name}</h2><p className="area-description">{area.description || "Descreva o papel desta área na sua vida."}</p>
       <dl className="area-counts">{[["Metas", area.counts.goals], ["Projetos", area.counts.projects], ["Tarefas", area.counts.tasks], ["Hábitos", area.counts.habits]].map(([label, count]) => <div key={label}><dt>{label}</dt><dd>{count}</dd></div>)}</dl>
