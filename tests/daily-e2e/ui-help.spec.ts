@@ -19,6 +19,8 @@ test("contextual help: clean screens, keyboard, touch, dismissal and no accident
     const cookie = await serializeSignedCookie("better-auth.session_token", token, TEST_SECRET, { path: "/" });
     await context.addCookies([{ name: "better-auth.session_token", value: cookie.split(";")[0].split("=").slice(1).join("="), url: "http://127.0.0.1:3100", httpOnly: true, sameSite: "Lax" }]);
     await page.goto("/");
+    await page.getByRole("button", { name: "Agora não", exact: true }).click();
+    await page.reload();
     await expect(page.getByRole("heading", { name: "Hoje", exact: true })).toBeVisible();
     await page.keyboard.press("Tab");
     const skip = page.getByRole("link", { name: "Pular para o conteúdo", exact: true });

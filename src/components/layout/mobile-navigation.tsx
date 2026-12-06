@@ -7,7 +7,7 @@ import { Brand } from "./brand";
 import { Navigation, navigationLinks } from "./navigation";
 import { SignOutButton } from "@/features/auth/components/auth-buttons";
 
-export function MobileNavigation({ name }: { name: string }) {
+export function MobileNavigation({ name, favorites }: { name: string; favorites: string[] }) {
   const dialog = useRef<HTMLDialogElement>(null), previousOverflow = useRef("");
   const pathname = usePathname();
   function close() { if (dialog.current?.open) dialog.current.close(); }
@@ -19,16 +19,16 @@ export function MobileNavigation({ name }: { name: string }) {
     const resize = () => { if (!media.matches && dialog.current?.open) dialog.current.close(); };
     media.addEventListener("change", resize); return () => media.removeEventListener("change", resize);
   }, []);
-  const quick = ["/", "/daily", "/habits", "/calendar"];
+  const quick = favorites;
   return <div className="mobile-navigation">
     <header className="mobile-topbar"><Link href="/" aria-label="Personal OS, início"><Brand /></Link><button type="button" className="mobile-menu-toggle" onClick={open} aria-label="Abrir menu" aria-haspopup="dialog"><Menu size={22} aria-hidden="true" /></button></header>
-    <nav className="mobile-bottom-nav" aria-label="Navegação rápida">{quick.map(href => {
+    <nav className="mobile-bottom-nav" aria-label="Navegação rápida" style={{ gridTemplateColumns: `repeat(${quick.length + 1}, minmax(0, 1fr))` }}>{quick.map(href => {
       const item = navigationLinks.find(link => link.href === href)!, Icon = item.icon;
       return <Link key={href} href={href} prefetch={false} aria-current={pathname === href || href !== "/" && pathname.startsWith(`${href}/`) ? "page" : undefined}><Icon size={20} aria-hidden="true" /><span>{item.label}</span></Link>;
     })}<button type="button" onClick={open} aria-label="Mais opções"><Menu size={20} aria-hidden="true" /><span>Mais</span></button></nav>
     <dialog ref={dialog} className="mobile-menu-dialog" aria-labelledby="mobile-menu-title" onClose={() => { document.body.style.overflow = previousOverflow.current; }}>
       <div className="mobile-menu-heading"><h2 id="mobile-menu-title">Menu</h2><button type="button" className="mobile-menu-toggle" onClick={close} aria-label="Fechar menu"><X size={22} aria-hidden="true" /></button></div>
-      <Navigation onNavigate={close} /><div className="mobile-menu-account"><strong>{name}</strong><SignOutButton /></div>
+      <Navigation onNavigate={close} /><Link href="/settings#mobile-shortcuts" className="text-link mobile-personalize" onClick={close}>Personalizar atalhos</Link><div className="mobile-menu-account"><strong>{name}</strong><SignOutButton /></div>
     </dialog>
   </div>;
 }

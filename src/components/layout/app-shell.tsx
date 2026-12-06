@@ -4,10 +4,10 @@ import { Brand } from "./brand";
 import { SignOutButton } from "@/features/auth/components/auth-buttons";
 import { MobileNavigation } from "./mobile-navigation";
 
-export function AppShell({ children, name, theme }: { children: React.ReactNode; name: string; theme: string }) {
+export function AppShell({ children, name, theme, favorites }: { children: React.ReactNode; name: string; theme: string; favorites: string[] }) {
   return <div className="app-shell" data-theme={theme}>
     <a className="skip-link" href="#main">Pular para o conteúdo</a>
-    <MobileNavigation name={name} />
+    <MobileNavigation name={name} favorites={favorites} />
     <aside className="sidebar"><Link href="/" className="brand-link" aria-label="Personal OS, início"><Brand /></Link>
       <Navigation />
 

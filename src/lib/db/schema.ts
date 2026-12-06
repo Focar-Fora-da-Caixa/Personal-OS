@@ -86,6 +86,8 @@ export const preferences = mysqlTable("preferences", {
   currency: varchar("currency", { length: 3 }).notNull().default("BRL"),
   weekStartsOn: int("week_starts_on").notNull().default(1),
   theme: mysqlEnum("theme", ["system", "light", "dark"]).notNull().default("system"),
+  nickname: varchar("nickname", { length: 40 }),
+  mobileFavorites: json("mobile_favorites").$type<string[]>(),
   version: int("version").notNull().default(1),
   ...timestamps(),
 }, (table) => [check("preferences_week_range", sql`${table.weekStartsOn} BETWEEN 0 AND 6`), check("preferences_version_positive", sql`${table.version} > 0`)]);

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { AgendaDays } from "../../src/features/calendar/components/agenda";
 import { calendarEvent, calendarWindow } from "../../src/features/calendar/domain";
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./existing-workspace";
 import { serializeSignedCookie } from "better-call";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
@@ -461,7 +461,7 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
     await expect(staleReviewPage.getByLabel("O que funcionou nesta semana?", { exact: true })).toHaveValue("Aprendizado do percurso");
     await page.getByLabel("O que funcionou nesta semana?", { exact: true }).fill("Aprendizado atualizado");
     await page.getByRole("button", { name: "Salvar rascunho", exact: true }).click();
-    await expect(page.locator('input[name="expectedVersion"]')).toHaveValue("4");
+    await expect(page.locator('.review-form input[name="expectedVersion"]')).toHaveValue("4");
     await staleReviewPage.getByLabel("O que funcionou nesta semana?", { exact: true }).fill("Dados antigos");
     await staleReviewPage.getByRole("button", { name: "Salvar rascunho", exact: true }).click();
     await expect(staleReviewPage.getByText("Esta revisão mudou em outra aba. Recarregue antes de salvar novamente.", { exact: true })).toBeVisible();

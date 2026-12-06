@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { test, expect } from "@playwright/test";
+import { test, expect, deferNickname } from "./existing-workspace";
 import { serializeSignedCookie } from "better-call";
 import mysql from "mysql2/promise";
 import { drizzle } from "drizzle-orm/mysql2";
@@ -18,6 +18,7 @@ test("beta: initialization and private records across two independent browser se
   const ids = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
   const contexts = await Promise.all(ids.map(() => browser.newContext({ baseURL: "http://127.0.0.1:3100", viewport: { width: 1280, height: 900 } })));
   const pages = await Promise.all(contexts.map(c => c.newPage()));
+  for (const page of pages) await deferNickname(page);
   try {
     for (let i = 0; i < ids.length; i++) {
       await db.insert(s.user).values({ id: ids[i], name: `Pessoa Beta ${i + 1}`, email: `public-${ids[i]}@example.com`, emailVerified: i !== 2 });
