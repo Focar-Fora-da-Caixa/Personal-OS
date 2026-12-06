@@ -1,3 +1,5 @@
+import { ContextHelp } from "@/components/ui/context-help";
+import { ExportDownloads } from "@/features/data-export/components/download";
 import { FavoritesForm, NicknameForm } from "@/features/experience/components/forms";
 import { sheetsConnection } from "@/features/sheets/connection";
 import { RemovalLink } from "@/features/removal/link";
@@ -25,5 +27,6 @@ export default async function SettingsPage() {
     <div className="settings-grid"><section className="panel"><div className="panel-heading"><h2>Preferências</h2></div><PreferencesForm values={settings} /></section>
       <div className="settings-side"><section className="panel"><div className="panel-heading"><h2>Conexões</h2></div><ul className="connections-list"><li><Link href="/calendar?provider=icloud" prefetch={false}>iCloud</Link><span className="muted">{icloud.state === "active" ? "Conectado" : icloud.state === "needs_reauth" ? "Reconectar" : "Não conectado"}</span></li><li><Link href="/calendar?provider=google" prefetch={false}>Google Calendar</Link><span className="muted">{calendar.state === "active" ? "Conectado" : calendar.state === "needs_reauth" ? "Reconectar" : "Não conectado"}</span></li><li><Link href="/finance/sheets" prefetch={false}>Google Sheets</Link><span className="muted">{sheets.state === "active" ? "Conectado" : sheets.state === "needs_reauth" ? "Reconectar" : "Não conectado"}</span></li></ul></section><section className="panel"><div className="panel-heading"><h2>Sua sessão</h2></div><SignOutButton /></section></div></div>
   <div className="settings-experience"><section className="panel"><h2>Seu apelido</h2><NicknameForm nickname={settings.nickname} version={settings.version} /></section><section id="mobile-shortcuts" className="panel"><h2>Atalhos do celular</h2><FavoritesForm favorites={settings.mobileFavorites} version={settings.version} /></section></div>
+  <section className="panel account-data"><div className="heading-with-help"><h2>Seus dados</h2><ContextHelp label="Exportar seus dados">JSON guarda os dados completos da sua conta, incluindo Diário, finanças e vínculos. CSV baixa um ZIP com arquivos por tipo. Credenciais e tokens ficam fora. Guarde o download em local privado. A exportação não substitui o backup do banco e ainda não há importação automática deste arquivo.</ContextHelp></div><ExportDownloads /></section>
   <p className="record-management-link"><RemovalLink /></p></>;
 }

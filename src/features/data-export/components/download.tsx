@@ -1,0 +1,23 @@
+"use client";
+import { useHydrated } from "@/hooks/use-hydrated";
+import { Download } from "lucide-react";
+import { useState } from "react";
+
+export function ExportDownloads() {
+  const hydrated = useHydrated();
+  const [pending, setPending] = useState<string | null>(null), [message, setMessage] = useState("");
+  async function download(format: "json" | "csv") {
+    if (pending) return;
+    setPending(format); setMessage("");
+    try {
+      const response = await fetch(`/api/account/export?format=${format}`, { cache: "no-store" });
+      if (!response.ok) { const result = await response.json(); throw new Error(typeof result.error === "string" ? result.error : "Não foi possível exportar agora."); }
+      const blob = await response.blob(), url = URL.createObjectURL(blob), link = document.createElement("a");
+      link.href = url; link.download = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "")?.[1] ?? `personal-os-dados.${format === "json" ? "json" : "zip"}`;
+      document.body.append(link); link.click(); link.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+      setMessage("Arquivo preparado para download.");
+    } catch (error) { setMessage(error instanceof TypeError ? "Confira sua conexão e tente exportar novamente." : error instanceof Error ? error.message : "Não foi possível exportar. Tente novamente."); }
+    finally { setPending(null); }
+  }
+  return <><div className="form-actions"><button type="button" className="button quiet" disabled={!!pending || !hydrated} onClick={() => download("json")}><Download size={16} aria-hidden="true" />{pending === "json" ? "Preparando…" : "Exportar JSON"}</button><button type="button" className="button quiet" disabled={!!pending || !hydrated} onClick={() => download("csv")}><Download size={16} aria-hidden="true" />{pending === "csv" ? "Preparando…" : "Exportar CSV"}</button></div>{message && <p className="muted" role="status">{message}</p>}</>;
+}
