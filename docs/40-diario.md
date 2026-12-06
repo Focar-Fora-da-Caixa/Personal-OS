@@ -1,6 +1,6 @@
 # Diário
 
-Incremento do escopo original, seção 16: registro diário, notas, reflexões, aprendizados, gratidão e observações. Implementação exige a migration 0016, com quatro tabelas novas. A publicação deve aguardar confirmação explícita da importação no banco correto.
+Incremento do escopo original, seção 16: registro diário, notas, reflexões, aprendizados, gratidão e observações. Implementação exige a migration 0016, com quatro tabelas novas. A importação no banco de produção foi confirmada pelo usuário em 06/12/2026, liberando a publicação.
 
 ## Uso
 

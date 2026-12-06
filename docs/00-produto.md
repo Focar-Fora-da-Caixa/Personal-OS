@@ -18,9 +18,9 @@ O beta gratuito permite contas Google individuais e mantém os registros isolado
 
 A agenda combina leitura dos calendários selecionados do Google e iCloud, com visão mensal/lista e compromissos de hoje no início. Finanças incluem contas, lançamentos, transferências, orçamentos, recorrências, grade mensal/CSV e visualização da planilha original do Google. A escrita em calendários, sincronização com fila/conflitos e sincronização bidirecional arbitrária de planilhas continuam pendentes.
 
-A experiência inclui remoção com confirmação, ajuda contextual, ícones de instalação, navegação mobile com favoritos, apelido/saudação, loading, movimentos reduzidos e cartão de Constância. O Diário é a próxima entrega preparada, descrita em [Diário](40-diario.md), dependente da migration 0016 antes de publicar.
+A experiência inclui remoção com confirmação, ajuda contextual, ícones de instalação, navegação mobile com favoritos, apelido/saudação, loading, movimentos reduzidos e cartão de Constância. O Diário acrescenta registros privados, busca e vínculos, conforme [Diário](40-diario.md); importação da migration 0016 confirmada pelo usuário.
 
-Habilidades e Drive ainda não foram implementados. Busca global, personalização completa de widgets/layouts, notificações, demais visualizações, exportação geral, backup independente/restauração e preparação comercial continuam pendentes. Publicação e testes locais não substituem aceite de uso em contas reais e dispositivos físicos.
+Habilidades e Drive ainda não foram implementados. A conferência detalhada está em [O que falta do escopo](41-pendencias-do-escopo.md). Busca global, personalização completa de widgets/layouts, notificações, demais visualizações, exportação geral, backup independente/restauração e preparação comercial continuam pendentes. Publicação e testes locais não substituem aceite de uso em contas reais e dispositivos físicos.
 
 O anexo funcional original permanece em `docs/reference/escopo-funcional-v1.md`, preservado localmente e fora do repositório público. O escopo completo permanece válido; etapas parciais não são tratadas como conclusão do produto.
 
