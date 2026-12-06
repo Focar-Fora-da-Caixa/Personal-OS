@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const favoritePaths = ["/", "/daily", "/inbox", "/weekly", "/calendar", "/finance", "/reviews", "/journal", "/projects", "/goals", "/tasks", "/habits", "/areas", "/settings"] as const;
+export const favoritePaths = ["/", "/daily", "/inbox", "/weekly", "/calendar", "/finance", "/reviews", "/progress", "/journal", "/projects", "/goals", "/tasks", "/habits", "/areas", "/settings"] as const;
 export const defaultFavorites = ["/", "/daily", "/habits", "/calendar"];
 export const nicknameInput = z.object({ nickname: z.string().trim().min(1).max(40).refine(value => !/[\u0000-\u001f\u007f]/u.test(value)), expectedVersion: z.coerce.number().int().positive() });
 export const favoritesInput = z.object({ favorites: z.array(z.enum(favoritePaths)).min(1).max(4).refine(values => new Set(values).size === values.length), expectedVersion: z.coerce.number().int().positive() });

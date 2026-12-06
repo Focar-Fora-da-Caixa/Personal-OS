@@ -31,7 +31,7 @@ A integração Sheets existente não substitui um módulo de arquivos do Drive. 
 
 - **Pesquisa global (§19):** resultados privados por tipo, incluindo tarefas, projetos, metas, hábitos, áreas, Diário, revisões e arquivos. Buscas locais de Diário/revisões não a substituem.
 - **Lembretes (§20):** tarefas, hábitos, planejamento, revisões, compromissos e sincronização, com categorias e horários configuráveis. Não duplicar alertas de calendário. Push com navegador fechado exige implementação e aceite próprios.
-- **Dados e recuperação (§18/§23):** exportação geral versionada/CSV, backup automático do app com cópia independente, restauração demonstrada, retenção e processo de recuperação. Backups disponíveis na hospedagem não constituem evidência de recuperação testada do app.
+- **Dados e recuperação (§18/§23):** a exportação JSON/CSV foi implementada em [Exportação](42-exportacao-de-dados.md). Continuam pendentes backup automático do app com cópia independente, restauração demonstrada, retenção e processo de recuperação. Backups disponíveis na hospedagem não constituem evidência de recuperação testada do app.
 - **Operação e aceite (§25/§26):** observação de jobs agendados, monitoramento sem conteúdo privado, desempenho com volumes definidos, revisão de acessibilidade e teste no iPhone/dispositivos reais. Build/testes locais não provam toda a experiência instalada nem as operações reais dos provedores.
 
 ## Distribuição comercial
@@ -40,7 +40,7 @@ O acesso gratuito por contas Google já existe. Planos, limites comerciais, cobr
 
 ## Ordem sugerida
 
-1. Fechar backup/exportação para o uso com dados reais.
+1. Fechar backup/restauração para o uso com dados reais; exportação já implementada.
 2. Habilidades, com plano e sessões de estudo.
 3. Drive e arquivos/materiais vinculados.
 4. Pesquisa global reunindo os módulos existentes.
