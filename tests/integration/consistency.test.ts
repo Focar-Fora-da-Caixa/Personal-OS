@@ -3,6 +3,7 @@ import test from "node:test";
 import { randomUUID } from "node:crypto";
 import mysql from "mysql2/promise";
 import { drizzle } from "drizzle-orm/mysql2";
+import { migrate } from "drizzle-orm/mysql2/migrator";
 import { eq } from "drizzle-orm";
 import * as s from "../../src/lib/db/schema";
 import { readConsistency } from "../../src/features/consistency/repository";
@@ -13,8 +14,11 @@ test("consistency: local completion dates, owner isolation, deduplication and li
   const client = await mysql.createConnection({ uri: url.toString(), timezone: "Z" }), db = drizzle({ client, schema: s, mode: "default" });
   const owners = [randomUUID(), randomUUID()], habit = randomUUID(), rule = randomUUID(), first = randomUUID(), second = randomUUID(), log = randomUUID();
   const read = () => readConsistency(db, owners[0], "2026-12-06", "America/Sao_Paulo", 1);
+  let seeded = false;
   try {
+    await migrate(db, { migrationsFolder: "db/migrations" });
     await db.insert(s.user).values(owners.map(id => ({ id, name: "Constância", email: `${id}@example.com`, emailVerified: true })));
+    seeded = true;
     const area = randomUUID(); await db.insert(s.areas).values({ id: area, userId: owners[0], code: "health", name: "Saúde", sortOrder: 0 });
     await db.insert(s.habits).values({ id: habit, userId: owners[0], areaId: area, name: "Hábito", startedOn: "2025-01-01" });
     await db.insert(s.habitSchedules).values({ id: rule, userId: owners[0], habitId: habit, effectiveFrom: "2025-01-01", frequency: "daily", weekdays: [], timezone: "America/Sao_Paulo", target: "1", unit: "vez" });
@@ -33,10 +37,10 @@ test("consistency: local completion dates, owner isolation, deduplication and li
     await db.update(s.habitLogs).set({ quantity: "0" }).where(eq(s.habitLogs.id, log)); assert.equal((await read()).totalActive, 2); assert.equal((await read()).completed, 0);
     await db.delete(s.tasks).where(eq(s.tasks.id, first)); assert.equal((await read()).totalActive, 1);
   } finally {
-    for (const owner of owners) {
+    try { for (const owner of seeded ? owners : []) {
       for (const table of [s.tasks, s.habitLogs, s.habitPauses, s.habitSchedules, s.habits, s.areas]) await db.delete(table).where(eq(table.userId, owner));
       await db.delete(s.user).where(eq(s.user.id, owner));
     }
-    await client.end();
+    } finally { await client.end(); }
   }
 });
