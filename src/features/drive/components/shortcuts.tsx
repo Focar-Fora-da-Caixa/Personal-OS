@@ -14,6 +14,9 @@ export function DriveShortcutCard({ shortcut }: { shortcut: { id: string; label:
 }
 export async function HomeDrive({ db, userId }: { db: Database; userId: string }) {
   const shortcuts = await homeDrive(db, userId);
+  return <HomeDriveLinks shortcuts={shortcuts} />;
+}
+export function HomeDriveLinks({ shortcuts }: { shortcuts: Awaited<ReturnType<typeof homeDrive>> }) {
   if (!shortcuts.length) return null;
   return <section className="panel home-drive" aria-label="Seus arquivos"><div className="panel-heading"><h2>Seus arquivos</h2><Link className="text-link" href="/drive">Ver arquivos</Link></div><div className="home-drive-links">{shortcuts.map(row => <a key={row.id} href={"/api/integrations/google/drive/open?id=" + row.id} target="_blank" rel="noopener noreferrer"><DriveIcon icon={row.icon} color={row.color} /><span>{row.label}</span><ArrowUpRight size={15} aria-hidden="true" /></a>)}</div></section>;
 }

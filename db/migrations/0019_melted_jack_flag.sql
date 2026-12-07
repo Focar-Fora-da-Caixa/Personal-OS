@@ -1,0 +1,1 @@
+ALTER TABLE `preferences` ADD `home_layout` json;

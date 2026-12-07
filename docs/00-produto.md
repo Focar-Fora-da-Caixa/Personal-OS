@@ -6,7 +6,7 @@ Personal OS é uma aplicação web pessoal e independente que reúne planejament
 
 Home, Daily, Habits, Weekly, Goals, Areas, Projects, Tasks, Calendar, Finance, Review, Drive, Skills, Journal e Settings. Os módulos compartilham uma base relacional; uma tarefa não é copiada para cada visualização.
 
-A Home mantém cinco valores fundamentais visíveis: disciplina, constância, confiança, confiabilidade e temperança. O sistema deve apoiar evolução progressiva, equilíbrio e revisão, sem rankings entre pessoas ou mensagens de culpa.
+A configuração padrão da Home mostra cinco valores fundamentais: disciplina, constância, confiança, confiabilidade e temperança. O sistema deve apoiar evolução progressiva, equilíbrio e revisão, sem rankings entre pessoas ou mensagens de culpa.
 
 As integrações previstas são Google Calendar, iCloud Calendar, Drive e Sheets, com autorização incremental e fonte oficial definida por tipo de dado. Arquivos permanecem no Drive. Eventos externos pertencem ao Calendar. Sincronização financeira exige mapeamento, identidade estável, validação e tratamento de conflitos.
 
@@ -20,7 +20,7 @@ A agenda combina leitura dos calendários selecionados do Google e iCloud, com v
 
 A experiência inclui remoção com confirmação, ajuda contextual, ícones de instalação, navegação mobile com favoritos, apelido/saudação, loading, movimentos reduzidos e cartão de Constância. A evolução pessoal e a exportação da conta são descritas nos documentos 42 e 43. O Diário acrescenta registros privados, busca e vínculos, conforme [Diário](40-diario.md); importação da migration 0016 confirmada pelo usuário.
 
-Habilidades, Drive e pesquisa global estão preparados localmente, aguardando o pacote SQL 0017+0018 para publicação; ver [Habilidades](45-habilidades.md) , [Drive](46-drive-e-arquivos.md) e [Pesquisa global](47-pesquisa-global.md). Backup foi adiado por decisão do usuário. A conferência detalhada está em [O que falta do escopo](41-pendencias-do-escopo.md). Publicação da busca global, personalização completa de widgets/layouts, notificações, demais visualizações, backup independente/restauração e preparação comercial continuam pendentes. Publicação e testes locais não substituem aceite de uso em contas reais e dispositivos físicos.
+Habilidades, Drive, pesquisa global e Home personalizável estão preparados localmente, aguardando o pacote SQL 0017–0019 para publicação; ver [Habilidades](45-habilidades.md), [Drive](46-drive-e-arquivos.md), [Pesquisa global](47-pesquisa-global.md) e [Home personalizável](48-home-personalizavel.md). Backup foi adiado por decisão do usuário. A conferência detalhada está em [O que falta do escopo](41-pendencias-do-escopo.md). Publicação da busca global, personalização completa de widgets/layouts, notificações, demais visualizações, backup independente/restauração e preparação comercial continuam pendentes. Publicação e testes locais não substituem aceite de uso em contas reais e dispositivos físicos.
 
 O anexo funcional original permanece em `docs/reference/escopo-funcional-v1.md`, preservado localmente e fora do repositório público. O escopo completo permanece válido; etapas parciais não são tratadas como conclusão do produto.
 

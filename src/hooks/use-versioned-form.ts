@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState, type FormEvent } from "react";
 import type { ActionState } from "@/features/daily/domain";
 import { initialState } from "@/features/daily/domain";
 import { useHydrated } from "./use-hydrated";
@@ -17,5 +17,12 @@ export function useVersionedForm<D>(initial: D, initialVersion: number, save: (p
     return result;
   }, initialState);
   useUnsavedChanges(!pending && JSON.stringify(draft) !== baseline);
-  return { draft, setDraft, version, state, action, pending, disabled: pending || !hydrated };
+  // Composite controlled editors can opt out of native form auto-reset.
+  // Otherwise a failed action may reset checkboxes while their draft stays set.
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    startTransition(() => action(data));
+  }
+  return { submit, draft, setDraft, version, state, action, pending, disabled: pending || !hydrated };
 }
