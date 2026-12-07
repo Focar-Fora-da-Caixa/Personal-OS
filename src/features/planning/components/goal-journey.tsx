@@ -12,6 +12,12 @@ function pillars(j: GoalJourney) {
   ];
 }
 
+function journeyTone(j: GoalJourney) {
+  if (j.label === "Revisar prazo" || j.label === "Retomar execução") return "danger";
+  if (j.state === "consistent" || j.state === "completed") return "success";
+  return "warning";
+}
+
 function PillarScore({ journey: j, compact = false }: { journey: GoalJourney; compact?: boolean }) {
   const count = pillars(j).filter(pillar => pillar.met).length;
   return <div className={`pillar-score${compact ? " is-compact" : ""}`}>
@@ -43,7 +49,7 @@ function Philosophy() {
 export function GoalJourneyPanel({ journey: j }: { journey: GoalJourney }) {
   const rate = j.dueCount ? Math.round(j.onTimeCount / j.dueCount * 100) : null;
   return <section className="panel goal-journey" aria-label="Percurso da meta">
-    <div className="panel-heading"><div className="heading-with-help"><h2>Da intenção à realização</h2><Philosophy /></div><span className="outline-label">{j.label}</span></div>
+    <div className="panel-heading"><div className="heading-with-help"><h2>Da intenção à realização</h2><Philosophy /></div><span className="outline-label status-tone" data-tone={journeyTone(j)}>{j.label}</span></div>
     <div className="journey-overview"><PillarScore journey={j} /><PillarBlocks journey={j} /></div>
     <div className="journey-next"><div><span className="eyebrow">Próximo passo</span><p>{j.message}</p></div><Link className="button primary" href={j.href}>{j.action}<ArrowUpRight size={16} aria-hidden="true" /></Link></div>
     <div className="journey-evidence" id="goal-continuity">
@@ -62,11 +68,14 @@ export function GoalJourneyDashboard({ journeys }: { journeys: GoalJourney[] }) 
   return <section className="panel journey-dashboard" aria-label="Da intenção à realização">
     <div className="panel-heading"><div className="heading-with-help"><h2>Da intenção à realização</h2><Philosophy /></div><Link className="text-link" href="/goals">Ver metas<ArrowUpRight size={16} aria-hidden="true" /></Link></div>
 
-    {visible.length ? <ul className="journey-cards">{visible.map(j => <li key={j.goal.id}>
-      <span className="eyebrow">{j.label}</span><h3><Link href={`/goals/${j.goal.id}`}>{j.goal.title}</Link></h3>
-      <PillarScore journey={j} compact /><PillarBlocks journey={j} compact />
-      <p className="journey-card-message">{j.message}</p><Link className="text-link" href={j.href}>{j.action}<ArrowUpRight size={16} aria-hidden="true" /></Link>
-    </li>)}</ul> : <div className="journey-empty"><div className="empty-pillars" aria-hidden="true">{[CalendarDays, ListChecks, Footprints, TrendingUp].map((Icon, index) => <span key={index}><Icon size={22} /></span>)}</div><h3>Nenhuma meta em acompanhamento</h3><Link className="button primary" href="/goals">Criar uma meta<ArrowUpRight size={16} aria-hidden="true" /></Link></div>}
+    {visible.length ? <ul className="journey-rows">{visible.map(j => {
+      const steps = pillars(j), count = steps.filter(step => step.met).length;
+      return <li key={j.goal.id}>
+        <div className="journey-row-title"><h3><Link href={`/goals/${j.goal.id}`}>{j.goal.title}</Link></h3><span className="status-tone" data-tone={journeyTone(j)}>{j.label}</span></div>
+        <div className="journey-row-progress"><span className="journey-count" role="img" aria-label={`${count} de 4 pilares presentes`}>{count}<span>/4</span></span><ol className="journey-steps" aria-label="Pilares da meta">{steps.map(({ title, met, Icon, href }) => <li key={title} data-met={met}><Link href={href} aria-label={`${title}: ${met ? "presente" : "a construir"}`}><Icon size={16} aria-hidden="true" /><span>{title}</span>{met && <Check size={12} aria-hidden="true" />}</Link></li>)}</ol></div>
+        <Link className="text-link journey-row-action" href={j.href}>{j.action}<ArrowUpRight size={16} aria-hidden="true" /></Link>
+      </li>;
+    })}</ul> : <div className="journey-empty"><div className="empty-pillars" aria-hidden="true">{[CalendarDays, ListChecks, Footprints, TrendingUp].map((Icon, index) => <span key={index}><Icon size={22} /></span>)}</div><h3>Nenhuma meta em acompanhamento</h3><Link className="button primary" href="/goals">Criar uma meta<ArrowUpRight size={16} aria-hidden="true" /></Link></div>}
     {active.length > 3 && <p className="field-help">Mostrando 3 de {active.length} metas em acompanhamento.</p>}
   </section>;
 }

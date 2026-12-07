@@ -10,5 +10,5 @@ function subscribe(update: () => void) {
 }
 export function Greeting({ nickname, timezone, initial }: { nickname: string | null; timezone: string; initial: string }) {
   const text = useSyncExternalStore(subscribe, () => greeting(nickname, timezone), () => initial);
-  return <p className="home-greeting">{text}</p>;
+  return <h1 className="home-greeting">{text}</h1>;
 }

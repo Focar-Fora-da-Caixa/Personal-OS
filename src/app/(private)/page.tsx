@@ -44,7 +44,7 @@ export default async function HomePage() {
   };
   const visible = layout.widgets.filter(widget => widget.visible && blocks[widget.id] !== null);
   return <>
-    <div className="page-heading"><div><Greeting nickname={settings.nickname} timezone={settings.timezone} initial={greeting(settings.nickname, settings.timezone)} /><p className="eyebrow">{date}</p><h1>Hoje</h1></div><Link className="button quiet home-customize" href="/settings/home"><SlidersHorizontal size={17} aria-hidden="true" /><span>Personalizar</span></Link></div>
+    <div className="page-heading"><div><Greeting nickname={settings.nickname} timezone={settings.timezone} initial={greeting(settings.nickname, settings.timezone)} /><p className="eyebrow">{date}</p></div><Link className="button quiet home-customize" href="/settings/home"><SlidersHorizontal size={17} aria-hidden="true" /><span>Personalizar</span></Link></div>
     {visible.length ? <div className="home-widget-grid" data-columns={layout.columns} style={{ "--home-columns": layout.columns } as CSSProperties}>{visible.map(widget => <div className={"home-widget home-widget-" + widget.width} data-home-widget={widget.id} key={widget.id}>{blocks[widget.id]}</div>)}</div> : <section className="panel home-layout-empty"><h2>Sua Home está livre.</h2><Link className="text-link" href="/settings/home">Escolher blocos</Link></section>}
   </>;
 }

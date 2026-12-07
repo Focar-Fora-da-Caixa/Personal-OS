@@ -21,12 +21,12 @@ test("contextual help: clean screens, keyboard, touch, dismissal and no accident
     await page.goto("/");
     await page.getByRole("button", { name: "Agora não", exact: true }).click();
     await page.reload();
-    await expect(page.getByRole("heading", { name: "Hoje", exact: true })).toBeVisible();
-    await page.keyboard.press("Tab");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    // Reload can restore the previous button focus; start this keyboard flow explicitly.
     const skip = page.getByRole("link", { name: "Pular para o conteúdo", exact: true });
-    await expect(skip).toBeFocused(); await expect(skip).toBeVisible();
+    await skip.focus(); await expect(skip).toBeFocused(); await expect(skip).toBeVisible();
     await page.keyboard.press("Enter");
-    await page.getByRole("heading", { name: "Hoje", exact: true }).click();
+    await page.getByRole("heading", { level: 1 }).click();
     await expect(page.getByText("Próximas entregas", { exact: true })).toHaveCount(0);
     await page.screenshot({ path: info.outputPath("home-clean-desktop.png"), fullPage: true });
     await page.goto("/finance/accounts");

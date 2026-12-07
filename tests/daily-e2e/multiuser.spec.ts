@@ -29,7 +29,7 @@ test("beta: initialization and private records across two independent browser se
     }
     const [a, b, unverified, wrongProvider] = pages;
     for (const page of [a, b]) {
-      await page.goto("/"); await expect(page.getByRole("heading", { name: "Hoje", exact: true })).toBeVisible();
+      await page.goto("/"); await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(page.locator(".values-strip article")).toHaveCount(5); await expect(page.locator(".areas-list li")).toHaveCount(8);
     }
     for (let i = 0; i < 2; i++) {
