@@ -1,10 +1,10 @@
 # O que falta do escopo
 
-Conferência em 06/12/2026 entre o anexo funcional, o código e os incrementos documentados até Home personalizável preparada localmente (migrations 0017/0018/0019 aguardam importação pelo usuário). A existência de um módulo utilizável não significa atendimento integral de todos os seus itens.
+Conferência inicial em 06/12/2026, atualizada em 07/12/2026 com os incrementos documentados até resumos financeiro/semanal da Home preparados localmente (migrations 0017/0018/0019 aguardam importação pelo usuário). A existência de um módulo utilizável não significa atendimento integral de todos os seus itens.
 
 ## Entregas preparadas, ainda não publicadas
 
-Habilidades, Drive, pesquisa global e blocos personalizáveis da Home estão preparados localmente e aguardam a importação das migrations 0017, 0018 e 0019. O usuário autorizou seguir com o código e importar depois. O pacote único atualizado 0017–0019 parte da 0016; detalhes em [Habilidades](45-habilidades.md), [Drive](46-drive-e-arquivos.md) e [Pesquisa global](47-pesquisa-global.md). A busca não acrescenta SQL; a configuração da Home acrescenta 0019, conforme [Home personalizável](48-home-personalizavel.md).
+Habilidades, Drive, pesquisa global e blocos personalizáveis da Home estão preparados localmente e aguardam a importação das migrations 0017, 0018 e 0019. O usuário autorizou seguir com o código e importar depois. O pacote único atualizado 0017–0019 parte da 0016; detalhes em [Habilidades](45-habilidades.md), [Drive](46-drive-e-arquivos.md) e [Pesquisa global](47-pesquisa-global.md). A busca não acrescenta SQL; a configuração da Home acrescenta 0019, conforme [Home personalizável](48-home-personalizavel.md). [Resumo financeiro e foco semanal](49-resumos-financeiro-e-semanal.md) usam a mesma estrutura, sem nova migration.
 
 Habilidades inclui plano, sessões e materiais. Drive inclui seleção de arquivos/pastas reais no Picker, metadados verificados, atalhos, grupos, favoritos, busca e recentes locais, ícones/cores/ordem, Home e vínculos com projetos/habilidades. Busca de outros itens acontece no Picker; pastas abrem no Google. O aceite com as permissões reais ainda está pendente.
 
@@ -12,7 +12,7 @@ Habilidades inclui plano, sessões e materiais. Drive inclui seleção de arquiv
 
 | Área | Já existe | Ainda falta |
 |---|---|---|
-| Home | Saudação/apelido, valores, tarefas e hábitos, percurso das metas, Constância, agenda de hoje e arquivos; blocos ocultáveis/reordenáveis, largura e colunas salvas por conta | Novos tipos de widgets, altura livre, arrastar e soltar, múltiplos layouts nomeados e cores/ícones por bloco; resumo financeiro e foco semanal; frase cadastrada e relógio opcional |
+| Home | Saudação/apelido, valores, tarefas e hábitos, percurso das metas, Constância, agenda de hoje e arquivos; blocos ocultáveis/reordenáveis, largura e colunas salvas por conta; resumo financeiro e foco semanal opcionais | Novos tipos de widgets, altura livre, arrastar e soltar, múltiplos layouts nomeados e cores/ícones por bloco; frase cadastrada e relógio opcional |
 | Daily/Weekly/Tasks | Inbox, tarefa única, datas, prioridades diárias/semanais, vínculos, observações, recorrências e quadro de status | Horários, duração e blocos de tempo; agenda dentro do planejamento diário/semanal; encerramento/revisão diária; prioridades/categorias próprias das tarefas e pesquisa textual; visão semanal de compromissos e projetos prioritários |
 | Habits | Check/contagem, frequências diária/dias específicos/semanal/mensal, pausas, regras futuras, arquivo e histórico; indicadores agregados de Constância | Calendário e tendências por hábito, taxas semanais/mensais individuais, frequência personalizada, horário sugerido, descrição/observações/categoria/cores/ícones; oferta de hábitos iniciais sem execuções fictícias |
 | Goals | Horizontes configuráveis, prazo, percentual informado, status, área e vínculos; percurso com evidência de execução | Metas mensuráveis por valor/quantidade/frequência/marcos, hierarquia entre objetivos, prioridade/resultado esperado próprios e demais visualizações (lista, kanban, timeline) |

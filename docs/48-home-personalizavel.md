@@ -6,7 +6,7 @@ Preparado localmente em 06/12/2026, ainda sem publicar. A migration 0019 acresce
 
 O botão Personalizar na Home e o link Sua Home nas Configurações abrem /settings/home. A pessoa pode:
 
-- mostrar ou ocultar cada um dos dez blocos existentes;
+- mostrar ou ocultar cada bloco disponível (dez padrão e dois resumos opcionais);
 - mudar sua ordem com setas acessíveis;
 - escolher uma ou duas colunas no desktop;
 - escolher largura Inteiro ou Metade em duas colunas;
@@ -40,7 +40,7 @@ Selecionar primeiro u278354893_personal_os no phpMyAdmin, importar o pacote adeq
 
 ## Alcance
 
-Esta etapa configura visibilidade, ordem e largura dos blocos existentes. Não inclui widgets arbitrários, arrastar e soltar, altura por pixels, cores/ícones personalizados por bloco, múltiplos layouts nomeados, frase própria, relógio ou novos resumos financeiros/semanais. Esses itens continuam na conferência do escopo.
+Esta etapa configura visibilidade, ordem e largura dos blocos existentes. Não inclui widgets arbitrários, arrastar e soltar, altura por pixels, cores/ícones personalizados por bloco, múltiplos layouts nomeados, frase própria, relógio ou widgets arbitrários adicionais. Esses itens continuam na conferência do escopo.
 
 Testes locais e revisão em viewport mobile não substituem aceite posterior no iPhone físico e em conta real.
 
@@ -49,3 +49,5 @@ Testes locais e revisão em viewport mobile não substituem aceite posterior no 
 Build/TypeScript e lint passaram, com 70 testes unitários e 28 de integração. Os fluxos de interface de Home personalizável, Constância/evolução, Drive na Home e personalização existente passaram. Foram conferidos ocultar tudo sem apagar tarefa, restauração, ordem, metades no desktop, coluna única em 390px, isolamento entre contas e preservação do rascunho em conflitos.
 
 O editor composto usa submissão explícita para evitar que o reset nativo do formulário desmarque checkboxes após uma ação recusada, enquanto o estado em memória permanece marcado. O comportamento optativo foi acrescentado ao hook versionado; os demais formulários mantêm sua submissão atual. A revisão visual confirmou os checkboxes do sistema existente e ausência de overflow horizontal.
+
+Incremento em 07/12/2026: a biblioteca recebeu Resumo financeiro e Foco da semana, ambos ocultos por padrão e compatíveis com layouts de dez blocos. Ver [Resumos da Home](49-resumos-financeiro-e-semanal.md). Não foi acrescentado SQL além da 0019.

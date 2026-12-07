@@ -1,10 +1,10 @@
 import { z } from "zod";
 
-export const homeWidgetIds = ["progression", "values", "goals", "agenda", "files", "capture", "tasks", "habits", "areas", "review"] as const;
+export const homeWidgetIds = ["progression", "values", "goals", "agenda", "files", "capture", "tasks", "habits", "areas", "review", "finance", "weekly"] as const;
 export type HomeWidgetId = typeof homeWidgetIds[number];
 export const homeWidgetLabels: Record<HomeWidgetId, string> = {
   progression: "Evolução pessoal", values: "Seus valores", goals: "Percurso das metas", agenda: "Agenda de hoje", files: "Seus arquivos",
-  capture: "Captura rápida", tasks: "Seu dia", habits: "Hábitos de hoje", areas: "Áreas da vida", review: "Revisão semanal",
+  capture: "Captura rápida", tasks: "Seu dia", habits: "Hábitos de hoje", areas: "Áreas da vida", review: "Revisão semanal", finance: "Resumo financeiro", weekly: "Foco da semana",
 };
 export const homeLayoutSchema = z.object({
   schemaVersion: z.literal(1),
@@ -14,7 +14,7 @@ export const homeLayoutSchema = z.object({
 export type HomeLayout = z.infer<typeof homeLayoutSchema>;
 export const homeLayoutInput = z.object({ expectedVersion: z.coerce.number().int().positive(), layout: homeLayoutSchema });
 export function defaultHomeLayout(): HomeLayout {
-  return { schemaVersion: 1, columns: 2, widgets: homeWidgetIds.map(id => ({ id, visible: true, width: id === "habits" || id === "areas" ? "half" : "full" })) };
+  return { schemaVersion: 1, columns: 2, widgets: homeWidgetIds.map(id => ({ id, visible: id !== "finance" && id !== "weekly", width: ["habits", "areas", "finance", "weekly"].includes(id) ? "half" : "full" })) };
 }
 export function normalizeHomeLayout(raw: unknown): HomeLayout {
   const parsed = homeLayoutSchema.safeParse(raw), defaults = defaultHomeLayout();

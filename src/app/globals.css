@@ -378,3 +378,10 @@ body:has(.nickname-dialog[open]) { overflow:hidden; }
   .home-widget .journey-cards { grid-template-columns: 1fr; }
   .home-widget .field-pair { grid-template-columns: 1fr; }
 }
+
+.home-summary-source { color: var(--muted); font-size: 12px; margin-bottom: 20px; }
+.home-finance-numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 0 0 18px; }
+.home-finance-numbers dt { color: var(--muted); font-size: 12px; margin-bottom: 6px; }.home-finance-numbers dd { margin: 0; font-size: clamp(19px, 2vw, 24px); letter-spacing: -.6px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.home-finance-net { grid-column: 1 / -1; border-top: 1px solid var(--border); padding-top: 16px; }.home-finance-planned { display: flex; flex-wrap: wrap; gap: 10px 20px; font-size: 12px; color: var(--muted); }.home-finance-planned strong { color: var(--text); font-weight: 500; }
+.home-weekly-notes { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; font-size: 14px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.home-weekly-priorities { list-style: none; padding: 0; margin: 0 0 14px; }.home-weekly-priorities li { border-top: 1px solid var(--border); }.home-weekly-priorities a { display: flex; align-items: start; gap: 10px; min-height: 44px; padding: 14px 0; font-size: 13px; line-height: 1.5; }.home-weekly-priorities svg { flex-shrink: 0; margin-top: 2px; color: var(--accent); }.home-weekly-priorities span { overflow-wrap: anywhere; }.home-weekly-done { color: var(--muted); text-decoration: line-through; }

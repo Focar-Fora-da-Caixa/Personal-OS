@@ -26,7 +26,7 @@ test("Home layout: hide, order, widths, mobile, restore, draft/conflict guards a
     await signIn(owners[0]); await page.emulateMedia({ reducedMotion: "reduce" }); await page.goto("/");
     await expect(page.getByRole("region", { name: "Evolução pessoal", exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Personalizar", exact: true }).click(); await expect(page).toHaveURL(/\/settings\/home$/);
-    await expect(page.locator(".home-layout-list > li")).toHaveCount(10);
+    await expect(page.locator(".home-layout-list > li")).toHaveCount(homeWidgetIds.length);
     for (const id of homeWidgetIds.filter(id => !["habits", "progression"].includes(id))) await page.getByRole("checkbox", { name: "Mostrar " + homeWidgetLabels[id], exact: true }).uncheck();
     for (let index = 0; index < 7; index++) await page.getByRole("button", { name: "Mover Hábitos de hoje para cima", exact: true }).click();
     await expect(page.locator(".home-layout-list > li").first()).toHaveAttribute("data-home-setting", "habits");

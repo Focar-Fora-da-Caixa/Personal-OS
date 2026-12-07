@@ -1,12 +1,12 @@
 "use client";
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Award, Compass, CalendarDays, CheckSquare, FolderOpen, Inbox, Sprout, Target, ClipboardCheck, Heart } from "lucide-react";
+import { ArrowDown, ArrowUp, Award, Compass, CalendarDays, CheckSquare, FolderOpen, Inbox, Sprout, Target, ClipboardCheck, Heart, Wallet, CalendarRange } from "lucide-react";
 import { ContextHelp } from "@/components/ui/context-help";
 import { useVersionedForm } from "@/hooks/use-versioned-form";
 import { defaultHomeLayout, homeWidgetLabels, moveHomeWidget, normalizeHomeLayout, type HomeLayout } from "../domain";
 import { saveHomeLayoutAction } from "../actions";
 
-const icons = { progression: Award, values: Heart, goals: Target, agenda: CalendarDays, files: FolderOpen, capture: Inbox, tasks: CheckSquare, habits: Sprout, areas: Compass, review: ClipboardCheck };
+const icons = { progression: Award, values: Heart, goals: Target, agenda: CalendarDays, files: FolderOpen, capture: Inbox, tasks: CheckSquare, habits: Sprout, areas: Compass, review: ClipboardCheck, finance: Wallet, weekly: CalendarRange };
 export function HomeLayoutForm({ value, version: initialVersion }: { value: HomeLayout | null; version: number }) {
   const { draft, setDraft, version, state, action, submit, pending, disabled } = useVersionedForm(normalizeHomeLayout(value), initialVersion, saveHomeLayoutAction);
   const [announcement, setAnnouncement] = useState("");

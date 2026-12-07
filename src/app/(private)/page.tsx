@@ -17,17 +17,20 @@ import { todayIn, shiftDate } from "@/features/daily/domain";
 import { CaptureForm } from "@/features/daily/components/forms";
 import { HabitsForDay, TaskList } from "@/features/daily/components/views";
 import { normalizeHomeLayout, type HomeWidgetId } from "@/features/home/domain";
+import { HomeFinance, HomeWeeklyFocus } from "@/features/home/components/summaries";
 import { readHomeData } from "@/features/home/repository";
 
 export default async function HomePage() {
   const { user } = await requireUserSession(), db = getDatabase();
   const [settings] = await db.select().from(preferences).where(eq(preferences.userId, user.id));
   const layout = normalizeHomeLayout(settings.homeLayout), today = todayIn(settings.timezone);
-  const data = await readHomeData(db, user.id, today, settings.timezone, layout);
+  const data = await readHomeData(db, user.id, today, settings.timezone, layout, settings.weekStartsOn);
   const date = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: settings.timezone }).format(new Date());
   // Elements are rendered only when selected. In particular, hidden agenda
   // never mounts its async component or contacts an external provider.
   const blocks: Record<HomeWidgetId, ReactNode> = {
+    finance: data.financial ? <HomeFinance value={data.financial} today={today} sheetAvailable={data.sheetAvailable} /> : null,
+    weekly: data.weekly ? <HomeWeeklyFocus value={data.weekly} /> : null,
     progression: <section className="panel home-progression" aria-label="Evolução pessoal"><ProgressionSummary days={data.activeDays.length} compact /></section>,
     values: <section className="values-strip" aria-label="Seus cinco valores fundamentais">{data.values.map((value, position) => <article key={value.id}><span className="value-number">0{position + 1}</span><div className="heading-with-help"><h2>{value.name}</h2><ContextHelp label={value.name}>{value.definition}</ContextHelp></div></article>)}</section>,
     goals: <GoalJourneyDashboard journeys={data.journeys} />,
