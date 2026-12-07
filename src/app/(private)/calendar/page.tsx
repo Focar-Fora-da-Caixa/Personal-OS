@@ -1,12 +1,13 @@
 import { ContextHelp } from "@/components/ui/context-help";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { CalendarTimeGrid } from "@/features/calendar/components/time-grid";
 import { CalendarMonth } from "@/features/calendar/components/month";
 import { AgendaDays } from "@/features/calendar/components/agenda";
 import { dailyContext } from "@/features/daily/context";
 import { civilDate, dayLabel, shiftDate } from "@/features/daily/domain";
 import { connectionStatus, selectedCalendars } from "@/features/calendar/repository";
-import { calendarWindow, calendarMonthWindow } from "@/features/calendar/domain";
+import { calendarWindow, calendarMonthWindow, calendarDayWindow } from "@/features/calendar/domain";
 import { listCalendars, type CalendarSource } from "@/features/calendar/api";
 import { connectedAgenda } from "@/features/calendar/combined";
 import { googleRead } from "@/features/calendar/service";
@@ -26,9 +27,9 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const all = provider === "all", isApple = provider === "icloud", name = all ? "Todas as agendas" : isApple ? "iCloud" : "Google Calendar", status = isApple ? apple : google;
   const manage = !all && query.manage === "1";
   const date = civilDate.safeParse(query.date).data ?? today;
-  const view = query.view === "list" ? "list" : "month";
+  const view = query.view === "list" || query.view === "week" || query.view === "day" ? query.view : "month";
   const monthly = calendarMonthWindow(date, timezone, weekStartsOn);
-  const window = view === "month" ? monthly : calendarWindow(date, timezone, weekStartsOn);
+  const window = view === "month" ? monthly : view === "day" ? calendarDayWindow(date, timezone) : calendarWindow(date, timezone, weekStartsOn);
   const connected = all ? google.state !== "disconnected" || apple.state !== "disconnected" : status.state === "active", base = `/calendar?provider=${provider}&view=${view}`;
   const selected = all ? [] : await (isApple ? icloudSelections(db, userId) : selectedCalendars(db, userId));
   let selection: { data: CalendarSource[]; generation: number; version: number } | undefined;
@@ -47,9 +48,9 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       <ContextHelp label="Como funciona">O app não cria, edita ou exclui eventos. O acesso à agenda é separado do login.</ContextHelp>
     </section> : <>
       <div className="calendar-toolbar">
-        <nav className="day-links" aria-label="Navegar na agenda">{civilDate.safeParse(view === "month" ? monthly.previous : shiftDate(window.startsOn, -7)).success && <Link prefetch={false} className="button quiet" href={`${base}&date=${view === "month" ? monthly.previous : shiftDate(window.startsOn, -7)}`}>Anterior</Link>}<Link prefetch={false} className="button quiet" href={base}>Hoje</Link>{civilDate.safeParse(view === "month" ? monthly.next : shiftDate(window.startsOn, 7)).success && <Link prefetch={false} className="button quiet" href={`${base}&date=${view === "month" ? monthly.next : shiftDate(window.startsOn, 7)}`}>Próximo</Link>}</nav>
-        <h2 className="calendar-period-title">{view === "month" ? monthly.label : `${dayLabel(window.startsOn)} a ${dayLabel(window.endsOn)}`}</h2>
-        <nav className="filter-tabs calendar-view-switch" aria-label="Visualização da agenda"><Link prefetch={false} href={`/calendar?provider=${provider}&view=month&date=${date}`} aria-current={view === "month" ? "page" : undefined}>Mês</Link><Link prefetch={false} href={`/calendar?provider=${provider}&view=list&date=${date}`} aria-current={view === "list" ? "page" : undefined}>Lista</Link></nav>
+        <nav className="day-links" aria-label="Navegar na agenda">{civilDate.safeParse(view === "month" ? monthly.previous : shiftDate(window.startsOn, view === "day" ? -1 : -7)).success && <Link prefetch={false} className="button quiet" href={`${base}&date=${view === "month" ? monthly.previous : shiftDate(window.startsOn, view === "day" ? -1 : -7)}`}>Anterior</Link>}<Link prefetch={false} className="button quiet" href={base}>Hoje</Link>{civilDate.safeParse(view === "month" ? monthly.next : shiftDate(window.startsOn, view === "day" ? 1 : 7)).success && <Link prefetch={false} className="button quiet" href={`${base}&date=${view === "month" ? monthly.next : shiftDate(window.startsOn, view === "day" ? 1 : 7)}`}>Próximo</Link>}</nav>
+        <h2 className="calendar-period-title">{view === "month" ? monthly.label : view === "day" ? dayLabel(date) : `${dayLabel(window.startsOn)} a ${dayLabel(window.endsOn)}`}</h2>
+        <nav className="filter-tabs calendar-view-switch" aria-label="Visualização da agenda"><Link prefetch={false} href={`/calendar?provider=${provider}&view=month&date=${date}`} aria-current={view === "month" ? "page" : undefined}>Mês</Link><Link prefetch={false} href={`/calendar?provider=${provider}&view=week&date=${date}`} aria-current={view === "week" ? "page" : undefined}>Semana</Link><Link prefetch={false} href={`/calendar?provider=${provider}&view=day&date=${date}`} aria-current={view === "day" ? "page" : undefined}>Dia</Link><Link prefetch={false} href={`/calendar?provider=${provider}&view=list&date=${date}`} aria-current={view === "list" ? "page" : undefined}>Lista</Link></nav>
         <Link prefetch={false} className="text-link" href={all ? "#calendar-connections" : manage ? `${base}&date=${date}` : `${base}&date=${date}&manage=1`}>{all ? "Gerenciar conexões" : manage ? "Voltar à agenda" : "Escolher calendários"}</Link>
       </div>
       {error && <p role="alert" className="calendar-notice">{error}</p>}
@@ -57,7 +58,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       {!manage && <>
         {!results.length ? <section className="panel calendar-empty"><div className="heading-with-help"><h2>Escolha seus calendários.</h2><ContextHelp label="Escolha seus calendários">A conexão está pronta. Selecione ao menos um calendário para ver os compromissos.</ContextHelp></div>{all ? <div className="day-links">{apple.state === "active" && <Link className="button quiet" href="/calendar?provider=icloud&manage=1">Escolher iCloud</Link>}{google.state === "active" && <Link className="button quiet" href="/calendar?provider=google&manage=1">Escolher Google</Link>}</div> : <Link prefetch={false} className="button primary" href={`${base}&manage=1`}>Escolher calendários</Link>}</section> : <>
           {failed.length > 0 && <section role="alert" className="calendar-notice"><strong>Agenda incompleta</strong>{failed.map(r => <p key={r.source.calendarId}>{r.source.title}: {r.error}</p>)}</section>}
-          {view === "month" ? <CalendarMonth key={`${provider}:${monthly.month}:${date}`} days={monthly.days} month={monthly.month} date={date} today={today} results={results} /> : <AgendaDays days={window.days} today={today} results={results} />}
+          {view === "month" ? <CalendarMonth key={`${provider}:${monthly.month}:${date}`} days={monthly.days} month={monthly.month} date={date} today={today} results={results} /> : view === "week" || view === "day" ? <CalendarTimeGrid key={`${provider}:${view}:${window.startsOn}`} days={window.days} today={today} timezone={timezone} provider={provider} results={results} /> : <AgendaDays days={window.days} today={today} results={results} />}
         </>}
       </>}
       {all ? <section id="calendar-connections" className="panel calendar-disconnect"><h2>Conexões</h2><div className="day-links"><Link className="button quiet" href="/calendar?provider=icloud">iCloud · {apple.state === "active" ? "Conectado" : apple.state === "needs_reauth" ? "Reconectar" : "Conectar"}</Link><Link className="button quiet" href="/calendar?provider=google">Google · {google.state === "active" ? "Conectado" : google.state === "needs_reauth" ? "Reconectar" : "Conectar"}</Link></div></section> : <section className="panel calendar-disconnect"><h2>Conexão {name}</h2>

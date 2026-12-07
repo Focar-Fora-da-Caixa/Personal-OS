@@ -32,6 +32,14 @@ test("app: check habits, combined provider reads, Home events, mobile navigation
     await expect(selected).toContainText("Compromisso Google integrado");
     await expect(selected).toContainText("Pessoal · iCloud");
     await expect(selected).toContainText("Trabalho · Google");
+    await page.getByRole("link", { name: "Dia", exact: true }).click();
+    await expect(page.locator(".calendar-time-event")).toHaveCount(2);
+    for (const path of ["/daily", "/weekly"]) {
+      await page.goto(path); const agenda = page.locator(".planning-agenda");
+      await expect(agenda).toContainText("Compromisso Apple integrado"); await expect(agenda).toContainText("Compromisso Google integrado");
+      await expect(agenda).toContainText("Pessoal · iCloud"); await expect(agenda).toContainText("Trabalho · Google");
+    }
+    await page.goto("/calendar");
     await page.getByRole("link", { name: "Google Calendar", exact: true }).click();
     await expect(selected).toContainText("Compromisso Google integrado");
     await expect(selected).not.toContainText("Compromisso Apple integrado");
@@ -42,6 +50,7 @@ test("app: check habits, combined provider reads, Home events, mobile navigation
     await page.goto("/calendar");
     await expect(page.locator("section[role=alert]")).toContainText("Agenda incompleta");
     await expect(selected).toContainText("Compromisso Google integrado");
+    await page.goto("/daily"); await expect(page.locator(".planning-agenda")).toContainText("Agenda incompleta."); await expect(page.locator(".planning-agenda")).toContainText("Compromisso Google integrado");
     await db.update(s.icloudConnections).set({ state: "active" }).where(eq(s.icloudConnections.id, apple));
     await page.goto("/habits");
     await expect(page.getByLabel("Como registrar", { exact: true })).toHaveValue("check");
@@ -79,6 +88,7 @@ test("app: check habits, combined provider reads, Home events, mobile navigation
     const otherCookie = await serializeSignedCookie("better-auth.session_token", strangerToken, TEST_SECRET, { path: "/" });
     await context.addCookies([{ name: "better-auth.session_token", value: otherCookie.split(";")[0].split("=").slice(1).join("="), url: "http://127.0.0.1:3100", httpOnly: true, sameSite: "Lax" }]);
     await page.goto("/"); await expect(page.locator(".home-agenda")).not.toContainText("Compromisso Apple integrado"); await expect(page.locator(".home-agenda")).not.toContainText("Compromisso Google integrado");
+    for (const path of ["/daily", "/weekly"]) { await page.goto(path); await expect(page.locator(".planning-agenda")).not.toContainText("Compromisso Apple integrado"); await expect(page.locator(".planning-agenda")).not.toContainText("Compromisso Google integrado"); }
     await page.goto("/calendar"); await expect(page.getByRole("heading", { name: "Conectar agendas", exact: true })).toBeVisible();
     await page.goto("/habits"); await expect(page.getByRole("heading", { name: "Meditar com check", exact: true })).toHaveCount(0);
   } finally {

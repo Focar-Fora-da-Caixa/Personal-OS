@@ -1,0 +1,30 @@
+"use client";
+import Link from "next/link";
+import { useRef, useState, type CSSProperties } from "react";
+import { ContextHelp } from "@/components/ui/context-help";
+import { dayLabel } from "@/features/daily/domain";
+import { entriesForDay, type AgendaResult } from "./agenda";
+import { placeTimedEvents } from "../time-grid";
+
+type Entry = ReturnType<typeof entriesForDay>[number];
+export function CalendarTimeGrid({ days, today, results, timezone, provider }: { days: string[]; today: string; results: AgendaResult[]; timezone: string; provider: string }) {
+  const [selected, setSelected] = useState<Entry | null>(null);
+  const initialized = useRef(false);
+  const origin = useRef<HTMLButtonElement | null>(null);
+  const timed = days.map(day => placeTimedEvents(entriesForDay(results, day), day));
+  const open = (event: Entry, button: HTMLButtonElement) => { origin.current = button; setSelected(event); };
+  const time = (value: number) => new Intl.DateTimeFormat("pt-BR", { timeZone: timezone, hour: "2-digit", minute: "2-digit", timeZoneName: "shortOffset" }).format(new Date(value));
+  return <div className="calendar-time-layout">
+    <div className="calendar-time-caption"><ul className="month-legend" aria-label="Calendários visíveis">{results.map(result => <li key={result.source.calendarId}><span className="month-event-dot" style={{ backgroundColor: result.source.color ?? "var(--accent)" }} aria-hidden="true" />{result.source.title}</li>)}</ul><span>{timezone}</span><ContextHelp label="Grade de horários">Eventos de dia inteiro ficam acima dos horários. Compromissos simultâneos aparecem lado a lado. No celular, deslize a semana na horizontal ou escolha Dia. Os horários usam seu fuso; os detalhes mostram o deslocamento UTC para distinguir mudanças de horário de verão. Eventos curtos têm altura mínima para facilitar o toque. As alterações continuam no calendário de origem.</ContextHelp></div>
+    <div className="calendar-time-scroll" role="region" aria-label={days.length === 1 ? "Grade diária de horários" : "Grade semanal de horários"} tabIndex={0} ref={node => { if (node && !initialized.current) { node.scrollTop = 6 * 64; initialized.current = true; } }}>
+      <div className={`calendar-time-surface ${days.length === 1 ? "is-single-day" : ""}`} style={{ "--day-count": days.length } as CSSProperties}>
+        <div className="calendar-time-sticky"><div className="calendar-time-head"><span className="time-corner">Hora</span>{days.map(day => <Link key={day} prefetch={false} href={`/calendar?provider=${provider}&view=day&date=${day}`} aria-current={day === today ? "date" : undefined}>{dayLabel(day)}</Link>)}</div>
+        <div className="calendar-all-day"><span>Dia inteiro</span>{days.map(day => <ul key={day} aria-label={`Dia inteiro · ${dayLabel(day)}`}>{entriesForDay(results, day).filter(event => event.allDay).map(event => <li key={event.key}><button type="button" onClick={e => open(event, e.currentTarget)}><span className="calendar-dot" style={{ backgroundColor: event.source.color ?? "var(--accent)" }} aria-hidden="true" />{event.title}</button></li>)}</ul>)}</div></div>
+        <div className="calendar-time-body"><div className="calendar-time-hours" aria-hidden="true">{Array.from({ length: 24 }, (_, hour) => <span key={hour} style={{ top: hour * 64 }}>{String(hour).padStart(2, "0")}:00</span>)}</div>
+          {days.map((day, index) => <div className="calendar-time-column" key={day} aria-label={dayLabel(day)}>{timed[index].map(row => <button key={row.event.key} type="button" className="calendar-time-event" style={{ top: row.start / 60 * 64, height: (row.visibleEnd - row.start) / 60 * 64, left: `calc(${row.column / row.columns * 100}% + 2px)`, width: `calc(${100 / row.columns}% - 4px)`, "--event-color": row.event.source.color ?? "var(--accent)" } as CSSProperties} aria-label={`${row.event.title} · ${time(row.event.start)} a ${time(row.event.end)} · ${row.event.source.title}`} onClick={e => open(row.event, e.currentTarget)}><span>{row.event.startDay < day ? "00:00" : row.event.time} – {row.event.endDay > day ? "24:00" : row.event.endTime}</span><strong>{row.event.title}</strong></button>)}</div>)}
+        </div>
+      </div>
+    </div>
+    {selected && <section className="panel calendar-event-details" aria-label="Detalhes do compromisso"><div className="panel-heading"><h2 ref={node => { node?.focus(); }} tabIndex={-1}>{selected.title}</h2><button type="button" className="button quiet" onClick={() => { setSelected(null); origin.current?.focus(); }}>Fechar detalhes</button></div><p>{selected.allDay ? `${dayLabel(selected.startDay)} · Dia inteiro` : `${dayLabel(selected.startDay)} · ${time(selected.start)} → ${dayLabel(selected.endDay)} · ${time(selected.end)}`}</p><p className="muted">{selected.source.title}</p>{selected.location && <p>{selected.location}</p>}{selected.href && <a className="text-link" href={selected.href} target="_blank" rel="noopener noreferrer">Abrir no Google Calendar</a>}</section>}
+  </div>;
+}
