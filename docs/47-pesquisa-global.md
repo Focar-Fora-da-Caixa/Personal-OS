@@ -1,5 +1,7 @@
 # Pesquisa global
 
+> Atualização de 07/12/2026: o usuário confirmou a importação do SQL 0017–0019, liberando a publicação deste incremento. As referências a importação pendente abaixo registram a etapa de preparação. O aceite em conta real e dispositivos físicos ainda não foi confirmado.
+
 Preparada localmente em 06/12/2026. Sem nova migration ou configuração externa. A publicação acompanha Habilidades e Drive, pois a pesquisa usa suas tabelas; continua pendente somente o pacote SQL 0017+0018.
 
 ## Experiência

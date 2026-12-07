@@ -1,10 +1,10 @@
 # O que falta do escopo
 
-Conferência inicial em 06/12/2026, atualizada em 07/12/2026 com os incrementos documentados até resumos financeiro/semanal da Home preparados localmente (migrations 0017/0018/0019 aguardam importação pelo usuário). A existência de um módulo utilizável não significa atendimento integral de todos os seus itens.
+Conferência inicial em 06/12/2026, atualizada em 07/12/2026 com os incrementos documentados até resumos financeiro/semanal da Home preparados localmente (importação das migrations 0017/0018/0019 confirmada pelo usuário em 07/12/2026). A existência de um módulo utilizável não significa atendimento integral de todos os seus itens.
 
-## Entregas preparadas, ainda não publicadas
+## Entregas implementadas e aceite pendente
 
-Habilidades, Drive, pesquisa global e blocos personalizáveis da Home estão preparados localmente e aguardam a importação das migrations 0017, 0018 e 0019. O usuário autorizou seguir com o código e importar depois. O pacote único atualizado 0017–0019 parte da 0016; detalhes em [Habilidades](45-habilidades.md), [Drive](46-drive-e-arquivos.md) e [Pesquisa global](47-pesquisa-global.md). A busca não acrescenta SQL; a configuração da Home acrescenta 0019, conforme [Home personalizável](48-home-personalizavel.md). [Resumo financeiro e foco semanal](49-resumos-financeiro-e-semanal.md) usam a mesma estrutura, sem nova migration.
+Habilidades, Drive, pesquisa global e blocos personalizáveis da Home estão implementados. O usuário confirmou a importação das migrations 0017, 0018 e 0019 em 07/12/2026. A confirmação libera a publicação do pacote; o aceite de uso em contas reais permanece pendente. O pacote aplicado 0017–0019 parte da 0016; detalhes em [Habilidades](45-habilidades.md), [Drive](46-drive-e-arquivos.md) e [Pesquisa global](47-pesquisa-global.md). A busca não acrescenta SQL; a configuração da Home acrescenta 0019, conforme [Home personalizável](48-home-personalizavel.md). [Resumo financeiro e foco semanal](49-resumos-financeiro-e-semanal.md) usam a mesma estrutura, sem nova migration.
 
 Habilidades inclui plano, sessões e materiais. Drive inclui seleção de arquivos/pastas reais no Picker, metadados verificados, atalhos, grupos, favoritos, busca e recentes locais, ícones/cores/ordem, Home e vínculos com projetos/habilidades. Busca de outros itens acontece no Picker; pastas abrem no Google. O aceite com as permissões reais ainda está pendente.
 
@@ -37,7 +37,7 @@ O acesso gratuito por contas Google já existe. Planos, limites comerciais, cobr
 
 ## Ordem sugerida
 
-1. Publicar Habilidades, Drive, pesquisa global e Home personalizável após confirmação do pacote SQL 0017–0019 e fazer aceite com Google real.
+1. Publicar Habilidades, Drive, pesquisa global e Home personalizável com o pacote SQL 0017–0019 confirmado e fazer aceite com Google real.
 2. Backup/restauração adiado por decisão expressa do usuário em 06/12/2026; retomar quando solicitado.
 3. Refinar arquivos conforme o aceite real; seleção de pastas não importa automaticamente seu conteúdo.
 4. Complementar os tipos de widgets e as visões de planejamento após o aceite da Home personalizável.

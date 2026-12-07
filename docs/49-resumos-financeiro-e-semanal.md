@@ -1,5 +1,7 @@
 # Resumo financeiro e foco semanal na Home
 
+> Atualização de 07/12/2026: o usuário confirmou a importação do SQL 0017–0019, liberando a publicação deste incremento. As referências a importação pendente abaixo registram a etapa de preparação. O aceite em conta real e dispositivos físicos ainda não foi confirmado.
+
 Preparados localmente em 07/12/2026. São dois blocos opcionais, ativados em Personalizar. Não acrescentam migration: usam o layout JSON da 0019 e os dados financeiros/semanais existentes. O pacote pendente continua 0017–0019, sem publicação.
 
 ## Compatibilidade com a Home

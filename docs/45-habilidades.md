@@ -1,5 +1,7 @@
 # Habilidades e estudo
 
+> Atualização de 07/12/2026: o usuário confirmou a importação do SQL 0017–0019, liberando a publicação deste incremento. As referências a importação pendente abaixo registram a etapa de preparação. O aceite em conta real e dispositivos físicos ainda não foi confirmado.
+
 Implementação local preparada em 06/12/2026. **Não publicada:** o SQL 0017 ainda depende de importação pelo usuário. Nenhum novo SQL além do 0017 foi necessário neste incremento. Backup continua adiado a pedido do usuário.
 
 ## Uso

@@ -1,5 +1,7 @@
 # Drive e arquivos vinculados
 
+> Atualização de 07/12/2026: o usuário confirmou a importação do SQL 0017–0019, liberando a publicação deste incremento. As referências a importação pendente abaixo registram a etapa de preparação. O aceite em conta real e dispositivos físicos ainda não foi confirmado.
+
 Preparado localmente em 06/12/2026, ainda sem publicação. Depende da migration 0018 e da 0017 de Habilidades. O usuário autorizou continuar o desenvolvimento e importar os SQLs depois.
 
 ## Uso e alcance
