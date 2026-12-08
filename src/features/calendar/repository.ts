@@ -5,8 +5,8 @@ import { callbackUrl, googleProvider, hasCalendarScopes } from "./provider";
 import { createGoogleConnectionStore, type Database } from "@/lib/google/connection-store";
 import { DomainError } from "@/lib/domain-error";
 export type { Database } from "@/lib/google/connection-store";
-export const { connectionStatus, beginAuthorization, finishAuthorization, disconnect: disconnectCalendar, token: calendarToken, invalidateAccess, rejectAccess, assertConnection } = createGoogleConnectionStore({
-  connections: s.googleConnections, states: s.googleOAuthStates, provider: googleProvider, callbackUrl, hasScopes: hasCalendarScopes, label: "Google Calendar",
+export const { connectionStatus, beginAuthorization, finishAuthorization, finishAuthorizationWithReturn, disconnect: disconnectCalendar, token: calendarToken, invalidateAccess, rejectAccess, assertConnection } = createGoogleConnectionStore({
+  connections: s.googleConnections, states: s.googleOAuthStates, provider: googleProvider, callbackUrl, hasScopes: hasCalendarScopes, label: "Google Calendar", returnPaths: ["/calendar/events/new"],
   onDisconnect: async (tx, connectionId) => { await tx.delete(s.googleCalendarSelections).where(eq(s.googleCalendarSelections.connectionId, connectionId)); },
 });
 const conflict = () => new DomainError("A conexão mudou. Recarregue a página e tente novamente.");

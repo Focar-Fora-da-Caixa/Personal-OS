@@ -14,7 +14,7 @@ export function CalendarMonth({ days, month, date, today, results }: { days: str
   }
   return <div className="calendar-month-layout">
     <section className="panel calendar-month-panel" aria-label="Calendário mensal">
-      <div className="calendar-month-caption"><ul className="month-legend" aria-label="Calendários visíveis">{results.map(result => <li key={result.source.calendarId}><span className="month-event-dot" style={{ backgroundColor: result.source.color ?? "var(--accent)" }} />{result.source.title}</li>)}</ul><ContextHelp label="Calendário mensal">Selecione um dia para ver os compromissos. As cores identificam os calendários. Altere os eventos no Google Calendar ou iCloud.</ContextHelp></div>
+      <div className="calendar-month-caption"><ul className="month-legend" aria-label="Calendários visíveis">{results.map(result => <li key={result.source.calendarId}><span className="month-event-dot" style={{ backgroundColor: result.source.color ?? "var(--accent)" }} />{result.source.title}</li>)}</ul><ContextHelp label="Calendário mensal">Selecione um dia para ver os compromissos. As cores identificam os calendários. Para editar eventos Google, use Editar evento e autorize a edição. O iCloud permanece somente leitura.</ContextHelp></div>
       <table className="month-grid"><caption className="sr-only">Calendário mensal de {month}</caption><thead><tr>{weekdays.map((day, i) => <th scope="col" key={i}>{day}</th>)}</tr></thead>
         <tbody>{Array.from({ length: days.length / 7 }, (_, week) => <tr key={week}>{days.slice(week * 7, week * 7 + 7).map((day, weekday) => {
           const entries = entriesForDay(results, day), index = week * 7 + weekday;

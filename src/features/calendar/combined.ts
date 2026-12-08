@@ -21,7 +21,7 @@ export async function connectedAgenda(db: Database, config: AppConfig, userId: s
       const source = { ...calendar, calendarId: `${provider}:${calendar.calendarId}`, title: providers.length > 1 ? `${calendar.title} · ${label}` : calendar.title };
       try {
         const read = apple ? await icloudRead(db, config.BETTER_AUTH_SECRET, userId, credentials => icloudProvider.events(credentials, calendar.calendarId, window)) : await googleRead(db, config, userId, token => listEvents(token, calendar.calendarId, window));
-        return { source, events: read.data.map(event => ({ ...event, key: `${provider}:${event.key}` })), error: "" };
+        return { source, events: read.data.map(event => ({ ...event, key: `${provider}:${event.key}`, ...(provider === "google" ? { editHref: `/calendar/events/edit?${new URLSearchParams({ calendarId: calendar.calendarId, eventId: (JSON.parse(event.key) as string[])[1] })}` } : {}) })), error: "" };
       } catch (error) { return { source, events: [], error: error instanceof DomainError ? error.message : `Não foi possível atualizar ${label}.` }; }
     }));
   }));

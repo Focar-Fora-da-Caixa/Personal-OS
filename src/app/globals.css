@@ -468,3 +468,10 @@ body:has(.nickname-dialog[open]) { overflow:hidden; }
 .planning-agenda-day h3 { font-size:13px; margin:0 0 10px; }
 .planning-agenda .agenda-preview>li { grid-template-columns:100px minmax(0,1fr); }
 @media(max-width:600px) { .calendar-view-switch { flex-wrap:wrap; } .planning-agenda .agenda-preview>li { grid-template-columns:86px minmax(0,1fr); } }
+.calendar-event-fields { border:0; padding:0; margin:0; min-width:0; display:grid; gap:18px; }
+.calendar-event-fields input,.calendar-event-fields textarea { font-size:16px; }
+.calendar-event-form .checkbox-label,.calendar-event-removal .checkbox-label { display:flex; align-items:center; gap:10px; min-height:44px; }
+.calendar-event-removal { margin-top:28px; border-top:1px solid var(--border); padding-top:20px; }
+.calendar-event-removal summary { color:var(--danger); cursor:pointer; }
+.calendar-event-removal .button.danger { background:var(--danger); color:var(--surface); }
+.calendar-event-details>.button { margin:12px 12px 0 0; }

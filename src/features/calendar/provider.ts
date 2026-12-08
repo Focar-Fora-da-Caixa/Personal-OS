@@ -2,7 +2,9 @@ import * as oidc from "openid-client";
 import type { AppConfig } from "@/lib/env";
 
 export const CALENDAR_SCOPES = ["https://www.googleapis.com/auth/calendar.calendarlist.readonly", "https://www.googleapis.com/auth/calendar.events.readonly"];
-export const hasCalendarScopes = (scopes: string[]) => CALENDAR_SCOPES.every(scope => scopes.includes(scope));
+export const CALENDAR_WRITE_SCOPE = "https://www.googleapis.com/auth/calendar.events";
+export const hasCalendarWriteScope = (scopes: string[]) => scopes.includes(CALENDAR_WRITE_SCOPE) || scopes.includes("https://www.googleapis.com/auth/calendar");
+export const hasCalendarScopes = (scopes: string[]) => (scopes.includes(CALENDAR_SCOPES[0]) || scopes.includes("https://www.googleapis.com/auth/calendar.readonly") || scopes.includes("https://www.googleapis.com/auth/calendar")) && (scopes.includes(CALENDAR_SCOPES[1]) || hasCalendarWriteScope(scopes));
 export const callbackUrl = (config: AppConfig) => new URL("/api/integrations/google/calendar/callback", config.BETTER_AUTH_URL).href;
 export type Grant = { accessToken: string; refreshToken?: string; expiresIn: number; refreshExpiresIn?: number; scopes?: string[]; subject?: string; email?: string; emailVerified?: boolean };
 function grant(tokens: oidc.TokenEndpointResponse & oidc.TokenEndpointResponseHelpers): Grant {
@@ -44,5 +46,6 @@ export function createGoogleProvider(transport: typeof fetch = fetch, options: {
   };
 }
 export const googleProvider = createGoogleProvider();
+export const googleCalendarWriteProvider = createGoogleProvider(fetch, { scopes: [CALENDAR_SCOPES[0], CALENDAR_WRITE_SCOPE] });
 export function invalidGrant(error: unknown) { return error instanceof Error && "code" in error && error.code === "OAUTH_RESPONSE_BODY_ERROR" && "error" in error && error.error === "invalid_grant"; }
 export type Provider = typeof googleProvider;
