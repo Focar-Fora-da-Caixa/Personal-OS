@@ -41,6 +41,7 @@ test("measurable goals: creation resets, exact quantity/money progress, history 
     await expect(page.getByRole("region",{name:"Progresso da meta",exact:true})).toContainText("25% calculado");
     const stale=await context.newPage();await stale.goto(`/goals/${books.id}`);
     await stale.getByLabel("Quantidade atual (livros)",{exact:true}).fill("9");
+    await page.getByLabel("Título da meta",{exact:true}).fill("Rascunho preservado");
     await page.getByLabel("Quantidade atual (livros)",{exact:true}).fill("6");
     await page.getByRole("button",{name:"Registrar progresso",exact:true}).click();
     await expect(page.getByRole("region",{name:"Progresso da meta",exact:true})).toContainText("50% calculado");
@@ -48,6 +49,11 @@ test("measurable goals: creation resets, exact quantity/money progress, history 
     await expect(stale.getByRole("status")).toContainText("mudou em outra aba");
     await expect(stale.getByLabel("Quantidade atual (livros)",{exact:true})).toHaveValue("9");
     await stale.close();
+    await expect(page.getByLabel("Título da meta",{exact:true})).toHaveValue("Rascunho preservado");
+    await page.getByRole("button",{name:"Salvar meta",exact:true}).click();
+    await expect(page.locator("#goal-details").getByRole("status")).toContainText("mudou em outra aba");
+    await expect(page.getByLabel("Título da meta",{exact:true})).toHaveValue("Rascunho preservado");
+    page.once("dialog",dialog=>dialog.accept());await page.reload();
     await page.locator("#goal-progress-history > summary").click();
     await expect(page.locator("#goal-progress-history")).toContainText("Atual: 6 livros");
     await page.locator("#goal-progress-history details summary").first().click();

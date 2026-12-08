@@ -19,7 +19,7 @@ function GoalChoices({ options, selected }: { options: Options["goals"]; selecte
 }
 export function GoalForm({ value, options }: { value?: typeof goals.$inferSelect; options: Options }) {
   const initial={title:value?.title??"",areaId:value?.areaId??options.areas.find(area=>!area.archivedAt)?.id??"",description:value?.description??"",horizonMonths:value?.horizonMonths??6,dueDate:value?.dueDate??"",status:value?.status??"planned",manualProgress:value?.manualProgress??0,measurementType:value?.measurementType??"manual",baselineValue:String(Number(value?.baselineValue??0)),targetValue:String(Number(value?.targetValue??1)),currentValue:String(Number(value?.currentValue??0)),measurementUnit:value?.measurementUnit??""};
-  const {draft,setDraft,version,state,action,pending,disabled,submit}=useVersionedForm(initial,value?.version??0,goalAction,{resetOnSuccess:!value});
+  const {draft,setDraft,version,state,action,pending,disabled,submit}=useVersionedForm(initial,value?.version??0,goalAction,{resetOnSuccess:!value,syncOnVersionChange:!!value});
   let preview:number|undefined;try {preview=resolveMeasurement(draft).manualProgress;}catch{}
   const measured=draft.measurementType!=="manual",money=draft.measurementType==="money";
   return <form action={action} onSubmit={submit} className="entry-form"><input type="hidden" name="id" value={value?.id??""}/><input type="hidden" name="expectedVersion" value={version}/>

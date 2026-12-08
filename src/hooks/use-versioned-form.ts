@@ -7,10 +7,19 @@ import { useUnsavedChanges } from "./use-unsaved-changes";
 
 // Preserve drafts on validation/conflict responses; private text stays in memory.
 type SavedState = ActionState & { id?: string };
-export function useVersionedForm<D>(initial: D, initialVersion: number, save: (previous: SavedState, data: FormData) => Promise<SavedState>, options?: { resetOnSuccess?: boolean }) {
+export function useVersionedForm<D>(initial: D, initialVersion: number, save: (previous: SavedState, data: FormData) => Promise<SavedState>, options?: { resetOnSuccess?: boolean; syncOnVersionChange?: boolean }) {
   const hydrated = useHydrated();
   const [draft, setDraft] = useState(initial), [version, setVersion] = useState(initialVersion);
   const [baseline, setBaseline] = useState(() => JSON.stringify(initial));
+  const [seenVersion, setSeenVersion] = useState(initialVersion);
+  // Other editors on the page may refresh this record. Reconcile clean forms,
+  // but preserve dirty drafts with their old version so saving reports a conflict.
+  if (options?.syncOnVersionChange && seenVersion !== initialVersion) {
+    setSeenVersion(initialVersion);
+    if (JSON.stringify(draft) === baseline) {
+      setDraft(initial); setBaseline(JSON.stringify(initial)); setVersion(initialVersion);
+    }
+  }
   const [state, action, pending] = useActionState<SavedState, FormData>(async (previous, data) => {
     const snapshot = JSON.stringify(draft), result = await save(previous, data);
     if (result.status === "success") {
