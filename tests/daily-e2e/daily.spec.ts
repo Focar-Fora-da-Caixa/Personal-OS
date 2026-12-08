@@ -110,7 +110,7 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
     await expect(page.getByText("1 de 1 tarefas", { exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Abrir projeto", exact: true }).click();
     await page.getByRole("link", { name: "Meta do percurso", exact: true }).click();
-    await expect(page.getByText("Progresso informado: 20%.", { exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Progresso da meta", exact: true }).getByText("20% informado", { exact: true })).toBeVisible();
     const journey = page.getByRole("region", { name: "Percurso da meta", exact: true });
     await expect(journey.getByText("Sua meta ainda precisa de um prazo.", { exact: true })).toBeVisible();
     await expect(journey.getByRole("img", { name: "2 de 4 pilares presentes", exact: true })).toBeVisible();
@@ -179,7 +179,10 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
       await page.goto(route);
       for (const width of [360, 768, 1280, 1440]) {
         await page.setViewportSize({ width, height: 1000 });
-        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${route} em ${width}px`).toBeTruthy();
+        await page.evaluate(() => document.fonts.ready);
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        const overflow = await page.evaluate(() => ({ fits: document.documentElement.scrollWidth <= innerWidth, elements: Array.from(document.querySelectorAll("main *")).filter(element => element.getBoundingClientRect().right > innerWidth + 1).slice(0, 8).map(element => ({tag:element.tagName, className:element.className, width:element.getBoundingClientRect().width, right:element.getBoundingClientRect().right})) }));
+        expect(overflow.fits, `${route} em ${width}px: ${JSON.stringify(overflow.elements)}`).toBeTruthy();
       }
     }
     await page.goto("/");
@@ -269,7 +272,7 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
     await expect(page.getByRole("combobox", { name: "Área da vida", exact: true }).locator("option:checked")).toHaveText(`${linkedArea.name} (arquivada)`);
     await page.getByLabel("Progresso informado (%)", { exact: true }).fill("30");
     await page.getByRole("button", { name: "Salvar meta", exact: true }).click();
-    await expect(page.getByText("Progresso informado: 30%.", { exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Progresso da meta", exact: true }).getByText("30% informado", { exact: true })).toBeVisible();
     await page.goto("/goals");
     await expect(page.getByRole("combobox", { name: "Área da vida", exact: true }).locator(`option[value="${linkedArea.id}"]`)).toHaveCount(0);
     await page.goto(`/projects/${sharedTask.projectId}`);
@@ -304,7 +307,7 @@ test("uso diário, controles de teclado, metas, projetos e semana compartilhada"
     await goalHabits.getByRole("button", { name: "Registrar", exact: true }).click();
     await expect(goalHabits.getByText("Meta: 8 copos", { exact: true })).toBeVisible();
     await expect(goalHabits.getByLabel("Quantidade (copos)")).toHaveValue("5");
-    await expect(page.getByText("Progresso informado: 30%.", { exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Progresso da meta", exact: true }).getByText("30% informado", { exact: true })).toBeVisible();
     const habitRows = await db.select().from(s.habits).where(eq(s.habits.userId, userId));
     expect(habitRows).toHaveLength(1);
     expect((await db.select().from(s.habitLogs).where(eq(s.habitLogs.userId, userId))).filter(log => log.date === today)).toHaveLength(1);

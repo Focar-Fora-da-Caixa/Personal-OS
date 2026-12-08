@@ -1,3 +1,4 @@
+import { goalProgressInput,measurementSnapshot,resolveMeasurement,measurementChanged,measurementDefinitionChanged,type GoalMeasurement } from "./goal-measurement";
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, gte, isNotNull, isNull, lte, ne } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
@@ -39,12 +40,15 @@ export async function planningOptions(db: Database, userId: string) {
   return { areas, projects, goals };
 }
 export async function saveGoal(db: Database, userId: string, input: z.infer<typeof goalInput>) {
-  const { id: givenId, expectedVersion, archive, ...values } = input;
+  const { id: givenId, expectedVersion, archive, measurementType,baselineValue,targetValue,currentValue,measurementUnit,manualProgress,...baseValues } = input;
   const id = givenId || randomUUID();
   await db.transaction(async tx => {
     const [current] = givenId ? await tx.select().from(s.goals).where(and(eq(s.goals.userId, userId), eq(s.goals.id, givenId), isNull(s.goals.archivedAt))).for("update") : [];
     if (givenId && (!current || current.version !== expectedVersion)) throw conflict();
     await requireArea(tx, userId, input.areaId, current?.areaId);
+    const before=current?measurementSnapshot(current):undefined;
+    const after=resolveMeasurement({measurementType,baselineValue,targetValue,currentValue,measurementUnit,manualProgress},before);
+    const values={...baseValues,...after};
     if (!givenId) {
       if (expectedVersion !== 0 || archive === "yes") throw conflict();
       await tx.insert(s.goals).values({ id, userId, ...values });
@@ -52,6 +56,7 @@ export async function saveGoal(db: Database, userId: string, input: z.infer<type
       const [result] = await tx.update(s.goals).set({ ...values, version: expectedVersion + 1, archivedAt: archive === "yes" ? new Date() : null }).where(and(eq(s.goals.userId, userId), eq(s.goals.id, id), eq(s.goals.version, expectedVersion), isNull(s.goals.archivedAt)));
       if (result.affectedRows !== 1) throw conflict();
     }
+    if(!before||measurementChanged(before,after))await appendGoalProgress(tx,userId,id,before,after,expectedVersion+1);
   });
   return id;
 }
@@ -155,4 +160,28 @@ export async function changeProjectStatus(db: Database, userId: string, input: z
     const [result] = await tx.update(s.projects).set({ status:input.status,version:current.version+1 }).where(and(eq(s.projects.userId,userId),eq(s.projects.id,input.id),eq(s.projects.version,input.expectedVersion),isNull(s.projects.archivedAt)));
     if (result.affectedRows !== 1) throw conflict();
   });
+}
+
+
+type GoalTx=Parameters<Parameters<Database["transaction"]>[0]>[0];
+async function appendGoalProgress(tx:GoalTx,userId:string,goalId:string,before:GoalMeasurement|undefined,after:GoalMeasurement,version:number) {
+  await tx.insert(s.goalProgressEvents).values({id:randomUUID(),userId,goalId,kind:!before||measurementDefinitionChanged(before,after)?"configured":"updated",previousSnapshot:before??null,snapshot:after,sourceVersion:version});
+}
+export async function updateGoalProgress(db:Database,userId:string,input:z.infer<typeof goalProgressInput>) {
+  await db.transaction(async tx=>{
+    const [goal]=await tx.select().from(s.goals).where(and(eq(s.goals.userId,userId),eq(s.goals.id,input.id),isNull(s.goals.archivedAt))).for("update");
+    if(!goal||goal.version!==input.expectedVersion)throw conflict();
+    if(goal.status==="canceled")throw new DomainError("Reative a meta antes de registrar progresso.");
+    const before=measurementSnapshot(goal);
+    if(before.measurementType==="manual"&&input.manualProgress===undefined)throw new DomainError("Informe o percentual atual.");
+    if(before.measurementType!=="manual"&&input.currentValue==null)throw new DomainError("Informe o valor atual.");
+    const after=resolveMeasurement({...before,manualProgress:input.manualProgress??before.manualProgress,currentValue:input.currentValue??before.currentValue});
+    const [result]=await tx.update(s.goals).set({...after,version:goal.version+1}).where(and(eq(s.goals.userId,userId),eq(s.goals.id,goal.id),eq(s.goals.version,input.expectedVersion),isNull(s.goals.archivedAt)));
+    if(result.affectedRows!==1)throw conflict();
+    if(measurementChanged(before,after))await appendGoalProgress(tx,userId,goal.id,before,after,goal.version+1);
+  });
+}
+export async function readGoalProgressHistory(db:Database,userId:string,goalId:string,page=1) {
+  const safePage=Number.isSafeInteger(page)&&page>0?Math.min(page,10000):1;
+  return db.select().from(s.goalProgressEvents).where(and(eq(s.goalProgressEvents.userId,userId),eq(s.goalProgressEvents.goalId,goalId))).orderBy(desc(s.goalProgressEvents.sourceVersion)).limit(21).offset((safePage-1)*20);
 }

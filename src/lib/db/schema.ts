@@ -1,3 +1,4 @@
+import type { GoalMeasurement } from "@/features/planning/goal-measurement";
 import type { ReviewAnswers, ReviewMetrics } from "@/features/reviews/domain";
 import { sql } from "drizzle-orm";
 import { boolean, check, date, datetime, decimal, foreignKey, index, int, json, primaryKey, mediumtext, mysqlEnum, mysqlTable, text, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
@@ -123,11 +124,20 @@ export const goals = mysqlTable("goals", {
   dueDate: date("due_date", { mode: "string" }),
   status: mysqlEnum("status", ["planned", "active", "paused", "completed", "canceled"]).notNull().default("planned"),
   manualProgress: int("manual_progress").notNull().default(0),
+  measurementType: mysqlEnum("measurement_type", ["manual", "quantity", "money"]).notNull().default("manual"),
+  baselineValue: decimal("baseline_value", {precision:18,scale:6}), targetValue: decimal("target_value", {precision:18,scale:6}), currentValue: decimal("current_value", {precision:18,scale:6}), measurementUnit: varchar("measurement_unit", {length:40}),
   archivedAt: datetime("archived_at", { mode: "date", fsp: 3 }), version: int("version").notNull().default(1), ...timestamps(),
 }, t => [uniqueIndex("goals_owner_id_uq").on(t.userId, t.id),
   foreignKey({ name: "goals_area_fk", columns: [t.userId, t.areaId], foreignColumns: [areas.userId, areas.id] }),
   check("goals_progress_range", sql`${t.manualProgress} BETWEEN 0 AND 100`),
-  check("goals_horizon_positive", sql`${t.horizonMonths} > 0`)]);
+  check("goals_horizon_positive", sql`${t.horizonMonths} > 0`),
+  check("goals_measurement_valid", sql`(${t.measurementType} = 'manual' AND ${t.baselineValue} IS NULL AND ${t.targetValue} IS NULL AND ${t.currentValue} IS NULL AND ${t.measurementUnit} IS NULL) OR (${t.measurementType} <> 'manual' AND ${t.baselineValue} IS NOT NULL AND ${t.targetValue} IS NOT NULL AND ${t.currentValue} IS NOT NULL AND ${t.baselineValue} >= 0 AND ${t.targetValue} >= 0 AND ${t.currentValue} >= 0 AND ${t.baselineValue} <> ${t.targetValue} AND ${t.measurementUnit} IS NOT NULL AND CHAR_LENGTH(TRIM(${t.measurementUnit})) > 0 AND (${t.measurementType} <> 'money' OR (${t.measurementUnit} = 'BRL' AND MOD(${t.baselineValue}, 0.01) = 0 AND MOD(${t.targetValue}, 0.01) = 0 AND MOD(${t.currentValue}, 0.01) = 0)))`)]);
+
+export const goalProgressEvents = mysqlTable("goal_progress_events", {
+  id:id(),userId:userId().references(()=>user.id,{onDelete:"restrict"}),goalId:varchar("goal_id",{length:36}).notNull(),
+  kind:mysqlEnum("kind",["configured","updated"]).notNull(),previousSnapshot:json("previous_snapshot").$type<GoalMeasurement>(),snapshot:json("snapshot").$type<GoalMeasurement>().notNull(),
+  sourceVersion:int("source_version").notNull(),occurredAt:datetime("occurred_at",{mode:"date",fsp:3}).notNull().$defaultFn(()=>new Date()),
+},t=>[uniqueIndex("goal_progress_version_uq").on(t.userId,t.goalId,t.sourceVersion),foreignKey({name:"goal_progress_goal_fk",columns:[t.userId,t.goalId],foreignColumns:[goals.userId,goals.id]}).onDelete("cascade"),check("goal_progress_version_positive",sql`${t.sourceVersion} > 0`)]);
 
 export const projects = mysqlTable("projects", {
   id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }),

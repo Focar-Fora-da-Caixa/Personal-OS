@@ -99,6 +99,7 @@ export async function removeRecord(db: Database, userId: string, input: z.infer<
           await tx.delete(s.projectGoals).where(and(eq(s.projectGoals.userId, userId), eq(s.projectGoals.projectId, id)));
           break;
         case "goal":
+          await tx.delete(s.goalProgressEvents).where(and(eq(s.goalProgressEvents.userId,userId),eq(s.goalProgressEvents.goalId,id)));
           await tx.delete(s.skillGoals).where(and(eq(s.skillGoals.userId, userId), eq(s.skillGoals.goalId, id)));
           await tx.delete(s.journalGoals).where(and(eq(s.journalGoals.userId, userId), eq(s.journalGoals.goalId, id)));
           await tx.delete(s.taskGoals).where(and(eq(s.taskGoals.userId, userId), eq(s.taskGoals.goalId, id)));

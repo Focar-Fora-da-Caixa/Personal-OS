@@ -1,9 +1,10 @@
 "use server";
+import { goalProgressInput } from "./goal-measurement";
 import { dailyContext } from "@/features/daily/context";
 import type { ActionState } from "@/features/daily/domain";
 import { mutate } from "@/lib/server-action";
 import { goalInput, habitGoalsInput, projectInput, projectStatusInput, taskLinksInput, weekInput } from "./domain";
-import { saveGoal, saveHabitGoals, saveProject, changeProjectStatus, saveTaskLinks, saveWeek } from "./repository";
+import { saveGoal, updateGoalProgress, saveHabitGoals, saveProject, changeProjectStatus, saveTaskLinks, saveWeek } from "./repository";
 
 export async function goalAction(_state: ActionState, form: FormData) {
   const { db, userId } = await dailyContext();
@@ -30,4 +31,9 @@ export async function habitGoalsAction(_state: ActionState, form: FormData) {
 export async function projectStatusAction(_state: ActionState, form: FormData) {
   const { db,userId } = await dailyContext();
   return mutate(async () => { await changeProjectStatus(db,userId,projectStatusInput.parse(Object.fromEntries(form))); },"Status do projeto atualizado.");
+}
+
+export async function goalProgressAction(_state:ActionState,form:FormData) {
+  const {db,userId}=await dailyContext();
+  return mutate(async()=>{await updateGoalProgress(db,userId,goalProgressInput.parse(Object.fromEntries(form)));},"Progresso atualizado.");
 }
