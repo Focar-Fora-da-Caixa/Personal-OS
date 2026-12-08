@@ -1,6 +1,6 @@
 # Interface e componentes — versão 0.1
 
-Especificação de interface, ainda sem telas implementadas ou identidade visual aprovada. Produto desktop como uso principal; estrutura responsiva desde a fundação. Direção: clareza, tipografia legível, superfícies neutras, contraste forte e pouco ruído.
+Especificação inicial de interface. As seções 1–7 registram contratos e direção propostos; a implementação e suas lacunas são acompanhadas em [Pendências do escopo](41-pendencias-do-escopo.md). O padrão compartilhado já implementado está registrado na seção 8. Produto desktop como uso principal; estrutura responsiva desde a fundação. Direção: clareza, tipografia legível, superfícies neutras, contraste forte e pouco ruído.
 
 ## 1. Navegação e rotas
 
@@ -102,3 +102,20 @@ Busca começa por texto com filtros e agrupamento por tipo, incluindo diário e 
 Notificações inicialmente dentro do app, com resumo e preferências por categoria. Web push é opt-in posterior, com permissão solicitada por ação do usuário, quiet hours e deduplicação. Não prometer alertas com navegador fechado antes de entregar infraestrutura correspondente. Não duplicar automaticamente lembrete já gerenciado no Google Calendar. Conteúdo financeiro e diário não aparece em push por padrão.
 
 O layout final, paleta e densidade serão avaliados no primeiro protótipo navegável; não bloqueiam modelagem e regras de domínio.
+
+
+## 8. Padrão implementado de rolagem e interação — 08/12/2026
+
+Os estilos compartilhados em `src/app/globals.css` centralizam este padrão; novos módulos devem reutilizá-lo.
+
+- A raiz do documento reserva o espaço da barra com `scrollbar-gutter: stable`. Telas curtas/longas e abertura de diálogos mantêm a largura útil. Não compensar o scrollbar com padding calculado em JavaScript, larguras fixas diferentes por página ou `100vw` em wrappers do conteúdo.
+- Barras nativas usam espessura fina e cores do tema, incluindo rolagem principal, sidebar, quadros, grades/planilhas, agenda, diálogos, textareas e seletores que aceitam personalização. Regiões verticais conhecidas também reservam seu espaço interno. A planilha original mantém thumb de contraste adequado à sua superfície branca, mesmo no tema escuro.
+- Fallback WebKit somente onde a cor padrão não é suportada, com mouse/pointer fino; não forçar barras clássicas no toque. A aparência final continua sujeita ao navegador e ao sistema, especialmente barras sobrepostas móveis, conforme [MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/scrollbar-gutter) e [Chrome](https://developer.chrome.com/docs/css-ui/scrollbar-styling).
+- Alto contraste devolve espessura/cores ao sistema. Não usar `scrollbar-width: none`, esconder conteúdo transbordado ou substituir a rolagem por uma simulação JavaScript para mascarar problemas de layout.
+- Ações padrão usam `.button.primary` ou `.button.quiet`, em botão ou link semântico. Links de ação usam `.text-link`; ícones seguem os componentes existentes. Campos novos usam o estilo compartilhado dos formulários.
+- Hover em dispositivos com mouse/pointer fino: primário escurece suavemente, secundário recebe fundo/borda/cor de destaque; links, alternadores, controles por ícone e calendários têm feedback correspondente. Hover não altera padding, espessura de borda nem dimensões. Botões desativados ficam fora desses estados.
+- Foco por teclado preserva o contorno visível global e as exceções acessíveis dos componentes. Feedback não depende de hover. Transições adicionais respeitam a preferência de movimento reduzido; não acrescentar movimento de layout ao passar o mouse.
+
+Verificação em navegador local com scrollbars nativos visíveis: largura/posição do conteúdo antes/depois do overflow, tela curta versus longa, diálogo de apelido sobre tela longa, menu mobile em 390/768 px, temas claro/escuro, cores forçadas, hover em link/botão, controle desativado, foco por teclado e rolagem horizontal do quadro. Os testes esperam o conteúdo pronto e a viewport estabilizada, sem medir a tela de loading como se fosse a tela final.
+
+Capturas e resultados usam contas sintéticas no banco isolado. Teste no iPhone físico permanece separado. Esta padronização não exige SQL, variável de ambiente ou dependência nova.
