@@ -1,4 +1,6 @@
 "use client";
+import { useVersionedForm } from "@/hooks/use-versioned-form";
+import { durationLabel, MAX_TASK_DURATION_MINUTES } from "../task-duration";
 import { ContextHelp } from "@/components/ui/context-help";
 
 
@@ -32,7 +34,7 @@ export function CaptureForm({ date = "", projectId = "", goalId = "" }: { date?:
   </form>;
 }
 
-export type TaskView = { id: string; title: string; description: string | null; status: "inbox" | "todo" | "in_progress" | "done" | "canceled"; scheduledDate: string | null; version: number };
+export type TaskView = { id: string; title: string; description: string | null; status: "inbox" | "todo" | "in_progress" | "done" | "canceled"; scheduledDate: string | null; scheduledTime?: string | null; durationMinutes?: number | null; version: number };
 export function TaskRow({ task, today }: { task: TaskView; today: string }) {
   const [state, action, pending] = useActionState(taskAction, initialState);
   const overdue = !!task.scheduledDate && task.scheduledDate < today && task.status !== "done" && task.status !== "canceled";
@@ -40,19 +42,21 @@ export function TaskRow({ task, today }: { task: TaskView; today: string }) {
     <form action={action} className="task-toggle"><input type="hidden" name="id" value={task.id} /><input type="hidden" name="expectedVersion" value={task.version} /><input type="hidden" name="title" value={task.title} /><input type="hidden" name="description" value={task.description ?? ""} /><input type="hidden" name="scheduledDate" value={task.scheduledDate ?? ""} /><input type="hidden" name="status" value={task.status === "done" ? "todo" : "done"} />
       <button className="completion-button" aria-label={`${task.status === "done" ? "Reabrir" : "Concluir"} ${task.title}`} aria-pressed={task.status === "done"} disabled={pending}>{task.status === "done" && <Check size={16} aria-hidden="true" />}</button>
     </form>
-    <div className="task-body"><strong>{task.title}</strong><div className="task-meta"><span className={task.status === "done" ? "status-tone" : undefined} data-tone={task.status === "done" ? "success" : undefined}>{({ inbox: "Inbox", todo: "A fazer", in_progress: "Em andamento", done: "Concluída", canceled: "Cancelada" })[task.status]}</span><span className={overdue ? "status-tone" : undefined} data-tone={overdue ? "danger" : undefined}>{overdue && "Atrasada · "}{task.scheduledDate === today ? "Hoje" : task.scheduledDate ? task.scheduledDate.split("-").reverse().join("/") : "Sem data"}</span></div><Link className="text-link task-context-link" href={`/tasks/${task.id}`}>Área, projeto e metas</Link><Feedback state={state} />
+    <div className="task-body"><strong>{task.title}</strong><div className="task-meta"><span className={task.status === "done" ? "status-tone" : undefined} data-tone={task.status === "done" ? "success" : undefined}>{({ inbox: "Inbox", todo: "A fazer", in_progress: "Em andamento", done: "Concluída", canceled: "Cancelada" })[task.status]}</span><span className={overdue ? "status-tone" : undefined} data-tone={overdue ? "danger" : undefined}>{overdue && "Atrasada · "}{task.scheduledDate === today ? "Hoje" : task.scheduledDate ? task.scheduledDate.split("-").reverse().join("/") : "Sem data"}</span>{(task.scheduledTime || task.durationMinutes) && <span className="task-time-label">{task.scheduledTime && `${task.scheduledTime} · `}{task.durationMinutes && durationLabel(task.durationMinutes)}</span>}</div><Link className="text-link task-context-link" href={`/tasks/${task.id}`}>Área, projeto e metas</Link><Feedback state={state} />
       <details className="task-details"><summary>Editar e planejar</summary><TaskEditor key={task.version} task={task} /><RemovalLink kind="task" id={task.id} /></details>
     </div>
   </li>;
 }
 function TaskEditor({ task }: { task: TaskView }) {
-  const [state, action, pending] = useActionState(taskAction, initialState);
-  return <form className="entry-form" action={action}>
-    <input type="hidden" name="id" value={task.id} /><input type="hidden" name="expectedVersion" value={task.version} />
-    <label>Tarefa<input name="title" defaultValue={task.title} maxLength={240} required /></label>
-    <label>Descrição<textarea name="description" defaultValue={task.description ?? ""} maxLength={20000} rows={3} /></label>
-    <div className="field-pair"><label>Planejada para<input name="scheduledDate" type="date" defaultValue={task.scheduledDate ?? ""} min="1900-01-01" max="2199-12-31" /></label><label>Status<select name="status" defaultValue={task.status}><option value="inbox">Inbox</option><option value="todo">A fazer</option><option value="in_progress">Em andamento</option><option value="done">Concluída</option><option value="canceled">Cancelada</option></select></label></div>
-    <div className="form-actions"><button className="button primary" disabled={pending}>Salvar tarefa</button><button className="button quiet" name="archive" value="yes" disabled={pending}>Arquivar</button></div><Feedback state={state} />
+  const { draft, setDraft, state, action, submit, disabled, pending, version } = useVersionedForm({ title: task.title, description: task.description ?? "", scheduledDate: task.scheduledDate ?? "", scheduledTime: task.scheduledTime ?? "", durationMinutes: task.durationMinutes == null ? "" : String(task.durationMinutes), status: task.status }, task.version, taskAction);
+  return <form className="entry-form" action={action} onSubmit={submit}>
+    <input type="hidden" name="id" value={task.id} /><input type="hidden" name="expectedVersion" value={version} />
+    <fieldset className="task-editor-fields" disabled={disabled}>
+    <label>Tarefa<input name="title" value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} maxLength={240} required /></label>
+    <label>Descrição<textarea name="description" value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })} maxLength={20000} rows={3} /></label>
+    <div className="field-pair"><label>Planejada para<input name="scheduledDate" type="date" value={draft.scheduledDate} onChange={e => setDraft({ ...draft, scheduledDate: e.target.value, scheduledTime: e.target.value ? draft.scheduledTime : "" })} min="1900-01-01" max="2199-12-31" /></label><label>Status<select aria-label="Status" name="status" value={draft.status} onChange={e => setDraft({ ...draft, status: e.target.value as TaskView["status"] })}><option value="inbox">Inbox</option><option value="todo">A fazer</option><option value="in_progress">Em andamento</option><option value="done">Concluída</option><option value="canceled">Cancelada</option></select></label></div>
+    <div className="field-pair"><label>Horário<input name="scheduledTime" type="time" value={draft.scheduledTime} onChange={e => setDraft({ ...draft, scheduledTime: e.target.value })} disabled={!draft.scheduledDate} step={60} /></label><label>Duração (min)<input name="durationMinutes" type="number" min={1} max={MAX_TASK_DURATION_MINUTES} step={1} value={draft.durationMinutes} onChange={e => setDraft({ ...draft, durationMinutes: e.target.value })} required={!!draft.scheduledTime} /></label></div>
+    </fieldset><div className="form-actions"><button className="button primary" disabled={disabled}>{pending ? "Salvando…" : "Salvar tarefa"}</button><button className="button quiet" name="archive" value="yes" disabled={disabled}>Arquivar</button><ContextHelp label="Horário e duração">A duração é uma estimativa, mesmo sem data ou horário. Para reservar um bloco no calendário, preencha data, horário e duração. Os horários seguem o fuso das suas configurações. O bloco fica no app e não cria eventos no Google ou iCloud. Remover a data também remove o horário; a estimativa é mantida.</ContextHelp></div><Feedback state={state} />
   </form>;
 }
 export function PlanForm({ date, version, notes, slots, tasks }: { date: string; version: number; notes: string; slots: string[]; tasks: TaskView[] }) {

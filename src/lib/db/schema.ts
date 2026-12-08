@@ -170,6 +170,7 @@ export const tasks = mysqlTable("tasks", {
   recurrenceRuleId: varchar("recurrence_rule_id", { length: 36 }), occurrenceDate: date("occurrence_date", { mode: "string" }),
   status: mysqlEnum("status", ["inbox", "todo", "in_progress", "done", "canceled"]).notNull().default("inbox"),
   scheduledDate: date("scheduled_date", { mode: "string" }),
+  scheduledTime: varchar("scheduled_time", { length: 5 }), durationMinutes: int("duration_minutes"),
   completedAt: datetime("completed_at", { mode: "date", fsp: 3 }),
   archivedAt: datetime("archived_at", { mode: "date", fsp: 3 }),
   version: int("version").notNull().default(1), ...timestamps(),
@@ -178,6 +179,9 @@ export const tasks = mysqlTable("tasks", {
   foreignKey({ name: "tasks_recurrence_fk", columns: [t.userId, t.recurrenceRuleId], foreignColumns: [taskRecurrenceRules.userId, taskRecurrenceRules.id] }),
   check("tasks_occurrence_pair", sql`(${t.recurrenceRuleId} IS NULL AND ${t.occurrenceDate} IS NULL) OR (${t.recurrenceRuleId} IS NOT NULL AND ${t.occurrenceDate} IS NOT NULL)`),
   check("tasks_completion", sql`(${t.status} = 'done' AND ${t.completedAt} IS NOT NULL) OR (${t.status} <> 'done' AND ${t.completedAt} IS NULL)`),
+  check("tasks_clock_format", sql`${t.scheduledTime} IS NULL OR ${t.scheduledTime} REGEXP '^([01][0-9]|2[0-3]):[0-5][0-9]$'`),
+  check("tasks_duration_range", sql`${t.durationMinutes} IS NULL OR ${t.durationMinutes} BETWEEN 1 AND 1440`),
+  check("tasks_clock_requires_period", sql`${t.scheduledTime} IS NULL OR (${t.scheduledDate} IS NOT NULL AND ${t.durationMinutes} IS NOT NULL)`),
   check("tasks_version_positive", sql`${t.version} > 0`),
   foreignKey({ name: "tasks_area_fk", columns: [t.userId, t.areaId], foreignColumns: [areas.userId, areas.id] }),
   foreignKey({ name: "tasks_project_fk", columns: [t.userId, t.projectId], foreignColumns: [projects.userId, projects.id] })]);
@@ -191,7 +195,7 @@ export const taskGoals = mysqlTable("task_goals", {
 export const taskEvents = mysqlTable("task_events", {
   id: id(), userId: userId(), taskId: varchar("task_id", { length: 36 }).notNull(),
   kind: varchar("kind", { length: 30 }).notNull(),
-  details: json("details").$type<{ status: string; scheduledDate: string | null }>().notNull(),
+  details: json("details").$type<{ status: string; scheduledDate: string | null; scheduledTime?: string | null; durationMinutes?: number | null }>().notNull(),
   recordedAt: datetime("recorded_at", { mode: "date", fsp: 3 }).notNull().$defaultFn(() => new Date()),
 }, t => [foreignKey({ columns: [t.userId, t.taskId], foreignColumns: [tasks.userId, tasks.id] }), index("task_events_owner_idx").on(t.userId, t.taskId)]);
 

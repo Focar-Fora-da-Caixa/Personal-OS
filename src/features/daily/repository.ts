@@ -1,3 +1,4 @@
+import { resolveTaskTiming, taskTimeRange, type TaskTimingPatch } from "./task-timing";
 import { habitRecordingMode, validateHabitRecording, type HabitRecordingMode } from "./habit-recording";
 import { habitPeriod, sumQuantities, quantityUnits, type HabitFrequency } from "./habit-period";
 import { randomUUID } from "node:crypto";
@@ -38,12 +39,17 @@ export async function captureTask(db: Database, userId: string, input: { title: 
   });
   return id;
 }
-export async function updateTask(db: Database, userId: string, input: { id: string; expectedVersion: number; title: string; description: string; scheduledDate: string | null; status: typeof s.tasks.$inferSelect.status; archive: "yes" | "no" }) {
+export async function updateTask(db: Database, userId: string, input: { id: string; expectedVersion: number; title: string; description: string; scheduledDate: string | null; status: typeof s.tasks.$inferSelect.status; archive: "yes" | "no" } & TaskTimingPatch) {
   await db.transaction(async tx => {
     const [current] = await tx.select().from(s.tasks).where(and(eq(s.tasks.userId, userId), eq(s.tasks.id, input.id), isNull(s.tasks.archivedAt))).for("update");
     if (!current || current.version !== input.expectedVersion) throw conflict();
     const status = input.scheduledDate && input.status === "inbox" ? "todo" : input.status;
-    const [result] = await tx.update(s.tasks).set({ title: input.title, description: input.description, scheduledDate: input.scheduledDate, status,
+    const timing = resolveTaskTiming(input.scheduledDate, input, current);
+    if (timing.scheduledTime && (current.scheduledDate !== input.scheduledDate || current.scheduledTime !== timing.scheduledTime || current.durationMinutes !== timing.durationMinutes)) {
+      const [settings] = await tx.select({ timezone: s.preferences.timezone }).from(s.preferences).where(eq(s.preferences.userId, userId));
+      taskTimeRange(input.scheduledDate!, timing, settings?.timezone ?? "America/Sao_Paulo");
+    }
+    const [result] = await tx.update(s.tasks).set({ title: input.title, description: input.description, scheduledDate: input.scheduledDate, ...timing, status,
       completedAt: status === "done" ? current.completedAt ?? new Date() : null,
       archivedAt: input.archive === "yes" ? new Date() : null, version: current.version + 1,
     }).where(and(eq(s.tasks.userId, userId), eq(s.tasks.id, input.id), eq(s.tasks.version, input.expectedVersion)));
@@ -56,7 +62,7 @@ export async function updateTask(db: Database, userId: string, input: { id: stri
         if (input.archive === "yes" || status === "canceled" || !input.scheduledDate || input.scheduledDate < week.startsOn || input.scheduledDate > week.endsOn) await tx.delete(s.weeklyPriorities).where(and(eq(s.weeklyPriorities.userId, userId), eq(s.weeklyPriorities.planId, priority.planId), eq(s.weeklyPriorities.taskId, input.id)));
       }
     }
-    await tx.insert(s.taskEvents).values({ id: randomUUID(), userId, taskId: input.id, kind: input.archive === "yes" ? "archived" : "updated", details: { status, scheduledDate: input.scheduledDate } });
+    await tx.insert(s.taskEvents).values({ id: randomUUID(), userId, taskId: input.id, kind: input.archive === "yes" ? "archived" : "updated", details: { status, scheduledDate: input.scheduledDate, ...timing } });
   });
 }
 

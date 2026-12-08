@@ -22,6 +22,8 @@ export function useVersionedForm<D>(initial: D, initialVersion: number, save: (p
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | HTMLInputElement | null;
+    if (submitter?.name) data.append(submitter.name, submitter.value);
     startTransition(() => action(data));
   }
   return { submit, draft, setDraft, version, state, action, pending, disabled: pending || !hydrated };

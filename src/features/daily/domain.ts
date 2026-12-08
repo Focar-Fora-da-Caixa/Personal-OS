@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_TASK_DURATION_MINUTES } from "./task-duration";
 
 export const civilDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => {
   const date = new Date(`${value}T12:00:00Z`);
@@ -24,7 +25,9 @@ export function isHabitDay(schedule: { effectiveFrom: string; effectiveUntil: st
 
 const optionalDate = z.preprocess(value => value === "" ? null : value, civilDate.nullable());
 export const captureInput = z.object({ goalId: z.union([z.uuid(), z.literal("")]).optional().transform(value => value || null), title: z.string().trim().min(1).max(240), scheduledDate: optionalDate, projectId: z.union([z.uuid(), z.literal("")]).optional().transform(value => value || null) });
-export const taskInput = z.object({ id: z.uuid(), expectedVersion: z.coerce.number().int().positive(), title: z.string().trim().min(1).max(240), description: z.string().trim().max(20000), scheduledDate: optionalDate, status: z.enum(["inbox", "todo", "in_progress", "done", "canceled"]), archive: z.enum(["yes", "no"]).default("no") });
+const optionalClock = z.preprocess(value => value === "" ? null : value, z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().optional());
+const optionalDuration = z.preprocess(value => value === "" ? null : value, z.coerce.number().int().min(1).max(MAX_TASK_DURATION_MINUTES).nullable().optional());
+export const taskInput = z.object({ id: z.uuid(), expectedVersion: z.coerce.number().int().positive(), title: z.string().trim().min(1).max(240), description: z.string().trim().max(20000), scheduledDate: optionalDate, scheduledTime: optionalClock, durationMinutes: optionalDuration, status: z.enum(["inbox", "todo", "in_progress", "done", "canceled"]), archive: z.enum(["yes", "no"]).default("no") });
 export const planInput = z.object({ date: civilDate, expectedVersion: z.coerce.number().int().nonnegative(), notes: z.string().trim().max(20000), main: z.union([z.uuid(), z.literal("")]), secondary1: z.union([z.uuid(), z.literal("")]), secondary2: z.union([z.uuid(), z.literal("")]), secondary3: z.union([z.uuid(), z.literal("")]) }).refine(value => {
   const ids = [value.main, value.secondary1, value.secondary2, value.secondary3].filter(Boolean);
   return ids.length === new Set(ids).size;

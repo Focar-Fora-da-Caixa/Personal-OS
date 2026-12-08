@@ -141,6 +141,13 @@
       "when": 1796602178410,
       "tag": "0019_melted_jack_flag",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "5",
+      "when": 1796689148730,
+      "tag": "0020_foamy_cardiac",
+      "breakpoints": true
     }
   ]
 }

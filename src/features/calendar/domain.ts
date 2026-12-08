@@ -30,7 +30,7 @@ export function calendarMonthWindow(date: string, timezone: string, weekStartsOn
 const point = z.object({ date: z.string().optional(), dateTime: z.string().optional(), timeZone: z.string().optional() });
 export const eventSchema = z.object({ id: z.string(), status: z.string().optional(), summary: z.string().optional(), location: z.string().optional(),
   htmlLink: z.string().optional(), start: point.optional(), end: point.optional() });
-export type CalendarEvent = { key: string; editHref?: string; title: string; location: string | null; href: string | null; allDay: boolean; start: number; end: number; days: string[]; time: string; endTime: string; startDay: string; endDay: string };
+export type CalendarEvent = { key: string; editHref?: string; task?: { id: string; status: string; durationMinutes: number }; title: string; location: string | null; href: string | null; allDay: boolean; start: number; end: number; days: string[]; time: string; endTime: string; startDay: string; endDay: string };
 export function safeEventLink(input?: string) {
   try { const u = new URL(input!); return u.protocol === "https:" && !u.username && !u.password && !u.port && (u.hostname === "calendar.google.com" || (u.hostname === "www.google.com" && u.pathname.startsWith("/calendar/"))) ? u.href : null; } catch { return null; }
 }

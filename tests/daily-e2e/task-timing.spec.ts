@@ -1,0 +1,68 @@
+import { randomUUID } from "node:crypto";
+import { test, expect } from "./existing-workspace";
+import { serializeSignedCookie } from "better-call";
+import mysql from "mysql2/promise";
+import { drizzle } from "drizzle-orm/mysql2";
+import { eq } from "drizzle-orm";
+import * as s from "../../src/lib/db/schema";
+import { TEST_SECRET } from "../../playwright.daily.config";
+import { todayIn, shiftDate } from "../../src/features/daily/domain";
+import { credentialContext, digest, seal } from "../../src/features/calendar/crypto";
+import { CALENDAR_SCOPES } from "../../src/features/calendar/provider";
+
+test("task blocks: no connection required, shared agendas, private records, completion, estimate and archive", async ({ page, context }, info) => {
+  test.setTimeout(90000);
+  const url = new URL(process.env.DATABASE_URL || "http://invalid"); expect(["localhost", "127.0.0.1"].includes(url.hostname) && url.pathname.endsWith("_test")).toBeTruthy();
+  const client = await mysql.createConnection({ uri: url.toString(), timezone: "Z" }), db = drizzle({ client, schema: s, mode: "default" });
+  const owner = randomUUID(), other = randomUUID(), token = randomUUID(), google = randomUUID(), apple = randomUUID(), day = todayIn("America/Sao_Paulo");
+  try {
+    await db.insert(s.user).values([owner, other].map(id => ({ id, name: "Task timing UI", email: id + "@example.com", emailVerified: true })));
+    await db.insert(s.account).values({ id: randomUUID(), userId: owner, providerId: "google", accountId: owner });
+    await db.insert(s.preferences).values({ userId: owner, nickname: "Teste", timezone: "America/Sao_Paulo" });
+    await db.insert(s.session).values({ id: randomUUID(), userId: owner, token, expiresAt: new Date(Date.now() + 3600000) });
+    await db.insert(s.tasks).values({ id: randomUUID(), userId: other, title: "Bloco privado de outra conta", status: "todo", scheduledDate: day, scheduledTime: "10:30", durationMinutes: 60 });
+    const cookie = await serializeSignedCookie("better-auth.session_token", token, TEST_SECRET, { path: "/" });
+    await context.addCookies([{ name: "better-auth.session_token", value: cookie.split(";")[0].split("=").slice(1).join("="), url: "http://127.0.0.1:3100", httpOnly: true, sameSite: "Lax" }]);
+    await page.goto("/inbox"); await page.getByLabel("Nova tarefa", { exact: true }).fill("Bloco de trabalho do app"); await page.getByRole("button", { name: "Adicionar tarefa", exact: true }).click();
+    const row = page.locator(".task-row").filter({ hasText: "Bloco de trabalho do app" });
+    await row.getByText("Editar e planejar", { exact: true }).click(); await row.getByLabel("Planejada para", { exact: true }).fill(day); await row.getByLabel("Horário", { exact: true }).fill("10:30"); await row.getByLabel("Duração (min)", { exact: true }).fill("180"); await row.getByRole("button", { name: "Salvar tarefa", exact: true }).click();
+    await expect(row).toHaveCount(0);
+    await page.goto(`/calendar?provider=tasks&view=day&date=${day}`);
+    let grid = page.getByRole("region", { name: "Grade diária de horários", exact: true });
+    await expect(grid.locator(".calendar-time-event")).toHaveCount(1); await expect(grid).not.toContainText("Bloco privado de outra conta");
+    await grid.getByRole("button", { name: /^Tarefa: Bloco de trabalho do app/ }).click();
+    const details = page.getByRole("region", { name: "Detalhes da tarefa", exact: true }); await expect(details).toContainText("3h estimados");
+    await details.getByRole("link", { name: "Abrir tarefa", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bloco de trabalho do app");
+    await page.getByRole("button", { name: "Concluir Bloco de trabalho do app", exact: true }).click(); await expect(page.getByRole("button", { name: "Reabrir Bloco de trabalho do app", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await page.goto(`/calendar?provider=tasks&view=day&date=${day}`); await expect(page.locator(".calendar-time-event")).toHaveAttribute("data-task-status", "done");
+    await page.goto(`/daily?date=${day}`); await expect(page.locator(".task-workload")).toContainText("3h estimados"); await expect(page.locator(".planning-agenda")).toContainText("Bloco de trabalho do app");
+    await page.goto("/"); await expect(page.locator(".home-agenda")).toContainText("Bloco de trabalho do app");
+    await db.insert(s.googleConnections).values({ id: google, userId: owner, subject: owner, state: "active", generation: 1, version: 1, scopes: CALENDAR_SCOPES, accessToken: seal(TEST_SECRET, credentialContext(owner, google, 1, "access"), "calendar-combined-test-token"), expiresAt: new Date(Date.now() + 3600000) });
+    await db.insert(s.googleCalendarSelections).values({ connectionId: google, calendarId: "monthly_calendar_test", calendarKey: digest("monthly_calendar_test"), title: "Trabalho" });
+    const appleCalendar = "https://caldav.icloud.com/combined/calendars/personal/";
+    await db.insert(s.icloudConnections).values({ id: apple, userId: owner, email: "apple@example.com", state: "active", generation: 1, version: 1, credentials: seal(TEST_SECRET, credentialContext(owner, apple, 1, "icloud:credentials"), JSON.stringify({ email: "apple@example.com", password: "aaaa-bbbb-cccc-dddd", homeUrl: "https://caldav.icloud.com/combined/calendars/" })) });
+    await db.insert(s.icloudCalendarSelections).values({ connectionId: apple, calendarId: appleCalendar, calendarKey: digest(appleCalendar), title: "Pessoal" });
+    await page.goto(`/calendar?view=day&date=${day}`); grid = page.getByRole("region", { name: "Grade diária de horários", exact: true });
+    await expect(grid.locator(".calendar-time-event")).toHaveCount(3); await expect(grid).toContainText("Compromisso Google integrado"); await expect(grid).toContainText("Compromisso Apple integrado");
+    await grid.evaluate(node => { node.scrollTop = 9 * 64; node.scrollIntoView({ block: "center" }); }); await grid.screenshot({ path: info.outputPath("task-calendar-desktop.png") });
+    await page.getByRole("navigation", { name: "Conta da agenda", exact: true }).getByRole("link", { name: "Google Calendar", exact: true }).click(); await expect(page.locator(".calendar-time-event")).toHaveCount(1); await expect(page.locator(".calendar-time-event")).not.toContainText("Bloco de trabalho do app");
+    await page.goto(`/calendar?provider=tasks&view=day&date=${day}`); await page.setViewportSize({ width: 390, height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+    await page.getByRole("heading", { level: 1 }).click(); await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: info.outputPath("task-calendar-mobile.png"), fullPage: false });
+    grid = page.getByRole("region", { name: "Grade diária de horários", exact: true }); await grid.evaluate(node => { node.scrollTop = 9 * 64; node.scrollIntoView({ block: "center" }); }); await grid.screenshot({ path: info.outputPath("task-block-mobile.png") });
+    const [task] = (await db.select().from(s.tasks).where(eq(s.tasks.userId, owner))).filter(task => task.title === "Bloco de trabalho do app");
+    await page.goto(`/tasks/${task.id}`); await page.getByText("Editar e planejar", { exact: true }).click(); await page.getByLabel("Planejada para", { exact: true }).fill(""); await expect(page.getByLabel("Horário", { exact: true })).toHaveValue(""); await page.getByRole("button", { name: "Salvar tarefa", exact: true }).click();
+    await expect(page.locator(".task-time-label")).toHaveText("3h");
+    await page.goto(`/calendar?provider=tasks&view=day&date=${day}`); await expect(page.locator(".calendar-time-event")).toHaveCount(0);
+    const [cleared] = await db.select().from(s.tasks).where(eq(s.tasks.id, task.id)); expect(cleared.scheduledTime).toBeNull(); expect(cleared.durationMinutes).toBe(180);
+    await page.goto(`/tasks/${task.id}`); await page.getByText("Editar e planejar", { exact: true }).click(); await page.getByLabel("Planejada para", { exact: true }).fill(day); await page.getByLabel("Horário", { exact: true }).fill("23:30"); await page.getByLabel("Duração (min)", { exact: true }).fill("90"); await page.getByRole("button", { name: "Salvar tarefa", exact: true }).click();
+    await expect(page.locator(".task-time-label")).toContainText("23:30");
+    await page.getByText("Editar e planejar", { exact: true }).click(); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy(); await page.getByRole("heading", { level: 1 }).click(); await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: info.outputPath("task-editor-mobile.png"), fullPage: true });
+    await page.goto(`/calendar?provider=tasks&view=day&date=${shiftDate(day, 1)}`); await expect(page.locator(".calendar-time-event")).toContainText("00:00 – 01:00");
+    await page.goto(`/tasks/${task.id}`); await page.getByText("Editar e planejar", { exact: true }).click(); await page.getByRole("button", { name: "Arquivar", exact: true }).click(); await expect(page.getByRole("heading", { name: "Registro preservado", exact: true })).toBeVisible();
+    await page.goto(`/calendar?provider=tasks&view=day&date=${day}`); await expect(page.locator(".calendar-time-event")).toHaveCount(0);
+    expect((await db.select().from(s.tasks).where(eq(s.tasks.userId, owner))).length).toBe(1);
+  } finally {
+    for (const userId of [owner, other]) { for (const table of [s.taskEvents, s.tasks, s.financeCategories, s.personalValues, s.areas]) await db.delete(table).where(eq(table.userId, userId)); await db.delete(s.user).where(eq(s.user.id, userId)); } await client.end();
+  }
+});
