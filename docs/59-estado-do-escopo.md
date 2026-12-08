@@ -21,7 +21,7 @@ O resultado ponderado arredonda para 70%. A faixa expressa a incerteza de requis
 
 ## Maiores pendências
 
-- Metas por quantidade/valor, frequência e marcos, hierarquia e visualizações adicionais. Quantidade/valor e histórico estão preparados na entrega 60, aguardando SQL 0021 e publicação; ainda não entram como publicados nesta estimativa.
+- Metas por quantidade/valor, frequência e marcos, hierarquia e visualizações adicionais. Quantidade/valor e histórico estão implementados na entrega 60; a importação do SQL 0021 foi confirmada em 08/12/2026 e liberou a publicação. Esta estimativa de 70% é o retrato anterior à publicação dessa entrega.
 - Notificações e preferências de lembretes.
 - Sincronização periódica, filas, conflitos e regras completas entre fontes externas.
 - Relatórios financeiros, objetivos financeiros e integração mais ampla com as metas.

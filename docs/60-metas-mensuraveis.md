@@ -1,6 +1,6 @@
 # Metas mensuráveis
 
-Estado: preparado em branch própria; **não publicado, aguardando importação confirmada do SQL 0021**. Esta entrega cobre quantidade e valor, com histórico; frequência, marcos e hierarquia continuam pendentes.
+Estado: implementação concluída, com importação do SQL 0021 confirmada pelo usuário em 08/12/2026. Entrega liberada para publicação; o resultado operacional é registrado no manifesto local de release. Esta entrega cobre quantidade e valor, com histórico; frequência, marcos e hierarquia continuam pendentes.
 
 ## Uso
 
@@ -22,7 +22,7 @@ O histórico recolhido mostra até 20 eventos por página, com valores anteriore
 
 ## Publicação
 
-Arquivo incremental local: `docs/local/releases/personal-os-measurable-goals-0021-20261208.sql`. Parte exatamente do journal 0000–0020 e verifica esse ponto antes do DDL. Selecionar o banco `u278354893_personal_os` no phpMyAdmin e interromper no primeiro erro. Não repetir depois de falha parcial. O código fica fora de main até a confirmação explícita da importação.
+Arquivo incremental local: `docs/local/releases/personal-os-measurable-goals-0021-20261208.sql`. Parte exatamente do journal 0000–0020 e verifica esse ponto antes do DDL. Selecionar o banco `u278354893_personal_os` no phpMyAdmin e interromper no primeiro erro. Não repetir depois de falha parcial. A confirmação explícita da importação foi recebida em 08/12/2026, liberando a integração em main e o deploy automático. A comprovação do deploy fica no manifesto operacional local, junto do pacote SQL.
 
 ## Validação
 

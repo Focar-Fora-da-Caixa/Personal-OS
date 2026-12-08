@@ -22,7 +22,7 @@ A experiência inclui remoção com confirmação, ajuda contextual, ícones de 
 
 Habilidades, Drive, pesquisa global e Home personalizável estão implementados, com a importação do pacote SQL 0017–0019 confirmada pelo usuário em 07/12/2026; ver [Habilidades](45-habilidades.md), [Drive](46-drive-e-arquivos.md), [Pesquisa global](47-pesquisa-global.md) e [Home personalizável](48-home-personalizavel.md). Backup foi adiado por decisão do usuário. A conferência detalhada está em [O que falta do escopo](41-pendencias-do-escopo.md). Busca global e personalização básica da Home já foram publicadas. Personalização completa de widgets/layouts, notificações, demais visualizações, backup independente/restauração e preparação comercial continuam pendentes. Publicação e testes locais não substituem aceite de uso em contas reais e dispositivos físicos.
 
-A cobertura funcional publicada é estimada em cerca de 70% do escopo original; critérios e pendências principais em [Estado do escopo](59-estado-do-escopo.md). Metas mensuráveis por quantidade/valor e histórico estão preparadas, aguardando SQL 0021 e publicação, conforme [Metas mensuráveis](60-metas-mensuraveis.md).
+A cobertura funcional publicada é estimada em cerca de 70% do escopo original; critérios e pendências principais em [Estado do escopo](59-estado-do-escopo.md). Metas mensuráveis por quantidade/valor e histórico estão implementadas; a importação do SQL 0021 foi confirmada em 08/12/2026, liberando a publicação, conforme [Metas mensuráveis](60-metas-mensuraveis.md).
 
 O anexo funcional original permanece em `docs/reference/escopo-funcional-v1.md`, preservado localmente e fora do repositório público. O escopo completo permanece válido; etapas parciais não são tratadas como conclusão do produto.
 
