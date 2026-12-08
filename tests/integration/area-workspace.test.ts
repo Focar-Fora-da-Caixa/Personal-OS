@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import mysql from "mysql2/promise";
 import { drizzle } from "drizzle-orm/mysql2";
 import { eq } from "drizzle-orm";
+import { migrate } from "drizzle-orm/mysql2/migrator";
 import * as s from "../../src/lib/db/schema";
 import { readAreas, readAreaWorkspace } from "../../src/features/areas/repository";
 
@@ -13,6 +14,7 @@ test("area workspace: owner isolation, direct/project membership, unique counts,
   const client = await mysql.createConnection({ uri: url.toString(), timezone: "Z" }), db = drizzle({ client, schema: s, mode: "default" });
   const owner = randomUUID(), other = randomUUID(), area = randomUUID(), secondArea = randomUUID(), project = randomUUID();
   try {
+    await migrate(db, { migrationsFolder: "db/migrations" });
     await db.insert(s.user).values([owner, other].map(id => ({ id, name: "Area test", email: `${id}@example.com`, emailVerified: true })));
     await db.insert(s.areas).values([{ id: area, userId: owner, sortOrder: 0, code: "work", name: "Business" }, { id: secondArea, userId: owner, sortOrder: 1, code: "second", name: "Another area" }]);
     await db.insert(s.projects).values({ id: project, userId: owner, areaId: area, title: "Deliverable" });
