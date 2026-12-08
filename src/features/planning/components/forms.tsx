@@ -1,4 +1,5 @@
 "use client";
+import { projectStatuses, projectStatusLabels } from "../domain";
 import { ContextHelp } from "@/components/ui/context-help";
 
 import { useActionState } from "react";
@@ -25,12 +26,12 @@ export function GoalForm({ value, options }: { value?: typeof goals.$inferSelect
     <div className="form-actions"><button className="button primary" disabled={pending}>{pending ? "Salvando…" : value ? "Salvar meta" : "Criar meta"}</button>{value && <button className="button quiet" name="archive" value="yes" disabled={pending}>Arquivar meta</button>}</div><Feedback state={state} />
   </form>;
 }
-export function ProjectForm({ value, options, goalIds = [] }: { value?: typeof projects.$inferSelect; options: Options; goalIds?: string[] }) {
+export function ProjectForm({ value, options, goalIds = [], defaultAreaId }: { value?: typeof projects.$inferSelect; options: Options; goalIds?: string[]; defaultAreaId?: string }) {
   const [state, action, pending] = useActionState(projectAction, initialState);
   return <form action={action} className="entry-form"><input type="hidden" name="id" value={value?.id ?? ""} /><input type="hidden" name="expectedVersion" value={value?.version ?? 0} />
-    <label>Título do projeto<input name="title" defaultValue={value?.title ?? ""} required maxLength={240} /></label><label>Área da vida<select name="areaId" defaultValue={value?.areaId} required><AreaChoices areas={options.areas} selected={value?.areaId} /></select></label>
+    <label>Título do projeto<input name="title" defaultValue={value?.title ?? ""} required maxLength={240} /></label><label>Área da vida<select name="areaId" defaultValue={value?.areaId ?? defaultAreaId} required><AreaChoices areas={options.areas} selected={value?.areaId} /></select></label>
     <label>Descrição do projeto<textarea name="description" defaultValue={value?.description ?? ""} rows={3} maxLength={20000} /></label><div className="field-pair"><label>Início do projeto (opcional)<input name="startDate" type="date" defaultValue={value?.startDate ?? ""} min="1900-01-01" max="2199-12-31" /></label><label>Prazo do projeto (opcional)<input name="dueDate" type="date" defaultValue={value?.dueDate ?? ""} min="1900-01-01" max="2199-12-31" /></label></div>
-    <label>Status do projeto<select name="status" defaultValue={value?.status ?? "not_started"}><option value="not_started">Não iniciado</option><option value="planned">Planejado</option><option value="in_progress">Em andamento</option><option value="paused">Pausado</option><option value="completed">Concluído</option></select></label><GoalChoices options={options.goals} selected={goalIds} />
+    <label>Status do projeto<select name="status" defaultValue={value?.status ?? "not_started"}>{projectStatuses.map(status => <option key={status} value={status}>{projectStatusLabels[status]}</option>)}</select></label><GoalChoices options={options.goals} selected={goalIds} />
     <div className="form-actions"><button className="button primary" disabled={pending}>{pending ? "Salvando…" : value ? "Salvar projeto" : "Criar projeto"}</button>{value && <button className="button quiet" name="archive" value="yes" disabled={pending}>Arquivar projeto</button>}</div><Feedback state={state} />
   </form>;
 }

@@ -4,7 +4,7 @@ import type { MySql2Database } from "drizzle-orm/mysql2";
 import * as s from "@/lib/db/schema";
 import { DomainError } from "@/lib/domain-error";
 import { shiftDate } from "@/features/daily/domain";
-import { startOfWeek, type goalInput, type projectInput, type taskLinksInput, type weekInput } from "./domain";
+import { startOfWeek, type goalInput, type projectInput, type projectStatusInput, type taskLinksInput, type weekInput } from "./domain";
 import type { z } from "zod";
 import { goalJourney } from "./journey";
 
@@ -144,4 +144,15 @@ export async function readGoalHabits(db: Database, userId: string, goalId: strin
   return db.select({ id: s.habits.id, name: s.habits.name, archivedAt: s.habits.archivedAt }).from(s.habitGoals)
     .innerJoin(s.habits, and(eq(s.habits.userId, s.habitGoals.userId), eq(s.habits.id, s.habitGoals.habitId)))
     .where(and(eq(s.habitGoals.userId, userId), eq(s.habitGoals.goalId, goalId))).orderBy(asc(s.habits.name));
+}
+
+
+export async function changeProjectStatus(db: Database, userId: string, input: z.infer<typeof projectStatusInput>) {
+  await db.transaction(async tx => {
+    const [current] = await tx.select().from(s.projects).where(and(eq(s.projects.userId,userId),eq(s.projects.id,input.id),isNull(s.projects.archivedAt))).for("update");
+    if (!current || current.version !== input.expectedVersion) throw conflict();
+    if (current.status === input.status) return;
+    const [result] = await tx.update(s.projects).set({ status:input.status,version:current.version+1 }).where(and(eq(s.projects.userId,userId),eq(s.projects.id,input.id),eq(s.projects.version,input.expectedVersion),isNull(s.projects.archivedAt)));
+    if (result.affectedRows !== 1) throw conflict();
+  });
 }
