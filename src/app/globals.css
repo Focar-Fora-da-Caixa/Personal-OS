@@ -483,3 +483,10 @@ body:has(.nickname-dialog[open]) { overflow:hidden; }
 .calendar-time-event[data-task-status=done] { background:var(--success-soft); color:var(--success); border-left-color:var(--success); }
 .calendar-time-event[data-task-overdue=true] { background:var(--danger-soft); color:var(--danger); border-left-color:var(--danger); }
 .calendar-events [data-task-status=done] h3 { color:var(--success); }
+.daily-closure { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:18px; margin-top:24px; }
+.daily-closure h2 { margin:0; font-size:18px; }
+.daily-closure-actions { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
+.daily-review-extra { border-top:1px solid var(--border); padding-top:16px; }
+.daily-review-extra summary { color:var(--muted); cursor:pointer; min-height:32px; }
+.daily-review-extra .review-question { margin-top:20px; }
+@media(max-width:600px) { .daily-closure { align-items:flex-start; } .daily-closure-actions { width:100%; } }

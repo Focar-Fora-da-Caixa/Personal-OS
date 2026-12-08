@@ -19,7 +19,7 @@ test("review periods: isolated concurrent creation, canonical dates, completion,
     await migrate(db, { migrationsFolder: "db/migrations" });
     await db.insert(s.user).values([a, b].map(id => ({ id, name: "Review Period", email: `${id}@example.com`, emailVerified: true })));
     await db.insert(s.tasks).values([a, b].map((userId, i) => ({ id: i ? randomUUID() : task, userId, title: "Task", scheduledDate: "2026-11-15", status: "done" as const, completedAt: new Date() })));
-    for (const [type, date] of [["monthly", "2026-11-10"], ["quarterly", "2026-08-01"], ["annual", "2025-05-01"]] as const) {
+    for (const [type, date] of [["daily", "2026-11-15"], ["monthly", "2026-11-10"], ["quarterly", "2026-08-01"], ["annual", "2025-05-01"]] as const) {
       const input = form(type, date);
       const attempts = await Promise.allSettled([1, 2].map(() => saveReview(db, a, today, "America/Sao_Paulo", 1, input)));
       const success = attempts.find((r): r is PromiseFulfilledResult<string> => r.status === "fulfilled")!;
@@ -31,17 +31,29 @@ test("review periods: isolated concurrent creation, canonical dates, completion,
       await assert.rejects(saveReview(db, a, today, "UTC", 1, { ...input, id, expectedVersion: 1, type: "weekly" }));
       await saveReview(db, a, today, "UTC", 1, { ...input, id, expectedVersion: 1, operation: "complete" });
       const completed = (await readReview(db, a, id))!;
-      assert.equal(completed.type, type); assert.equal(completed.state, "completed"); assert.equal(completed.metricsSnapshot?.plannedTasks, type === "monthly" ? 1 : 0);
+      assert.equal(completed.type, type); assert.equal(completed.state, "completed"); assert.equal(completed.metricsSnapshot?.plannedTasks, type === "monthly" || type === "daily" ? 1 : 0);
       await assert.rejects(saveReview(db, a, today, "UTC", 1, { ...input, id, expectedVersion: 2 }), /Reabra/);
-      if (type === "monthly") {
+      if (type === "monthly" || type === "daily") {
         await db.update(s.tasks).set({ status: "canceled", completedAt: null, version: 2 }).where(eq(s.tasks.id, task));
         assert.equal((await readReview(db, a, id))!.metricsSnapshot!.plannedTasks, 1);
+        await db.update(s.tasks).set({ status: "done", completedAt: new Date(), version: 3 }).where(eq(s.tasks.id, task));
       }
       await reopenReview(db, a, { id, expectedVersion: 2 });
       await saveReview(db, a, today, "UTC", 1, { ...input, id, expectedVersion: 3, operation: "complete", wins: "Reflexão atualizada" });
       assert.equal((await listReviewEvents(db, a, id)).length, 3);
       assert.equal((await listReviews(db, a, "Original preservado", "completed", type)).length, 1, "history remains searchable");
     }
+    const day = form("daily", today);
+    await db.update(s.tasks).set({ status: "todo", completedAt: null, scheduledDate: today }).where(eq(s.tasks.id, task));
+    await assert.rejects(saveReview(db, a, today, "UTC", 1, { ...day, endsOn: "2026-12-06" }));
+    await assert.rejects(saveReview(db, a, today, "UTC", 1, form("daily", "2026-12-06")));
+    await assert.rejects(saveReview(db, a, today, "UTC", 1, { ...day, operation: "complete", wins: "" }));
+    const closure = await saveReview(db, a, today, "UTC", 1, { ...day, operation: "complete", lessons: "Opcional preservado" });
+    assert.equal((await readReview(db, a, closure))!.metricsSnapshot!.pendingTasks, 1);
+    const unchanged = (await db.select().from(s.tasks).where(eq(s.tasks.id, task)))[0];
+    assert.equal(unchanged.status, "todo"); assert.equal(unchanged.scheduledDate, today);
+    await reopenReview(db, a, { id: closure, expectedVersion: 1 });
+    assert.equal((await readReview(db, a, closure))!.answers.lessons, "Opcional preservado");
     const current = form("monthly", today);
     await assert.rejects(saveReview(db, a, today, "UTC", 1, { ...current, operation: "complete" }), /último dia/);
     const draft = await saveReview(db, a, today, "UTC", 1, current);

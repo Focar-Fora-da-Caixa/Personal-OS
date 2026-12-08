@@ -3,10 +3,11 @@ import { civilDate } from "@/features/daily/domain";
 import { DateTime } from "luxon";
 import { startOfWeek } from "@/features/planning/domain";
 
-export const reviewTypes = ["weekly", "monthly", "quarterly", "annual"] as const;
+export const reviewTypes = ["daily", "weekly", "monthly", "quarterly", "annual"] as const;
 export const reviewTypeSchema = z.enum(reviewTypes);
 export type ReviewType = z.infer<typeof reviewTypeSchema>;
 export const reviewTypeInfo: Record<ReviewType, { label: string; title: string; current: string; next: string }> = {
+  daily: { label: "Diária", title: "Encerramento do dia", current: "neste dia", next: "próximo dia" },
   weekly: { label: "Semanal", title: "Revisão semanal", current: "nesta semana", next: "próxima semana" },
   monthly: { label: "Mensal", title: "Revisão mensal", current: "neste mês", next: "próximo mês" },
   quarterly: { label: "Trimestral", title: "Revisão trimestral", current: "neste trimestre", next: "próximo trimestre" },
@@ -15,13 +16,14 @@ export const reviewTypeInfo: Record<ReviewType, { label: string; title: string; 
 export function reviewPeriod(type: ReviewType, date: string, weekStartsOn: number) {
   civilDate.parse(date);
   const day = DateTime.fromISO(date, { zone: "UTC" });
-  const start = type === "weekly" ? DateTime.fromISO(startOfWeek(date, weekStartsOn), { zone: "UTC" }) : day.startOf(type === "monthly" ? "month" : type === "quarterly" ? "quarter" : "year");
-  const duration = type === "weekly" ? { days: 7 } : { months: type === "monthly" ? 1 : type === "quarterly" ? 3 : 12 };
+  const start = type === "daily" ? day.startOf("day") : type === "weekly" ? DateTime.fromISO(startOfWeek(date, weekStartsOn), { zone: "UTC" }) : day.startOf(type === "monthly" ? "month" : type === "quarterly" ? "quarter" : "year");
+  const duration = type === "daily" ? { days: 1 } : type === "weekly" ? { days: 7 } : { months: type === "monthly" ? 1 : type === "quarterly" ? 3 : 12 };
   const next = start.plus(duration);
   return { startsOn: start.toISODate()!, endsOn: next.minus({ days: 1 }).toISODate()!, previous: start.minus(duration).toISODate()!, next: next.toISODate()! };
 }
 export function reviewPeriodLabel(type: ReviewType, startsOn: string, endsOn: string) {
   const date = DateTime.fromISO(startsOn, { zone: "UTC", locale: "pt-BR" });
+  if (type === "daily") return date.toFormat("dd/MM/yyyy");
   if (type === "monthly") return date.toFormat("LLLL 'de' yyyy");
   if (type === "quarterly") return `${Math.ceil(date.month / 3)}º trimestre de ${date.year}`;
   if (type === "annual") return String(date.year);
@@ -37,6 +39,10 @@ export const reviewPrompts = [
 ] as const;
 export function promptsForReview(type: ReviewType = "weekly") {
   const info = reviewTypeInfo[type];
+  if (type === "daily") {
+    const titles = { wins: "O que vale registrar deste dia?", challenges: "O que dificultou o dia?", lessons: "O que você aprendeu?", nextSteps: "Qual é o foco do próximo dia?" };
+    return [reviewPrompts[0], reviewPrompts[3], reviewPrompts[1], reviewPrompts[2]].map(prompt => ({ ...prompt, title: titles[prompt.id], hint: prompt.id === "nextSteps" ? "Escolha um próximo passo. As tarefas só mudam de data quando você as reagenda." : prompt.id === "lessons" ? "Que aprendizado vale levar para os próximos dias?" : prompt.hint }));
+  }
   return reviewPrompts.map(prompt => ({ ...prompt,
     title: prompt.id === "wins" ? `O que funcionou ${info.current}?` : prompt.id === "nextSteps" ? `Qual será o foco ${type === "weekly" ? "da" : "do"} ${info.next}?` : prompt.title,
     hint: prompt.id === "lessons" ? `Que aprendizado vale levar para ${type === "weekly" ? "a" : "o"} ${info.next}?` : prompt.hint,

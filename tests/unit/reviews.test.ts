@@ -34,3 +34,14 @@ test("review prompts and labels follow the selected period", () => {
   assert.equal(reviewPeriodLabel("quarterly", "2026-04-01", "2026-06-30"), "2º trimestre de 2026");
   assert.equal(reviewPeriodLabel("annual", "2026-01-01", "2026-12-31"), "2026");
 });
+
+
+test("daily closure uses one civil day and keeps optional answers", () => {
+  for (const weekStart of [0, 1]) {
+    assert.deepEqual(reviewPeriod("daily", "2024-02-29", weekStart), { startsOn: "2024-02-29", endsOn: "2024-02-29", previous: "2024-02-28", next: "2024-03-01" });
+  }
+  assert.equal(reviewPeriod("daily", "2026-12-31", 1).next, "2027-01-01");
+  assert.equal(reviewPeriod("daily", "2027-01-01", 1).previous, "2026-12-31");
+  assert.equal(reviewPeriodLabel("daily", "2026-12-07", "2026-12-07"), "07/12/2026");
+  assert.deepEqual(promptsForReview("daily").map(prompt => prompt.id), ["wins", "nextSteps", "challenges", "lessons"]);
+});

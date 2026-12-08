@@ -52,6 +52,7 @@ export async function saveReview(db: Database, userId: string, today: string, ti
     // Serializes first creation and overlap checks for this owner.
     await tx.select({ id: s.user.id }).from(s.user).where(eq(s.user.id, userId)).for("update");
     const type = input.type ?? "weekly";
+    if (type === "daily" && input.startsOn !== input.endsOn) throw new DomainError("O encerramento diário deve abranger uma única data.");
     const current = input.id ? await readReview(tx, userId, input.id, true) : undefined;
     if (input.id && (!current || current.version !== input.expectedVersion || current.type !== type)) throw conflict();
     if (!input.id && input.expectedVersion !== 0) throw conflict();

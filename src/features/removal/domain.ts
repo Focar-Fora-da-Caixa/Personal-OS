@@ -14,7 +14,7 @@ export const removalInfo: Record<RemovalKind, { label: string; impact: string }>
   goal: { label: "Metas", impact: "Exclui a meta e seus vínculos. Projetos, tarefas e hábitos continuam existindo." },
   habit: { label: "Hábitos", impact: "Exclui o hábito, todas as regras, pausas e registros de execução. Os indicadores serão atualizados." },
   "task-rule": { label: "Séries de tarefas", impact: "Interrompe a geração e exclui o modelo. As tarefas já criadas são preservadas como tarefas independentes." },
-  review: { label: "Revisões", impact: "Exclui a revisão e todas as versões anteriores da reflexão. O planejamento da semana é preservado." },
+  review: { label: "Revisões", impact: "Exclui a revisão e todas as versões anteriores da reflexão. Os planejamentos e as tarefas são preservados." },
   area: { label: "Áreas da vida", impact: "Exclui uma área sem vínculos. Mova antes os registros vinculados, inclusive arquivados. Mantenha pelo menos uma área ativa." },
   "daily-plan": { label: "Planejamentos diários", impact: "Exclui as notas e prioridades deste dia. As tarefas continuam nas respectivas datas." },
   "weekly-plan": { label: "Planejamentos semanais", impact: "Exclui as notas e prioridades desta semana. Tarefas e revisões continuam existindo." },

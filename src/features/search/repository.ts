@@ -15,7 +15,7 @@ type Source = {
 };
 const literalContains = (query: string, expression: SQL) => sql`LOCATE(${query}, LOWER(${expression})) > 0`;
 const reviewText = (answers: typeof s.reviews.answers | typeof s.reviewEvents.answers) => sql`CONCAT_WS(' ', JSON_UNQUOTE(JSON_EXTRACT(${answers}, '$.wins')), JSON_UNQUOTE(JSON_EXTRACT(${answers}, '$.challenges')), JSON_UNQUOTE(JSON_EXTRACT(${answers}, '$.lessons')), JSON_UNQUOTE(JSON_EXTRACT(${answers}, '$.nextSteps')))`;
-const reviewTitle = sql<string>`CASE ${s.reviews.type} WHEN 'weekly' THEN 'Revisão semanal' WHEN 'monthly' THEN 'Revisão mensal' WHEN 'quarterly' THEN 'Revisão trimestral' WHEN 'annual' THEN 'Revisão anual' ELSE 'Revisão' END`;
+const reviewTitle = sql<string>`CASE ${s.reviews.type} WHEN 'daily' THEN 'Encerramento do dia' WHEN 'weekly' THEN 'Revisão semanal' WHEN 'monthly' THEN 'Revisão mensal' WHEN 'quarterly' THEN 'Revisão trimestral' WHEN 'annual' THEN 'Revisão anual' ELSE 'Revisão' END`;
 const sources: Source[] = [
   { kind: "task", table: s.tasks, id: s.tasks.id, owner: s.tasks.userId, updatedAt: s.tasks.updatedAt, archivedAt: s.tasks.archivedAt, date: s.tasks.scheduledDate, title: sql<string>`${s.tasks.title}`, text: sql`CONCAT_WS(' ', ${s.tasks.title}, ${s.tasks.description})` },
   { kind: "project", table: s.projects, id: s.projects.id, owner: s.projects.userId, updatedAt: s.projects.updatedAt, archivedAt: s.projects.archivedAt, title: sql<string>`${s.projects.title}`, text: sql`CONCAT_WS(' ', ${s.projects.title}, ${s.projects.description})` },
