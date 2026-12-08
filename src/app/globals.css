@@ -490,3 +490,17 @@ body:has(.nickname-dialog[open]) { overflow:hidden; }
 .daily-review-extra summary { color:var(--muted); cursor:pointer; min-height:32px; }
 .daily-review-extra .review-question { margin-top:20px; }
 @media(max-width:600px) { .daily-closure { align-items:flex-start; } .daily-closure-actions { width:100%; } }
+
+.area-workspace-description { max-width:70ch; white-space:pre-wrap; overflow-wrap:anywhere; }
+.area-workspace-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1px; margin:20px 0; border:1px solid var(--border); border-radius:10px; overflow:hidden; background:var(--border); }
+.area-workspace-tabs a { display:flex; gap:10px; align-items:center; padding:18px; background:var(--surface); color:var(--muted); }
+.area-workspace-tabs a[aria-current=page] { color:var(--accent); background:var(--accent-soft); }
+.area-workspace-tabs strong { margin-inline-start:auto; font-variant-numeric:tabular-nums; }
+.area-workspace-content { margin-bottom:24px; }
+.area-records { list-style:none; padding:0; margin:0; }
+.area-records li { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 0; border-bottom:1px solid var(--border); }
+.area-records li:last-child { border-bottom:0; }
+.area-records a { font-weight:500; overflow-wrap:anywhere; }
+.area-record-meta { display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:13px; }
+.area-pagination { display:flex; align-items:center; justify-content:flex-end; gap:12px; margin-top:20px; }
+@media(max-width:600px) { .area-workspace-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); } .area-workspace-tabs a { padding:14px; } .area-records li { align-items:flex-start; flex-direction:column; gap:8px; } }

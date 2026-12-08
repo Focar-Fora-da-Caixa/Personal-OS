@@ -22,14 +22,15 @@ export default async function AreasPage({ searchParams }: { searchParams: Promis
     <nav className="filter-tabs" aria-label="Filtrar áreas"><Link href="/areas" aria-current={!showArchived ? "page" : undefined}>Ativas</Link><Link href="/areas?filter=archived" aria-current={showArchived ? "page" : undefined}>Arquivadas</Link></nav>
     <div className="area-grid area-management">{items.map((area, index) => <article id={"area-" + area.id} className="panel area-card" key={`${area.id}:${area.version}`} aria-label={`Área ${area.name}`}>
       <div className="panel-heading"><span className="value-number">{String(index + 1).padStart(2, "0")}</span>{showArchived && <span className="outline-label">Arquivada</span>}</div>
-      <h2>{area.name}</h2><p className="area-description">{area.description || "Descreva o papel desta área na sua vida."}</p>
+      <h2><Link href={`/areas/${area.id}`}>{area.name}</Link></h2><p className="area-description">{area.description || "Descreva o papel desta área na sua vida."}</p>
       <dl className="area-counts">{[["Metas", area.counts.goals], ["Projetos", area.counts.projects], ["Tarefas", area.counts.tasks], ["Hábitos", area.counts.habits]].map(([label, count]) => <div key={label}><dt>{label}</dt><dd>{count}</dd></div>)}</dl>
       {showArchived ? <AreaStateForm area={area} /> : <details className="area-editor"><summary>Editar e organizar</summary><AreaForm area={area} position={index + 1} total={active.length} /><div className="area-archive"><ContextHelp label="Como funciona">Arquivar retira a área das novas escolhas. Os registros e vínculos existentes são preservados. Você pode restaurá-la depois.</ContextHelp><AreaStateForm area={area} /></div></details>}
+      <Link className="text-link" href={`/areas/${area.id}`}>Abrir área</Link>
       <Link className="text-link" href={`/journal?area=${area.id}`}>Registros do diário</Link>
       <RemovalLink kind="area" id={area.id} />
     </article>)}</div>
     {showArchived && !items.length && <section className="panel"><div className="heading-with-help"><h2>Nenhuma área arquivada.</h2><ContextHelp label="Nenhuma área arquivada">Quando arquivar uma área, você poderá restaurá-la aqui.</ContextHelp></div></section>}
     {!showArchived && <section className="panel area-new" id="new-area"><h2>Nova área</h2><AreaForm position={active.length + 1} total={active.length + 1} /></section>}
-    <ContextHelp label="Como funciona">Os contadores incluem registros não arquivados, inclusive concluídos. Metas e tarefas canceladas ficam fora. Os cinco valores fundamentais do Início são independentes das áreas.</ContextHelp>
+    <ContextHelp label="Como funciona">Os contadores incluem registros não arquivados, inclusive concluídos. Metas e tarefas canceladas ficam fora. Tarefas incluem vínculos diretos e pelos projetos não arquivados da área, sem duplicação dentro da mesma área. Os cinco valores fundamentais do Início são independentes das áreas.</ContextHelp>
   <p className="record-management-link"><RemovalLink kind="area" /></p></>;
 }
