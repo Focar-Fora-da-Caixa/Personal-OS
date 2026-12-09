@@ -1,4 +1,5 @@
 "use client";
+import { PRODUCT_NAME } from "@/lib/product";
 import { ContextHelp } from "@/components/ui/context-help";
 
 import { useActionState, useEffect, useRef } from "react";
@@ -23,7 +24,7 @@ export function ICloudConnectionForm({ version, email, reconnect = false }: { ve
   return <form action={action} className="icloud-form"><input type="hidden" name="version" value={version} />
     <label htmlFor="icloud-email">Email da Conta Apple<input id="icloud-email" type="email" name="email" autoComplete="username" maxLength={255} defaultValue={email ?? ""} required /></label>
     <label htmlFor="icloud-password">Senha específica do app<input ref={password} id="icloud-password" type="password" name="password" autoComplete="new-password" placeholder="xxxx-xxxx-xxxx-xxxx" pattern="[a-zA-Z]{4}(-[a-zA-Z]{4}){3}" maxLength={19} required aria-describedby="icloud-password-help" /></label>
-    <ContextHelp label="Senha específica do app" id="icloud-password-help">Gere uma senha em <a href="https://account.apple.com/" target="_blank" rel="noopener noreferrer">Conta Apple → Início de sessão e segurança → Senhas específicas de apps</a>. Use o nome Personal OS. Sua conta precisa ter autenticação de dois fatores. Não use a senha principal da Apple.</ContextHelp>
+    <ContextHelp label="Senha específica do app" id="icloud-password-help">Gere uma senha em <a href="https://account.apple.com/" target="_blank" rel="noopener noreferrer">Conta Apple → Início de sessão e segurança → Senhas específicas de apps</a>. Use o nome {PRODUCT_NAME}. Sua conta precisa ter autenticação de dois fatores. Não use a senha principal da Apple.</ContextHelp>
     <button className="button primary" disabled={pending}>{pending ? "Conectando…" : reconnect ? "Reconectar iCloud" : "Conectar iCloud"}</button><Feedback state={state} />
   </form>;
 }

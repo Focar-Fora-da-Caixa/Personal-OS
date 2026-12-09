@@ -1,4 +1,5 @@
 "use client";
+import { PRODUCT_FILE_PREFIX } from "@/lib/product";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { Download } from "lucide-react";
 import { useState } from "react";
@@ -13,7 +14,7 @@ export function ExportDownloads() {
       const response = await fetch(`/api/account/export?format=${format}`, { cache: "no-store" });
       if (!response.ok) { const result = await response.json(); throw new Error(typeof result.error === "string" ? result.error : "Não foi possível exportar agora."); }
       const blob = await response.blob(), url = URL.createObjectURL(blob), link = document.createElement("a");
-      link.href = url; link.download = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "")?.[1] ?? `personal-os-dados.${format === "json" ? "json" : "zip"}`;
+      link.href = url; link.download = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "")?.[1] ?? `${PRODUCT_FILE_PREFIX}-dados.${format === "json" ? "json" : "zip"}`;
       document.body.append(link); link.click(); link.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 60000);
       setMessage("Arquivo preparado para download.");
     } catch (error) { setMessage(error instanceof TypeError ? "Confira sua conexão e tente exportar novamente." : error instanceof Error ? error.message : "Não foi possível exportar. Tente novamente."); }

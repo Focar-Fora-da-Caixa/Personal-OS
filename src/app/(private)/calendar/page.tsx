@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "@/lib/product";
 import { readTaskAgenda } from "@/features/calendar/task-repository";
 import { ContextHelp } from "@/components/ui/context-help";
 import Link from "next/link";
@@ -68,7 +69,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       {!isTasks && (all ? <section id="calendar-connections" className="panel calendar-disconnect"><h2>Conexões</h2><div className="day-links"><Link className="button quiet" href="/calendar?provider=icloud">iCloud · {apple.state === "active" ? "Conectado" : apple.state === "needs_reauth" ? "Reconectar" : "Conectar"}</Link><Link className="button quiet" href="/calendar?provider=google">Google · {google.state === "active" ? "Conectado" : google.state === "needs_reauth" ? "Reconectar" : "Conectar"}</Link></div></section> : <section className="panel calendar-disconnect"><h2>Conexão {name}</h2>
         {isApple ? <><ContextHelp label="Como funciona">Desconectar mantém seus eventos no iCloud. Para revogar a senha do app, acesse as <a href="https://account.apple.com/" target="_blank" rel="noopener noreferrer">configurações da Conta Apple</a>. Alterar sua senha principal pode exigir uma nova conexão.</ContextHelp>
           <details><summary>Reconectar ou trocar a conta iCloud</summary><ICloudConnectionForm version={apple.version} email={apple.email} reconnect /></details><ICloudDisconnectForm /></> : <>
-          <ContextHelp label="Como funciona">Desconectar mantém seus eventos no Google. Para revogar a permissão, acesse as <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">conexões da sua Conta Google</a>; isso pode afetar outras permissões do Personal OS.</ContextHelp>{(error || failed.length > 0) && <ConnectionForm reconnect />}<ConnectionForm connected />
+          <ContextHelp label="Como funciona">Desconectar mantém seus eventos no Google. Para revogar a permissão, acesse as <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">conexões da sua Conta Google</a>; isso pode afetar outras permissões do {PRODUCT_NAME}.</ContextHelp>{(error || failed.length > 0) && <ConnectionForm reconnect />}<ConnectionForm connected />
         </>}
       </section>)}
     </>}

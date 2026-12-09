@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "@/lib/product";
 import { SearchTrigger } from "@/features/search/components/trigger";
 import Link from "next/link";
 import { Navigation } from "./navigation";
@@ -9,7 +10,7 @@ export function AppShell({ children, name, theme, favorites }: { children: React
   return <div className="app-shell" data-theme={theme}>
     <a className="skip-link" href="#main">Pular para o conteúdo</a>
     <MobileNavigation name={name} favorites={favorites} />
-    <aside className="sidebar"><Link href="/" className="brand-link" aria-label="Personal OS, início"><Brand /></Link>
+    <aside className="sidebar"><Link href="/" className="brand-link" aria-label={`${PRODUCT_NAME}, início`}><Brand /></Link>
       <Navigation />
 
       <div className="sidebar-user"><span className="avatar" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span><div><strong>{name}</strong><span>Beta gratuito</span></div><SignOutButton /></div>

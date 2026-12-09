@@ -1,6 +1,8 @@
 # Visão do produto
 
-Personal OS é uma aplicação web pessoal e independente que reúne planejamento, execução e revisão de objetivos. O princípio central é facilitar a vida sem transformar a organização em uma obrigação adicional.
+Pepu OS é uma aplicação web pessoal e independente que reúne planejamento, execução e revisão de objetivos. O princípio central é facilitar a vida sem transformar a organização em uma obrigação adicional.
+
+O nome público **Pepu OS** foi aprovado em 08/12/2026, com referência a Personal Purpose OS. A estrutura técnica e os identificadores históricos permanecem compatíveis; ver [Nome Pepu OS](61-nome-pepu-os.md).
 
 ## Módulos do escopo completo
 

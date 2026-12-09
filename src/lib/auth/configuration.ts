@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "@/lib/product";
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
@@ -11,7 +12,7 @@ type Database = MySql2Database<typeof schema>;
 // Same factory for production and protocol tests; no test endpoints or login bypass.
 export function createAppAuth(db: Database, config: AppConfig) {
   return betterAuth({
-    appName: "Personal OS",
+    appName: PRODUCT_NAME,
     baseURL: config.BETTER_AUTH_URL,
     secret: config.BETTER_AUTH_SECRET,
     trustedOrigins: [new URL(config.BETTER_AUTH_URL).origin],
@@ -34,7 +35,7 @@ export function createAppAuth(db: Database, config: AppConfig) {
       if (ctx.path === "/link-social" || ctx.path === "/unlink-account") throw new APIError("FORBIDDEN", { message: "Gerencie as integrações pela página Agenda." });
       if (ctx.path === "/sign-in/social") {
         if (ctx.body?.provider !== "google" || ctx.body?.scopes?.some((scope: string) => !isBasicLoginScope(scope)) || ctx.body?.additionalParams) {
-          throw new APIError("BAD_REQUEST", { message: "Use o login Google do Personal OS. As agendas têm conexão separada." });
+          throw new APIError("BAD_REQUEST", { message: `Use o login Google do ${PRODUCT_NAME}. As agendas têm conexão separada.` });
         }
       }
     }) },

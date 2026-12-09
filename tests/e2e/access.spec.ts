@@ -4,7 +4,7 @@ test("rotas privadas e API bloqueiam acesso anônimo", async ({ page, request })
   for (const route of ["/", "/areas", "/settings"]) {
     await page.goto(route);
     await expect(page).toHaveURL(/\/login$/);
-    await expect(page.getByRole("heading", { name: "Entrar no Personal OS" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Entrar no Pepu OS" })).toBeVisible();
   }
   const response = await request.get("/api/v1/me");
   expect(response.status()).toBe(401);

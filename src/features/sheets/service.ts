@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "@/lib/product";
 import { randomInt, randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import * as s from "@/lib/db/schema";
@@ -79,7 +80,7 @@ export async function exportCopy(db: Database, config: AppConfig, userId: string
     if (row.version !== expectedVersion || (existing && !existing.complete)) throw changed();
     const matrix = rowsToMatrix(rowsForExport(await readPlanSnapshot(tx, userId), month));
     if (matrix.length < 2) throw new DomainError("Preencha ou importe seu planejamento no app antes de exportar uma cópia.");
-    const next: ExportIntent = { id: requestId, generation: row.generation, version: row.version, fileId: binding.spreadsheetId, sheetId: randomInt(1, 2_000_000_000), title: `Personal OS ${new Date().toISOString().slice(0,16).replace('T',' ')} ${randomUUID().slice(0,6)}`, matrix, hash: digest(JSON.stringify(matrix)), complete: false };
+    const next: ExportIntent = { id: requestId, generation: row.generation, version: row.version, fileId: binding.spreadsheetId, sheetId: randomInt(1, 2_000_000_000), title: `${PRODUCT_NAME} ${new Date().toISOString().slice(0,16).replace('T',' ')} ${randomUUID().slice(0,6)}`, matrix, hash: digest(JSON.stringify(matrix)), complete: false };
     await tx.update(s.googleSheetBindings).set({ exportIntent: next }).where(eq(s.googleSheetBindings.userId, userId)); return next;
   });
   if (intent.complete) return;

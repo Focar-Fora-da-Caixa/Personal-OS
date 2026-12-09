@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "@/lib/product";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, CalendarDays, CircleCheck, LockKeyhole } from "lucide-react";
@@ -21,7 +22,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <section className="login-card" aria-labelledby="login-title">
         <span className="access-icon"><LockKeyhole size={24} aria-hidden="true" /></span>
         <p className="eyebrow">Beta gratuito · Conta individual</p>
-        <h2 id="login-title">Entrar no Personal OS</h2>
+        <h2 id="login-title">Entrar no {PRODUCT_NAME}</h2>
         <SignInButton enabled={ready} />
         {!ready && <div className="setup-notice" role="status"><strong>Acesso em preparação</strong><p>O login estará disponível após a configuração do serviço.</p></div>}
         {error && <p className="form-error" role="alert">Não foi possível concluir o acesso. Tente novamente com uma conta Google com email verificado.</p>}

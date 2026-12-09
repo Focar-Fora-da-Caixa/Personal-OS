@@ -1,3 +1,4 @@
+import { PRODUCT_FILE_PREFIX } from "@/lib/product";
 import { getUserSession } from "@/lib/auth/server";
 import { getDatabase } from "@/lib/db/client";
 import { DomainError } from "@/lib/domain-error";
@@ -21,7 +22,7 @@ export async function GET(request: Request) {
   try {
     const data = await readAccountExport(getDatabase(), session.user.id), content = format === "json" ? Buffer.from(jsonExport(data), "utf8") : csvArchive(data);
     if (content.length > MAX_EXPORT_BYTES * 2) throw new DomainError("O arquivo excedeu o limite de download. Entre em contato para obter uma exportação completa.");
-    const filename = `personal-os-dados-${data.exportedAt.slice(0, 10)}.${format === "json" ? "json" : "zip"}`;
+    const filename = `${PRODUCT_FILE_PREFIX}-dados-${data.exportedAt.slice(0, 10)}.${format === "json" ? "json" : "zip"}`;
     return new Response(new Uint8Array(content), { headers: { ...privateHeaders, "Content-Type": format === "json" ? "application/json; charset=utf-8" : "application/zip", "Content-Disposition": `attachment; filename="${filename}"`, "Content-Length": String(content.length), "X-Content-SHA256": checksum(content) } });
   } catch (error) { return Response.json({ error: error instanceof DomainError ? error.message : "Não foi possível exportar agora. Tente novamente." }, { status: error instanceof DomainError ? 422 : 500, headers: privateHeaders }); }
   finally { generating = false; }

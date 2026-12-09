@@ -30,7 +30,7 @@ test("personal ranks and export: history, unique daily XP, downloads and account
     await page.goto("/progress"); await page.setViewportSize({ width: 390, height: 844 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy(); await page.screenshot({ path: info.outputPath("personal-rank-mobile.png"), fullPage: false });
     await page.getByRole("button", { name: "Ajuda: Níveis e XP", exact: true }).click(); await expect(page.getByRole("dialog", { name: "Ajuda: Níveis e XP", exact: true })).toContainText("uma única vez"); await page.keyboard.press("Escape");
     await page.goto("/settings"); const downloadPromise = page.waitForEvent("download"); await page.getByRole("button", { name: "Exportar JSON", exact: true }).click(); const download = await downloadPromise;
-    expect(download.suggestedFilename()).toMatch(/personal-os-dados-.*\.json$/);
+    expect(download.suggestedFilename()).toMatch(/pepu-os-dados-.*\.json$/);
     const stream = await download.createReadStream(), chunks: Buffer[] = []; for await (const chunk of stream!) chunks.push(Buffer.from(chunk)); const raw = Buffer.concat(chunks).toString("utf8"), data = JSON.parse(raw);
     expect(data.profile.id).toBe(owners[0]); expect(data.datasets.tasks).toHaveLength(7); expect(data.datasets.journal[0].body).toBe("private-journal-marker"); expect(raw).not.toContain("credential-marker-");
     const zipPromise = page.waitForEvent("download"); await page.getByRole("button", { name: "Exportar CSV", exact: true }).click(); const zip = await zipPromise; expect(zip.suggestedFilename()).toMatch(/\.zip$/); expect(await zip.failure()).toBeNull();
