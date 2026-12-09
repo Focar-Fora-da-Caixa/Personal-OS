@@ -1,6 +1,12 @@
 import { test, expect } from "@playwright/test";
 
 test("app icons: public Apple icon, browser favicon and decoded manifest images", async ({ page, request }) => {
+  const alias = await request.get("/goals?historyPage=2&from=widget", { headers: { host: "www.pepuos.com" }, maxRedirects: 0 });
+  expect(alias.status()).toBe(308);
+  expect(alias.headers()["location"]).toBe("https://pepuos.com/goals?historyPage=2&from=widget");
+  const canonical = await request.get("/login", { headers: { host: "pepuos.com" }, maxRedirects: 0 });
+  expect(canonical.status()).toBe(200);
+  expect(canonical.headers()["location"]).toBeUndefined();
   await page.goto("/login");
   await expect(page).toHaveTitle("Entrar · Pepu OS");
   await expect(page.locator(".brand")).toContainText("Pepu OS");

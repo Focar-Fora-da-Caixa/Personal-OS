@@ -14,7 +14,7 @@ Não exige SQL. Permanecem os nomes dos repositórios e pacotes, caminhos locais
 
 ## Endereço e serviços externos
 
-O endereço ativo continua `ethical-plum-toad-20.hostingersite.com`. `pepuos.com` e `pepuos.app` foram consultados como candidatos disponíveis, sem compra ou reserva; isso não garante disponibilidade futura nem registro de marca. Não se configuram novos domínios, redirects ou URLs OAuth nesta entrega.
+Na entrega de 08/12/2026, o endereço ativo era `ethical-plum-toad-20.hostingersite.com`. Em 09/12/2026, o usuário adquiriu `pepuos.com` e conectou a instalação existente; ver [domínio próprio](62-dominio-pepuos.md). `pepuos.com` e `pepuos.app` foram consultados como candidatos disponíveis, sem compra ou reserva; isso não garante disponibilidade futura nem registro de marca. Não se configuram novos domínios, redirects ou URLs OAuth nesta entrega.
 
 O nome apresentado pelo Google em suas telas de consentimento é gerenciado no Google Auth Platform e não é alterado automaticamente pelo nome na aplicação. Essa configuração externa permanece como está; a revisão pode acompanhar a futura adoção do domínio próprio.
 

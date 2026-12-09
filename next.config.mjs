@@ -2,6 +2,14 @@
 const config = {
   poweredByHeader: false,
   experimental: { serverActions: { bodySizeLimit: "2mb" } },
+  async redirects() {
+    return [{
+      source: "/:path*",
+      has: [{ type: "host", value: "www\\.pepuos\\.com" }],
+      destination: "https://pepuos.com/:path*",
+      permanent: true,
+    }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: [
       { key: "X-Content-Type-Options", value: "nosniff" },
