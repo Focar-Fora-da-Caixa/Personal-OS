@@ -29,7 +29,7 @@
     "ical.js": "2.2.1",
     "lucide-react": "1.87.0",
     "luxon": "3.7.2",
-    "mysql2": "3.26.1",
+    "mysql2": "3.26.4",
     "next": "16.5.0",
     "openid-client": "6.9.1",
     "react": "19.3.1",
