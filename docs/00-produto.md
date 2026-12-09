@@ -31,3 +31,7 @@ O anexo funcional original permanece em `docs/reference/escopo-funcional-v1.md`,
 ## Distribuição futura
 
 O produto deverá poder ser distribuído/vendido após o piloto privado. Acesso gratuito por conta Google individual foi priorizado; planos e cobrança continuam pendentes. Ver [evolução comercial](23-evolucao-comercial.md) e [conexão direta iCloud](22-icloud-calendar.md).
+
+## Extensões posteriores do produto
+
+Em 09/12/2026, foram solicitadas [Notas/iCloud](63-notas-e-icloud.md), condicionadas ao acesso oficial da Apple, e [Início do navegador com favoritos](64-inicio-do-navegador.md), primeiro como página web e depois como extensão. Validação e limites estão nos documentos próprios; não fazem parte da cobertura publicada do escopo original.

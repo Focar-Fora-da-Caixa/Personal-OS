@@ -46,3 +46,10 @@ O acesso gratuito por contas Google já existe. Planos, limites comerciais, cobr
 7. Relatórios/metas financeiras, acabamentos e aceite operacional completo.
 
 A ordem é uma recomendação de execução; não remove itens do escopo. Não usar contagem de módulos ou migrations como porcentagem de conclusão.
+
+## Extensões solicitadas em 09/12/2026
+
+- [Notas e iCloud](63-notas-e-icloud.md): integração Apple Notes registrada como condicionada, pois não há API pública CRUD; alternativa de notas próprias com importação/exportação depende da escolha do usuário.
+- [Início do navegador](64-inicio-do-navegador.md): página web limpa com favoritos e captura automática de ícones; extensão de nova aba do Chrome em etapa posterior. Viável, incluída e ainda não implementada.
+
+Essas adições não alteram retroativamente o denominador nem a estimativa de 70% do documento original. Elas entram como evolução adicional; não significam que novas telas já estejam entregues.
