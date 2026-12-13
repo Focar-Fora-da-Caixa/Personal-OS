@@ -49,7 +49,13 @@ A ordem é uma recomendação de execução; não remove itens do escopo. Não u
 
 ## Extensões solicitadas em 09/12/2026
 
-- [Notas e iCloud](63-notas-e-icloud.md): integração Apple Notes registrada como condicionada, pois não há API pública CRUD; alternativa de notas próprias com importação/exportação depende da escolha do usuário.
+- [Notas e iCloud](63-notas-e-icloud.md): descartado pelo usuário, fora do escopo ativo. Notas próprias também não foram aprovadas.
 - [Início do navegador](64-inicio-do-navegador.md): página web limpa com favoritos e captura automática de ícones; extensão de nova aba do Chrome em etapa posterior. Viável, incluída e ainda não implementada.
 
 Essas adições não alteram retroativamente o denominador nem a estimativa de 70% do documento original. Elas entram como evolução adicional; não significam que novas telas já estejam entregues.
+
+## Identidade e Minha direção — aprovado em 13/12/2026
+
+[Identidade e os três cartazes](66-identidade-e-minha-direcao.md) entram como evolução adicional, ainda não implementada. Identidade reúne valores, qualidades desejadas e sua expressão em comportamentos. Metas e hábitos recebem vínculos com essas qualidades, sem duplicar os registros atuais.
+
+O Início terá as perspectivas Meu dia e Minha direção: execução diária como padrão inicial, com resumo compacto da direção no topo, e visão visual Objetivo → Identidade → Rotina. A escolha de qual visão abrir primeiro entra depois. Não substituir a Home atual antes de validar a nova experiência.
