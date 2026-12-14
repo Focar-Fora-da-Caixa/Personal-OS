@@ -520,3 +520,24 @@ export const driveSkills = mysqlTable("drive_skills", {
 }, t => [primaryKey({ columns: [t.userId, t.shortcutId, t.skillId] }),
   foreignKey({ name: "drive_skill_shortcut_fk", columns: [t.userId, t.shortcutId], foreignColumns: [driveShortcuts.userId, driveShortcuts.id] }).onDelete("cascade"),
   foreignKey({ name: "drive_skill_target_fk", columns: [t.userId, t.skillId], foreignColumns: [skills.userId, skills.id] })]);
+
+// Identity adds meaning to existing goals/habits; executions remain shared.
+export const identityTraits = mysqlTable("identity_traits", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }),
+  name: varchar("name", { length: 100 }).notNull(), practice: text("practice").notNull(), valueId: varchar("value_id", { length: 36 }),
+  version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("identity_owner_id_uq").on(t.userId, t.id), foreignKey({ name: "identity_value_fk", columns: [t.userId, t.valueId], foreignColumns: [personalValues.userId, personalValues.id] }), check("identity_version_positive", sql`${t.version} > 0`)]);
+export const identityGoals = mysqlTable("identity_goals", {
+  userId: userId(), traitId: varchar("trait_id", { length: 36 }).notNull(), goalId: varchar("goal_id", { length: 36 }).notNull(),
+}, t => [primaryKey({ columns: [t.userId, t.traitId, t.goalId] }), foreignKey({ name: "identity_goals_trait_fk", columns: [t.userId, t.traitId], foreignColumns: [identityTraits.userId, identityTraits.id] }).onDelete("cascade"), foreignKey({ name: "identity_goals_goal_fk", columns: [t.userId, t.goalId], foreignColumns: [goals.userId, goals.id] }).onDelete("cascade")]);
+export const identityHabits = mysqlTable("identity_habits", {
+  userId: userId(), traitId: varchar("trait_id", { length: 36 }).notNull(), habitId: varchar("habit_id", { length: 36 }).notNull(),
+}, t => [primaryKey({ columns: [t.userId, t.traitId, t.habitId] }), foreignKey({ name: "identity_habits_trait_fk", columns: [t.userId, t.traitId], foreignColumns: [identityTraits.userId, identityTraits.id] }).onDelete("cascade"), foreignKey({ name: "identity_habits_habit_fk", columns: [t.userId, t.habitId], foreignColumns: [habits.userId, habits.id] }).onDelete("cascade")]);
+export const dayFlowTemplates = mysqlTable("day_flow_templates", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }), name: varchar("name", { length: 100 }).notNull().default("Meu roteiro"),
+  blocks: json("blocks").$type<import("@/features/day-flow/domain").FlowBlock[]>().notNull(), version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("day_template_owner_uq").on(t.userId), check("day_template_version_positive", sql`${t.version} > 0`)]);
+export const dayFlows = mysqlTable("day_flows", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }), date: date("date", { mode: "string" }).notNull(),
+  blocks: json("blocks").$type<import("@/features/day-flow/domain").FlowBlock[]>().notNull(), version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("day_flow_owner_date_uq").on(t.userId, t.date), check("day_flow_version_positive", sql`${t.version} > 0`)]);

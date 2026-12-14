@@ -24,6 +24,7 @@ test("global search: keyboard access, grouped results, private POST, archives, p
     const signed = await serializeSignedCookie("better-auth.session_token", token, TEST_SECRET, { path: "/" });
     await context.addCookies([{ name: "better-auth.session_token", value: signed.split(";")[0].split("=").slice(1).join("="), url: "http://127.0.0.1:3100", httpOnly: true, sameSite: "Lax" }]);
     await page.goto("/"); // Initializes the existing account defaults.
+    await db.insert(s.identityTraits).values({ id: randomUUID(), userId: owners[0], name: query + " Identidade", practice: "Prática privada" });
     await db.insert(s.areas).values({ id: area, userId: owners[0], name: query + " Área", code: "search", sortOrder: 100 });
     await db.insert(s.tasks).values({ id: task, userId: owners[0], title: query + " Tarefa", description: "Conteúdo arquivado preservado" });
     await db.insert(s.projects).values({ id: randomUUID(), userId: owners[0], areaId: area, title: query + " Projeto" });
@@ -35,13 +36,14 @@ test("global search: keyboard access, grouped results, private POST, archives, p
     await db.insert(s.reviews).values({ id: randomUUID(), userId: owners[0], type: "weekly", startsOn: "2026-11-30", endsOn: "2026-12-06", timezone: "America/Sao_Paulo", answers: { wins: "", challenges: "", lessons: query + " reflection-only-private-sentinel", nextSteps: "" } });
     await db.insert(s.driveShortcuts).values({ id: randomUUID(), userId: owners[0], fileId: "search_ui_file", label: query + " Arquivo", originalName: "Arquivo original", mimeType: "application/pdf", verifiedAt: new Date() });
     await db.insert(s.tasks).values({ id: randomUUID(), userId: owners[1], title: "Only-other-user-private" });
+    await expect(page.getByRole("button", { name: "Adicionar tarefa", exact: true })).toBeEnabled();
     await page.keyboard.press("Meta+k"); await expect(page).toHaveURL(/\/search$/);
     const input = page.getByLabel("O que você procura?", { exact: true });
     await expect(input).toBeFocused(); await input.fill(query);
     const request = page.waitForRequest(request => request.method() === "POST" && new URL(request.url()).pathname === "/search");
     await page.getByRole("button", { name: "Buscar", exact: true }).click(); await request;
     const results = page.getByRole("region", { name: "Resultados da busca", exact: true });
-    await expect(results.getByRole("heading", { level: 2 })).toHaveCount(10);
+    await expect(results.getByRole("heading", { level: 2 })).toHaveCount(11);
     await expect(results).toContainText("Nota reservada"); await expect(results).not.toContainText("body-only-private-sentinel"); await expect(results).not.toContainText("reflection-only-private-sentinel");
     expect(urls.every(value => !value.includes(query))).toBe(true); await expect(page).toHaveURL(/\/search$/);
     expect(await page.evaluate(() => Object.values(localStorage).some(value => String(value).includes("BuscaUI")))).toBe(false);
@@ -73,7 +75,7 @@ test("global search: keyboard access, grouped results, private POST, archives, p
     await page.goto("/search"); await expect(input).toHaveValue(""); await expect(page.locator("main")).not.toContainText("Nota reservada"); await input.fill(query); await page.getByRole("button", { name: "Buscar", exact: true }).click(); await expect(page.getByRole("heading", { name: "Nenhum registro encontrado.", exact: true })).toBeVisible();
   } finally {
     try { for (const userId of seeded ? owners : []) {
-      for (const table of [s.driveShortcuts, s.skills, s.reviewEvents, s.reviews, s.journalEntries, s.tasks, s.habits, s.goals, s.projects, s.financeCategories, s.personalValues, s.areas]) await db.delete(table).where(eq(table.userId, userId));
+      for (const table of [s.identityTraits, s.driveShortcuts, s.skills, s.reviewEvents, s.reviews, s.journalEntries, s.tasks, s.habits, s.goals, s.projects, s.financeCategories, s.personalValues, s.areas]) await db.delete(table).where(eq(table.userId, userId));
       await db.delete(s.user).where(eq(s.user.id, userId));
     } } finally { await client.end(); }
   }

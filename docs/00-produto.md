@@ -37,3 +37,5 @@ O produto deverá poder ser distribuído/vendido após o piloto privado. Acesso 
 Em 09/12/2026, foi solicitado [Início do navegador com favoritos](64-inicio-do-navegador.md), primeiro como página web e depois como extensão. O pedido de [Notas/iCloud](63-notas-e-icloud.md) foi descartado pelo usuário e não permanece no escopo ativo. Validação e limites estão nos documentos próprios; não fazem parte da cobertura publicada do escopo original.
 
 Em 13/12/2026, foi aprovada a evolução [Identidade e Minha direção](66-identidade-e-minha-direcao.md): valores e qualidades ligados a metas e hábitos, com as perspectivas Meu dia e Minha direção dentro do Início. Trata-se de direção aprovada, ainda sem implementação; Meu dia permanece a abertura padrão inicialmente.
+
+Identidade, a perspectiva Minha direção e o roteiro visual do dia estão preparados na branch de entrega de 14/12/2026. A publicação depende da importação do SQL 0022; ver [Identidade](66-identidade-e-minha-direcao.md) e [Roteiro visual](67-roteiro-visual-do-dia.md). Não estão contabilizados como funcionalidades publicadas.

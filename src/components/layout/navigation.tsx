@@ -17,6 +17,7 @@ export const navigationLinks = [
   { href: "/journal", label: "Diário", icon: BookOpen },
   { href: "/reviews", label: "Revisões", icon: ClipboardCheck },
   { href: "/projects", label: "Projetos", icon: FolderOpen },
+  { href: "/identity", label: "Identidade", icon: Compass },
   { href: "/goals", label: "Metas", icon: Target },
   { href: "/tasks", label: "Tarefas", icon: CheckSquare },
   { href: "/habits", label: "Hábitos", icon: Sprout },

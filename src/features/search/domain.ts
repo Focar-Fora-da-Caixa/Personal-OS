@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-export const searchKinds = ["task", "project", "goal", "habit", "area", "skill", "journal", "review", "file", "material"] as const;
+export const searchKinds = ["identity", "task", "project", "goal", "habit", "area", "skill", "journal", "review", "file", "material"] as const;
 export type SearchKind = typeof searchKinds[number];
 export const searchLabels: Record<SearchKind, string> = {
-  task: "Tarefas", project: "Projetos", goal: "Metas", habit: "Hábitos", area: "Áreas",
+  identity: "Identidade", task: "Tarefas", project: "Projetos", goal: "Metas", habit: "Hábitos", area: "Áreas",
   skill: "Habilidades", journal: "Diário e notas", review: "Revisões", file: "Arquivos do Drive", material: "Materiais de estudo",
 };
 export const searchInput = z.object({
@@ -25,6 +25,6 @@ export const initialSearchState: SearchState = { status: "idle", message: "", gr
 export function searchItemHref(kind: SearchKind, id: string, archived: boolean, parentId?: string) {
   if (kind === "area") return "/areas" + (archived ? "?filter=archived" : "") + "#area-" + id;
   if (kind === "material") return "/skills/" + parentId + "#material-" + id;
-  const paths: Record<Exclude<SearchKind, "area" | "material">, string> = { task: "/tasks/", project: "/projects/", goal: "/goals/", habit: "/habits/", skill: "/skills/", journal: "/journal/", review: "/reviews/", file: "/drive/" };
+  const paths: Record<Exclude<SearchKind, "area" | "material">, string> = { identity: "/identity/", task: "/tasks/", project: "/projects/", goal: "/goals/", habit: "/habits/", skill: "/skills/", journal: "/journal/", review: "/reviews/", file: "/drive/" };
   return paths[kind] + id;
 }

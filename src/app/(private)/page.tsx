@@ -1,3 +1,6 @@
+import { DirectionBoard } from "@/features/identity/components/direction";
+import { readFlow } from "@/features/day-flow/repository";
+import { FlowSummary } from "@/features/day-flow/components/timeline";
 import type { CSSProperties, ReactNode } from "react";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -20,10 +23,14 @@ import { normalizeHomeLayout, type HomeWidgetId } from "@/features/home/domain";
 import { HomeFinance, HomeWeeklyFocus } from "@/features/home/components/summaries";
 import { readHomeData } from "@/features/home/repository";
 
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ view?: string; goal?: string }> }) {
   const { user } = await requireUserSession(), db = getDatabase();
   const [settings] = await db.select().from(preferences).where(eq(preferences.userId, user.id));
   const layout = normalizeHomeLayout(settings.homeLayout), today = todayIn(settings.timezone);
+  const query = await searchParams, direction = query.view === "direction";
+  const tabs = <nav className="home-perspectives" aria-label="Perspectiva do início"><Link href="/" aria-current={!direction ? "page" : undefined}>Meu dia</Link><Link href="/?view=direction" aria-current={direction ? "page" : undefined}>Minha direção</Link></nav>;
+  if (direction) return <><div className="page-heading"><h1>Minha direção</h1></div>{tabs}<DirectionBoard db={db} userId={user.id} today={today} goalId={query.goal} /></>;
+  const { day: flow } = await readFlow(db, user.id, today);
   const data = await readHomeData(db, user.id, today, settings.timezone, layout, settings.weekStartsOn);
   const date = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: settings.timezone }).format(new Date());
   // Elements are rendered only when selected. In particular, hidden agenda
@@ -45,6 +52,9 @@ export default async function HomePage() {
   const visible = layout.widgets.filter(widget => widget.visible && blocks[widget.id] !== null);
   return <>
     <div className="page-heading"><div><Greeting nickname={settings.nickname} timezone={settings.timezone} initial={greeting(settings.nickname, settings.timezone)} /><p className="eyebrow">{date}</p></div><Link className="button quiet home-customize" href="/settings/home"><SlidersHorizontal size={17} aria-hidden="true" /><span>Personalizar</span></Link></div>
+    {tabs}
+    <div className="home-direction-link"><Link className="text-link" href="/?view=direction">Meu caminho: objetivo → identidade → rotina</Link></div>
+    {flow && flow.blocks.length > 0 && <FlowSummary day={flow} />}
     {visible.length ? <div className="home-widget-grid" data-columns={layout.columns} style={{ "--home-columns": layout.columns } as CSSProperties}>{visible.map(widget => <div className={"home-widget home-widget-" + widget.width} data-home-widget={widget.id} key={widget.id}>{blocks[widget.id]}</div>)}</div> : <section className="panel home-layout-empty"><h2>Sua Home está livre.</h2><Link className="text-link" href="/settings/home">Escolher blocos</Link></section>}
   </>;
 }

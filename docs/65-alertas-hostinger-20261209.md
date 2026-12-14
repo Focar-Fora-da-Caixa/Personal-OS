@@ -49,3 +49,7 @@ Estado final desta análise: propostas de correção identificadas; pacotes e pr
 - [js-yaml — changelog 4.3.3](https://github.com/nodeca/js-yaml/blob/4.3.3/CHANGELOG.md).
 - [GitHub — aviso esbuild retirado](https://github.com/advisories/GHSA-gv7w-rqvm-qjhr).
 - Metadados de versões consultados em registry.npmjs.org/mysql2 e registry.npmjs.org/js-yaml; sem download ou execução de scripts dos pacotes.
+
+## Acompanhamento em 14/12/2026
+
+O PR 1 da organização foi mesclado pelo usuário e alterou somente o manifesto para mysql2 3.26.4. Na branch `codex/identity-day-flow`, incorporamos esse commit e atualizamos o lockfile com uma instalação sem scripts. A única dependência alterada na instalação foi mysql2; testes de banco, autenticação sintética e build foram executados nesta versão. Os branches principais serão reconciliados na publicação após o SQL 0022. Não houve nova leitura do scanner nem correção de js-yaml nesta etapa.

@@ -7,7 +7,7 @@ import { useHydrated } from "@/hooks/use-hydrated";
 import { searchAction } from "../actions";
 import { initialSearchState, searchKinds, searchLabels, type SearchFilters, type SearchKind } from "../domain";
 
-const icons = { task: CheckSquare, project: FolderOpen, goal: Target, habit: Sprout, area: Compass, skill: GraduationCap, journal: BookOpen, review: ClipboardCheck, file: File, material: BookOpen };
+const icons = { identity: Compass, task: CheckSquare, project: FolderOpen, goal: Target, habit: Sprout, area: Compass, skill: GraduationCap, journal: BookOpen, review: ClipboardCheck, file: File, material: BookOpen };
 export function SearchWorkspace() {
   const hydrated = useHydrated(), input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState(""), [kind, setKind] = useState<SearchFilters["kind"]>("all"), [archive, setArchive] = useState<SearchFilters["state"]>("active");

@@ -1,6 +1,6 @@
 # Identidade e Minha direção
 
-Direção de produto aprovada pelo usuário em 13/12/2026. Estado: **escopo aprovado; não implementado**. Não houve alteração de banco ou interface nesta consolidação.
+Direção de produto aprovada pelo usuário em 13/12/2026. Estado em 14/12/2026: **implementado em branch de preparação, com SQL 0022; publicação aguarda a importação confirmada**. Ver [roteiro visual do dia](67-roteiro-visual-do-dia.md) para arquitetura, aceite e pacote.
 
 ## Propósito da evolução
 
@@ -48,4 +48,4 @@ Primeiro implementar Identidade, vínculos e as duas perspectivas de forma aditi
 
 Aceitar quando for possível escolher uma meta, enxergar suas qualidades e hábitos conectados, registrar a execução pelo mesmo mecanismo existente e alternar as perspectivas sem perder contexto. Meu dia deve continuar rápido, e Minha direção deve funcionar com pouco conteúdo, sem inventar relações quando o usuário ainda não as criou.
 
-Antes da próxima publicação de código, consolidar o lockfile e o espelho dos dois repositórios após o PR de dependências da Hostinger. Essa pendência não foi corrigida nesta alteração de documentação.
+Antes da próxima publicação de código, consolidar o lockfile e o espelho dos dois repositórios após o PR de dependências da Hostinger. O manifesto da organização foi incorporado e o lockfile alinhado para mysql2 3.26.4 na branch desta entrega, validada com os testes de banco. A integração nos dois branches principais ocorrerá na publicação; esta etapa não afirma que todos os alertas do scanner foram encerrados.

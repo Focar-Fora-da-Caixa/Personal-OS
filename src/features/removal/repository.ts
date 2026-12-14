@@ -1,3 +1,4 @@
+import { pruneFlowReferences } from "@/features/day-flow/repository";
 import { createHash } from "node:crypto";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
@@ -9,7 +10,7 @@ import type { z } from "zod";
 
 type Database = MySql2Database<typeof s>;
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
-const tables = { "drive-shortcut": s.driveShortcuts, "drive-group": s.driveGroups, skill: s.skills, "study-session": s.studySessions, "skill-resource": s.skillResources, journal: s.journalEntries, task: s.tasks, project: s.projects, goal: s.goals, habit: s.habits, "task-rule": s.taskRecurrenceRules, review: s.reviews, area: s.areas, "daily-plan": s.dailyPlans, "weekly-plan": s.weeklyPlans, account: s.financeAccounts, category: s.financeCategories, entry: s.financeTransactions, budget: s.financeBudgets, "finance-rule": s.financeRecurrenceRules, "plan-line": s.financePlanLines, "habit-log": s.habitLogs, "habit-pause": s.habitPauses };
+const tables = { "identity-trait": s.identityTraits, "day-flow-template": s.dayFlowTemplates, "day-flow": s.dayFlows, "drive-shortcut": s.driveShortcuts, "drive-group": s.driveGroups, skill: s.skills, "study-session": s.studySessions, "skill-resource": s.skillResources, journal: s.journalEntries, task: s.tasks, project: s.projects, goal: s.goals, habit: s.habits, "task-rule": s.taskRecurrenceRules, review: s.reviews, area: s.areas, "daily-plan": s.dailyPlans, "weekly-plan": s.weeklyPlans, account: s.financeAccounts, category: s.financeCategories, entry: s.financeTransactions, budget: s.financeBudgets, "finance-rule": s.financeRecurrenceRules, "plan-line": s.financePlanLines, "habit-log": s.habitLogs, "habit-pause": s.habitPauses };
 const changed = () => new DomainError("O registro mudou ou não está mais disponível. Recarregue antes de remover.");
 type Row = { id: string; [key: string]: unknown };
 function digest(value: unknown) { return createHash("sha256").update(JSON.stringify(value)).digest("hex"); }
@@ -77,6 +78,7 @@ export async function removeRecord(db: Database, userId: string, input: z.infer<
       const [row]: Row[] = await tx.select().from(table).where(and(eq(table.userId, userId), eq(table.id, id))).for("update");
       if (!row || await confirmationToken(tx, userId, kind, row) !== token) throw changed();
       // Explicit cascades are kept in one transaction; unrelated records survive.
+      if (kind === "task" || kind === "habit" || kind === "project" || kind === "area") await pruneFlowReferences(tx, userId, kind, id);
       switch (kind) {
         case "drive-group":
           await tx.update(s.driveShortcuts).set({ groupId: null, version: sql`${s.driveShortcuts.version} + 1` }).where(and(eq(s.driveShortcuts.userId, userId), eq(s.driveShortcuts.groupId, id)));

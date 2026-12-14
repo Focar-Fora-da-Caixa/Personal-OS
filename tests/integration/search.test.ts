@@ -18,6 +18,7 @@ test("global search: every kind, private metadata, review history, literal match
     await migrate(db, { migrationsFolder: "db/migrations" });
     await db.insert(s.user).values(owners.map(id => ({ id, name: "Search", email: id + "@example.com", emailVerified: true }))); seeded = true;
     for (const [index, userId] of owners.entries()) {
+      await db.insert(s.identityTraits).values({ id: randomUUID(), userId, name: "Horizonte identidade", practice: "Private-identity-sentinel" });
       await db.insert(s.areas).values({ id: areas[index], userId, name: "Horizonte área", code: "search", sortOrder: 0 });
       await db.insert(s.projects).values({ id: randomUUID(), userId, areaId: areas[index], title: "Horizonte projeto", description: "Descrição privada" });
       await db.insert(s.goals).values({ id: randomUUID(), userId, areaId: areas[index], title: "Horizonte meta", dueDate: "2027-01-01" });
@@ -31,7 +32,7 @@ test("global search: every kind, private metadata, review history, literal match
       await db.insert(s.driveShortcuts).values({ id: randomUUID(), userId, fileId: "file_" + index, label: "Horizonte arquivo", originalName: "Arquivo", mimeType: "application/pdf", verifiedAt: new Date() });
     }
     const all = await searchAccount(db, owners[0], { q: "horizonte" });
-    assert.equal(all.length, 10); assert.ok(all.every(group => group.items.length === 1));
+    assert.equal(all.length, 11); assert.ok(all.every(group => group.items.length === 1));
     assert.equal(all.find(group => group.kind === "task")!.items[0].id, tasks[0]);
     assert.equal(all.find(group => group.kind === "task")!.items[0].date, "2026-12-06");
     assert.equal(all.find(group => group.kind === "material")!.items[0].href, "/skills/" + skills[0] + "#material-" + materials[0]);
@@ -63,7 +64,7 @@ test("global search: every kind, private metadata, review history, literal match
     await assert.rejects(searchAccount(db, owners[0], { q: "a" }));
   } finally {
     try { for (const userId of seeded ? owners : []) {
-      for (const table of [s.driveShortcuts, s.skills, s.reviewEvents, s.reviews, s.journalEntries, s.tasks, s.habits, s.goals, s.projects, s.areas]) await db.delete(table).where(eq(table.userId, userId));
+      for (const table of [s.identityTraits, s.driveShortcuts, s.skills, s.reviewEvents, s.reviews, s.journalEntries, s.tasks, s.habits, s.goals, s.projects, s.areas]) await db.delete(table).where(eq(table.userId, userId));
       await db.delete(s.user).where(eq(s.user.id, userId));
     } } finally { await client.end(); }
   }
