@@ -1,6 +1,6 @@
 # Roteiro visual do dia
 
-Pedido e implementação preparados em 14/12/2026. **Publicação pendente da importação confirmada do SQL 0022.** Não requer API externa nova nem serviço pago.
+Pedido e implementação preparados em 14/12/2026. **Importação do SQL 0022 confirmada pelo usuário em 14/12/2026; entrega liberada para publicação.** Não requer API externa nova nem serviço pago.
 
 ## Experiência
 

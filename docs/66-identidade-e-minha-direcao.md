@@ -1,6 +1,6 @@
 # Identidade e Minha direção
 
-Direção de produto aprovada pelo usuário em 13/12/2026. Estado em 14/12/2026: **implementado em branch de preparação, com SQL 0022; publicação aguarda a importação confirmada**. Ver [roteiro visual do dia](67-roteiro-visual-do-dia.md) para arquitetura, aceite e pacote.
+Direção de produto aprovada pelo usuário em 13/12/2026. Estado em 14/12/2026: **implementado e liberado para publicação; importação do SQL 0022 confirmada pelo usuário em 14/12/2026**. Ver [roteiro visual do dia](67-roteiro-visual-do-dia.md) para arquitetura, aceite e pacote.
 
 ## Propósito da evolução
 
