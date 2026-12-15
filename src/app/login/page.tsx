@@ -18,6 +18,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <section className="login-story" aria-labelledby="intro-title">
         <h1 id="intro-title">Seu dia, organizado.</h1>
         <div className="story-features"><span><CalendarDays size={18} aria-hidden="true" />Tarefas</span><span><CircleCheck size={18} aria-hidden="true" />Hábitos</span><span><ArrowUpRight size={18} aria-hidden="true" />Metas</span></div>
+        <Link className="text-link login-introduction-link" href="/conheca">Conheça o Pepu OS<ArrowUpRight size={16} aria-hidden="true" /></Link>
       </section>
       <section className="login-card" aria-labelledby="login-title">
         <span className="access-icon"><LockKeyhole size={24} aria-hidden="true" /></span>

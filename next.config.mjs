@@ -17,6 +17,8 @@ const config = {
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       { key: "X-Robots-Tag", value: "noindex, nofollow" },
       { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+    ] }, { source: "/conheca", headers: [
+      { key: "X-Robots-Tag", value: "index, follow" },
     ] }];
   },
 };
