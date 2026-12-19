@@ -1,8 +1,9 @@
 import { z } from "zod";
 
-export const removalKinds = ["identity-trait", "day-flow-template", "day-flow", "drive-shortcut", "drive-group", "skill", "study-session", "skill-resource", "task", "project", "goal", "habit", "task-rule", "review", "area", "daily-plan", "weekly-plan", "account", "category", "entry", "budget", "finance-rule", "plan-line", "habit-log", "habit-pause", "journal"] as const;
+export const removalKinds = ["guide-step", "identity-trait", "day-flow-template", "day-flow", "drive-shortcut", "drive-group", "skill", "study-session", "skill-resource", "task", "project", "goal", "habit", "task-rule", "review", "area", "daily-plan", "weekly-plan", "account", "category", "entry", "budget", "finance-rule", "plan-line", "habit-log", "habit-pause", "journal"] as const;
 export type RemovalKind = typeof removalKinds[number];
 export const removalInfo: Record<RemovalKind, { label: string; impact: string }> = {
+  "guide-step": { label: "Etapas do guia", impact: "Remove a confirmação, adiamento ou decisão de pular esta etapa. Planejamentos, tarefas, hábitos e revisões são preservados." },
   "identity-trait": { label: "Qualidades da identidade", impact: "Remove a qualidade e seus vínculos. Valores, metas e hábitos são preservados." },
   "day-flow-template": { label: "Modelo do roteiro", impact: "Remove o modelo. Os roteiros já aplicados a cada dia são preservados." },
   "day-flow": { label: "Roteiros diários", impact: "Remove os blocos desta data. Tarefas, hábitos e seus registros são preservados." },

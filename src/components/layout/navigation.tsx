@@ -5,6 +5,7 @@ import { CalendarDays, CheckSquare, Compass, FolderOpen, House, Inbox, Settings2
 
 export const navigationLinks = [
   { href: "/", label: "Início", icon: House },
+  { href: "/guide", label: "Meu guia", icon: Compass },
   { href: "/search", label: "Buscar", icon: Search },
   { href: "/daily", label: "Meu dia", icon: CalendarDays },
   { href: "/inbox", label: "Inbox", icon: Inbox },

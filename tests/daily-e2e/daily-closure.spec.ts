@@ -61,7 +61,7 @@ test("daily closure: compact reflection, draft, optional notes, frozen history a
     await expect(page.getByRole("link", { name: "Abrir revisão", exact: true })).toHaveCount(1);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/daily?date=${today}`);
-    await expect(page.getByText("Dia encerrado", { exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Encerramento do dia", exact: true }).getByText("Dia encerrado", { exact: true })).toBeVisible();
     await page.locator(".daily-closure").scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
     await page.screenshot({ path: info.outputPath("daily-closure-mobile.png") });

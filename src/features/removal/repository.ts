@@ -10,7 +10,7 @@ import type { z } from "zod";
 
 type Database = MySql2Database<typeof s>;
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
-const tables = { "identity-trait": s.identityTraits, "day-flow-template": s.dayFlowTemplates, "day-flow": s.dayFlows, "drive-shortcut": s.driveShortcuts, "drive-group": s.driveGroups, skill: s.skills, "study-session": s.studySessions, "skill-resource": s.skillResources, journal: s.journalEntries, task: s.tasks, project: s.projects, goal: s.goals, habit: s.habits, "task-rule": s.taskRecurrenceRules, review: s.reviews, area: s.areas, "daily-plan": s.dailyPlans, "weekly-plan": s.weeklyPlans, account: s.financeAccounts, category: s.financeCategories, entry: s.financeTransactions, budget: s.financeBudgets, "finance-rule": s.financeRecurrenceRules, "plan-line": s.financePlanLines, "habit-log": s.habitLogs, "habit-pause": s.habitPauses };
+const tables = { "guide-step": s.guideSteps, "identity-trait": s.identityTraits, "day-flow-template": s.dayFlowTemplates, "day-flow": s.dayFlows, "drive-shortcut": s.driveShortcuts, "drive-group": s.driveGroups, skill: s.skills, "study-session": s.studySessions, "skill-resource": s.skillResources, journal: s.journalEntries, task: s.tasks, project: s.projects, goal: s.goals, habit: s.habits, "task-rule": s.taskRecurrenceRules, review: s.reviews, area: s.areas, "daily-plan": s.dailyPlans, "weekly-plan": s.weeklyPlans, account: s.financeAccounts, category: s.financeCategories, entry: s.financeTransactions, budget: s.financeBudgets, "finance-rule": s.financeRecurrenceRules, "plan-line": s.financePlanLines, "habit-log": s.habitLogs, "habit-pause": s.habitPauses };
 const changed = () => new DomainError("O registro mudou ou não está mais disponível. Recarregue antes de remover.");
 type Row = { id: string; [key: string]: unknown };
 function digest(value: unknown) { return createHash("sha256").update(JSON.stringify(value)).digest("hex"); }
@@ -60,7 +60,7 @@ export async function listRemovableRecords(db: Database, userId: string, kind: R
   }
   const items = await Promise.all(rows.slice(0, size).map(async row => ({
     id: row.id,
-    title: kind === "journal" ? String(row.title || `Registro · ${row.date}`) : names.get(String(row.habitId ?? row.categoryId)) ?? String(row.title ?? row.name ?? row.label ?? row.description ?? row.date ?? row.startsOn ?? row.month ?? "Registro"),
+    title: kind === "guide-step" ? `${row.kind === "week" ? "Semana" : row.kind === "day" ? "Dia" : "Encerramento"} · ${row.startsOn}` : kind === "journal" ? String(row.title || `Registro · ${row.date}`) : names.get(String(row.habitId ?? row.categoryId)) ?? String(row.title ?? row.name ?? row.label ?? row.description ?? row.date ?? row.startsOn ?? row.month ?? "Registro"),
     detail: [row.date, row.month, row.startsOn, row.archivedAt ? "Arquivado" : null, row.status, row.state].filter(Boolean).map(String).join(" · "),
     token: await confirmationToken(db, userId, kind, row),
   })));
@@ -79,6 +79,7 @@ export async function removeRecord(db: Database, userId: string, input: z.infer<
       if (!row || await confirmationToken(tx, userId, kind, row) !== token) throw changed();
       // Explicit cascades are kept in one transaction; unrelated records survive.
       if (kind === "task" || kind === "habit" || kind === "project" || kind === "area") await pruneFlowReferences(tx, userId, kind, id);
+      if (kind === "daily-plan" || kind === "weekly-plan") await tx.update(s.guideSteps).set({ state: "pending", planId: null, rest: false, snoozedUntil: null, version: sql`${s.guideSteps.version} + 1` }).where(and(eq(s.guideSteps.userId, userId), eq(s.guideSteps.planId, id)));
       switch (kind) {
         case "drive-group":
           await tx.update(s.driveShortcuts).set({ groupId: null, version: sql`${s.driveShortcuts.version} + 1` }).where(and(eq(s.driveShortcuts.userId, userId), eq(s.driveShortcuts.groupId, id)));

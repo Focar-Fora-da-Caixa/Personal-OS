@@ -2,7 +2,13 @@
 
 Solicitado em 09/12/2026. **Viável e incluído no escopo; não implementado.** Objetivo: página limpa e rápida com links favoritos, inspirada na simplicidade de uma nova aba, sem transformar a tela em outro painel carregado de indicadores.
 
-## Primeira entrega web
+## Prioridade e direção revistas em 19/12/2026
+
+Implementar primeiro o [guia de planejamento no Pepu](69-guia-de-planejamento.md), depois a extensão. A nova aba deverá priorizar favoritos e pastas, com ícones de boa qualidade, e ter uma faixa pequena com as mesmas etapas e próximo passo do app. Login na mesma conta Pepu e dados sincronizados são requisitos; não criar outra conta isolada.
+
+A integração com os favoritos do próprio Chrome passa a orientar a implementação. Permissão, fonte de verdade, associação entre contas/perfis e reconciliação serão definidos na etapa da extensão; não presumir que a conta conectada no Chrome é a mesma do Pepu. O plano web abaixo é uma referência reaproveitável, não uma etapa obrigatória antes da extensão.
+
+## Plano web inicial
 
 Página própria, por exemplo `/start`, com grade de favoritos, nome curto e ícone; adicionar, editar, excluir e reordenar; busca simples quando necessária; atalhos de teclado e layout responsivo. Ajuda recolhida, sem explicações permanentes. Dados privados por conta, incluídos na exportação existente, com estados de carregamento, vazio e erro. A rota final será definida na implementação.
 

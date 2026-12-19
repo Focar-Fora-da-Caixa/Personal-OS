@@ -106,25 +106,27 @@ export async function readWeek(db: Reader, userId: string, date: string, weekSta
   return { plan, priorities, startsOn, endsOn: shiftDate(startsOn, 6) };
 }
 export async function saveWeek(db: Database, userId: string, weekStartsOn: number, input: z.infer<typeof weekInput>) {
+  return db.transaction(tx => writeWeek(tx, userId, weekStartsOn, input));
+}
+export async function writeWeek(tx: Parameters<Parameters<Database["transaction"]>[0]>[0], userId: string, weekStartsOn: number, input: z.infer<typeof weekInput>) {
   const endsOn = shiftDate(input.startsOn, 6);
   const selected = [input.first, input.second, input.third].map((taskId, index) => ({ taskId, slot: index + 1 })).filter((value): value is { taskId: string; slot: number } => !!value.taskId);
   if (new Set(selected.map(value => value.taskId)).size !== selected.length) throw new DomainError("Escolha prioridades diferentes.");
-  await db.transaction(async tx => {
-    await tx.select({ id: s.user.id }).from(s.user).where(eq(s.user.id, userId)).for("update");
-    const [existing] = await tx.select().from(s.weeklyPlans).where(and(eq(s.weeklyPlans.userId, userId), eq(s.weeklyPlans.startsOn, input.startsOn))).for("update");
-    if ((existing?.version ?? 0) !== input.expectedVersion) throw conflict();
-    const [overlap] = await tx.select().from(s.weeklyPlans).where(and(eq(s.weeklyPlans.userId, userId), ne(s.weeklyPlans.startsOn, input.startsOn), lte(s.weeklyPlans.startsOn, endsOn), gte(s.weeklyPlans.endsOn, input.startsOn)));
-    if (overlap) throw new DomainError("Esta semana cruza um planejamento já salvo. Abra a semana existente; o início dela foi preservado ao mudar as preferências.");
-    for (const item of [...selected].sort((a, b) => a.taskId.localeCompare(b.taskId))) {
-      const [task] = await tx.select().from(s.tasks).where(and(eq(s.tasks.userId, userId), eq(s.tasks.id, item.taskId), isNull(s.tasks.archivedAt))).for("update");
-      if (!task?.scheduledDate || task.scheduledDate < input.startsOn || task.scheduledDate > endsOn || task.status === "canceled") throw new DomainError("Escolha tarefas planejadas para esta semana.");
-    }
-    const id = existing?.id ?? randomUUID();
-    if (!existing) await tx.insert(s.weeklyPlans).values({ id, userId, startsOn: input.startsOn, endsOn, weekStartsOn, notes: input.notes });
-    else await tx.update(s.weeklyPlans).set({ notes: input.notes, version: existing.version + 1 }).where(and(eq(s.weeklyPlans.userId, userId), eq(s.weeklyPlans.id, id)));
-    await tx.delete(s.weeklyPriorities).where(and(eq(s.weeklyPriorities.userId, userId), eq(s.weeklyPriorities.planId, id)));
-    if (selected.length) await tx.insert(s.weeklyPriorities).values(selected.map(item => ({ ...item, userId, planId: id })));
-  });
+  await tx.select({ id: s.user.id }).from(s.user).where(eq(s.user.id, userId)).for("update");
+  const [existing] = await tx.select().from(s.weeklyPlans).where(and(eq(s.weeklyPlans.userId, userId), eq(s.weeklyPlans.startsOn, input.startsOn))).for("update");
+  if ((existing?.version ?? 0) !== input.expectedVersion) throw conflict();
+  const [overlap] = await tx.select().from(s.weeklyPlans).where(and(eq(s.weeklyPlans.userId, userId), ne(s.weeklyPlans.startsOn, input.startsOn), lte(s.weeklyPlans.startsOn, endsOn), gte(s.weeklyPlans.endsOn, input.startsOn)));
+  if (overlap) throw new DomainError("Esta semana cruza um planejamento já salvo. Abra a semana existente; o início dela foi preservado ao mudar as preferências.");
+  for (const item of [...selected].sort((a, b) => a.taskId.localeCompare(b.taskId))) {
+    const [task] = await tx.select().from(s.tasks).where(and(eq(s.tasks.userId, userId), eq(s.tasks.id, item.taskId), isNull(s.tasks.archivedAt))).for("update");
+    if (!task?.scheduledDate || task.scheduledDate < input.startsOn || task.scheduledDate > endsOn || task.status === "canceled") throw new DomainError("Escolha tarefas planejadas para esta semana.");
+  }
+  const id = existing?.id ?? randomUUID();
+  if (!existing) await tx.insert(s.weeklyPlans).values({ id, userId, startsOn: input.startsOn, endsOn, weekStartsOn, notes: input.notes });
+  else await tx.update(s.weeklyPlans).set({ notes: input.notes, version: existing.version + 1 }).where(and(eq(s.weeklyPlans.userId, userId), eq(s.weeklyPlans.id, id)));
+  await tx.delete(s.weeklyPriorities).where(and(eq(s.weeklyPriorities.userId, userId), eq(s.weeklyPriorities.planId, id)));
+  if (selected.length) await tx.insert(s.weeklyPriorities).values(selected.map(item => ({ ...item, userId, planId: id })));
+  return { id, version: (existing?.version ?? 0) + 1 };
 }
 
 export async function readHabitGoals(db: Reader, userId: string, habitId: string) {

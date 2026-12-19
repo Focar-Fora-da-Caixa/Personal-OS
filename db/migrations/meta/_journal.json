@@ -162,6 +162,13 @@
       "when": 1797253467800,
       "tag": "0022_plain_shooting_star",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "5",
+      "when": 1797706609865,
+      "tag": "0023_noisy_silver_fox",
+      "breakpoints": true
     }
   ]
 }

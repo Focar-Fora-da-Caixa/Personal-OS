@@ -541,3 +541,20 @@ export const dayFlows = mysqlTable("day_flows", {
   id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }), date: date("date", { mode: "string" }).notNull(),
   blocks: json("blocks").$type<import("@/features/day-flow/domain").FlowBlock[]>().notNull(), version: int("version").notNull().default(1), ...timestamps(),
 }, t => [uniqueIndex("day_flow_owner_date_uq").on(t.userId, t.date), check("day_flow_version_positive", sql`${t.version} > 0`)]);
+
+export const guidePreferences = mysqlTable("guide_preferences", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }),
+  enabled: boolean("enabled").notNull().default(true),
+  dayTime: varchar("day_time", { length: 5 }).notNull().default("07:00"),
+  closingTime: varchar("closing_time", { length: 5 }).notNull().default("20:00"),
+  weekDay: int("week_day").notNull().default(0), weekTime: varchar("week_time", { length: 5 }).notNull().default("18:00"),
+  version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("guide_preferences_owner_uq").on(t.userId), check("guide_preference_version_positive", sql`${t.version} > 0`), check("guide_week_day_valid", sql`${t.weekDay} BETWEEN 0 AND 6`)]);
+export const guideSteps = mysqlTable("guide_steps", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "restrict" }),
+  kind: mysqlEnum("kind", ["day", "week", "close"]).notNull(), startsOn: date("starts_on", { mode: "string" }).notNull(),
+  state: mysqlEnum("state", ["pending", "confirmed", "skipped", "snoozed"]).notNull(),
+  snoozedUntil: datetime("snoozed_until", { mode: "date", fsp: 3 }),
+  planId: varchar("plan_id", { length: 36 }), rest: boolean("rest").notNull().default(false),
+  version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("guide_step_period_uq").on(t.userId, t.kind, t.startsOn), check("guide_step_version_positive", sql`${t.version} > 0`)]);

@@ -9,6 +9,7 @@ import { materializeRecurrences } from "@/features/routines/repository";
 import { isHabitDay, shiftDate } from "./domain";
 
 type Database = MySql2Database<typeof s>;
+type PlanningTransaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 import { DomainError as DailyError } from "@/lib/domain-error";
 export { DomainError as DailyError } from "@/lib/domain-error";
 const conflict = () => new DailyError("Este registro mudou em outra aba. Recarregue para continuar.");
@@ -66,30 +67,32 @@ export async function updateTask(db: Database, userId: string, input: { id: stri
   });
 }
 
-export async function readPlan(db: Database, userId: string, date: string) {
+export async function readPlan(db: Pick<Database, "select">, userId: string, date: string) {
   const [plan] = await db.select().from(s.dailyPlans).where(and(eq(s.dailyPlans.userId, userId), eq(s.dailyPlans.date, date)));
   const priorities = plan ? await db.select().from(s.dailyPriorities).where(and(eq(s.dailyPriorities.userId, userId), eq(s.dailyPriorities.planId, plan.id))).orderBy(asc(s.dailyPriorities.slot)) : [];
   return { plan, priorities };
 }
 
 export async function savePlan(db: Database, userId: string, timezone: string, input: { date: string; expectedVersion: number; notes: string; main: string; secondary1: string; secondary2: string; secondary3: string }) {
+  return db.transaction(tx => writePlan(tx, userId, timezone, input));
+}
+export async function writePlan(tx: PlanningTransaction, userId: string, timezone: string, input: { date: string; expectedVersion: number; notes: string; main: string; secondary1: string; secondary2: string; secondary3: string }) {
   const selected = [input.main, input.secondary1, input.secondary2, input.secondary3].map((taskId, slot) => ({ taskId, slot })).filter(value => value.taskId);
   if (new Set(selected.map(value => value.taskId)).size !== selected.length) throw new DailyError("Escolha tarefas diferentes para cada prioridade.");
-  await db.transaction(async tx => {
-    // Serialize only this owner's planning writes, including first creation of a date.
-    await tx.select({ id: s.user.id }).from(s.user).where(eq(s.user.id, userId)).for("update");
-    const [existing] = await tx.select().from(s.dailyPlans).where(and(eq(s.dailyPlans.userId, userId), eq(s.dailyPlans.date, input.date))).for("update");
-    if ((existing?.version ?? 0) !== input.expectedVersion) throw conflict();
-    const id = existing?.id ?? randomUUID();
-    for (const item of [...selected].sort((a, b) => a.taskId.localeCompare(b.taskId))) {
-      const [task] = await tx.select().from(s.tasks).where(and(eq(s.tasks.userId, userId), eq(s.tasks.id, item.taskId), isNull(s.tasks.archivedAt))).for("update");
-      if (!task || task.scheduledDate !== input.date || task.status === "canceled") throw new DailyError("As prioridades devem ser tarefas deste dia. Recarregue a lista.");
-    }
-    if (!existing) await tx.insert(s.dailyPlans).values({ id, userId, date: input.date, timezone, notes: input.notes });
-    else await tx.update(s.dailyPlans).set({ notes: input.notes, version: existing.version + 1 }).where(and(eq(s.dailyPlans.userId, userId), eq(s.dailyPlans.id, id)));
-    await tx.delete(s.dailyPriorities).where(and(eq(s.dailyPriorities.userId, userId), eq(s.dailyPriorities.planId, id)));
-    if (selected.length) await tx.insert(s.dailyPriorities).values(selected.map(item => ({ ...item, userId, planId: id })));
-  });
+  // Serialize only this owner's planning writes, including first creation of a date.
+  await tx.select({ id: s.user.id }).from(s.user).where(eq(s.user.id, userId)).for("update");
+  const [existing] = await tx.select().from(s.dailyPlans).where(and(eq(s.dailyPlans.userId, userId), eq(s.dailyPlans.date, input.date))).for("update");
+  if ((existing?.version ?? 0) !== input.expectedVersion) throw conflict();
+  const id = existing?.id ?? randomUUID();
+  for (const item of [...selected].sort((a, b) => a.taskId.localeCompare(b.taskId))) {
+    const [task] = await tx.select().from(s.tasks).where(and(eq(s.tasks.userId, userId), eq(s.tasks.id, item.taskId), isNull(s.tasks.archivedAt))).for("update");
+    if (!task || task.scheduledDate !== input.date || task.status === "canceled") throw new DailyError("As prioridades devem ser tarefas deste dia. Recarregue a lista.");
+  }
+  if (!existing) await tx.insert(s.dailyPlans).values({ id, userId, date: input.date, timezone, notes: input.notes });
+  else await tx.update(s.dailyPlans).set({ notes: input.notes, version: existing.version + 1 }).where(and(eq(s.dailyPlans.userId, userId), eq(s.dailyPlans.id, id)));
+  await tx.delete(s.dailyPriorities).where(and(eq(s.dailyPriorities.userId, userId), eq(s.dailyPriorities.planId, id)));
+  if (selected.length) await tx.insert(s.dailyPriorities).values(selected.map(item => ({ ...item, userId, planId: id })));
+  return { id, version: (existing?.version ?? 0) + 1 };
 }
 
 export async function createHabit(db: Database, userId: string, timezone: string, date: string, input: { recordingMode?: HabitRecordingMode; name: string; areaId: string; frequency: HabitFrequency; weekStartsOn?: number; weekdays: number[]; target: string; unit: string }) {
