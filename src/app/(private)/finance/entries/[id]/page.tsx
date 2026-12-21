@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/headings";
 import { ContextHelp } from "@/components/ui/context-help";
 import { RemovalLink } from "@/features/removal/link";
 import Link from "next/link";
@@ -11,7 +12,7 @@ export default async function FinanceEntryPage({ params, searchParams }: { param
   const { db, userId, today, timezone } = await financeContext(), { id } = await params;
   const found = await readEntry(db, userId, id); if (!found) notFound();
   const { entry, history } = found, options = await financeOptions(db, userId);
-  return <><div className="page-heading"><div><p className="eyebrow">{entryKinds[entry.kind]} · {entryStatuses[entry.status]}</p><h1>{entry.description}</h1><p>{moneyText(entry.amountMinor)} · {options.accounts.find(a => a.id === entry.accountId)?.name}</p></div><Link className="text-link" href={`/finance?month=${(entry.settledOn ?? entry.occurredOn).slice(0, 7)}`}>Voltar ao mês</Link></div><FinanceNav />
+  return <><PageHeader><div><p className="eyebrow">{entryKinds[entry.kind]} · {entryStatuses[entry.status]}</p><h1>{entry.description}</h1><p>{moneyText(entry.amountMinor)} · {options.accounts.find(a => a.id === entry.accountId)?.name}</p></div><Link className="text-link" href={`/finance?month=${(entry.settledOn ?? entry.occurredOn).slice(0, 7)}`}>Voltar ao mês</Link></PageHeader><FinanceNav />
     {entry.recurrenceRuleId && <ContextHelp label="Como funciona">Este lançamento foi criado por uma série financeira. Editar ou cancelar afeta apenas esta ocorrência. <Link className="text-link" href="/finance/recurring">Gerenciar série</Link></ContextHelp>}
     {(await searchParams).saved === "1" && <p className="form-success" role="status">Lançamento salvo.</p>}
     <div className="finance-detail-grid"><section className="panel">{entry.status !== "void" && !entry.transferId ? <EntryForm key={entry.version} id={entry.id} entry={entry} {...options} today={today} /> : <><h2>{entry.transferId ? "Movimentação entre contas" : "Lançamento cancelado"}</h2><ContextHelp label="Como funciona">{entry.transferId ? "Esta entrada faz parte de uma transferência. Para corrigir valor, contas ou data, cancele a transferência inteira e registre outra." : "Este registro permanece no histórico e não afeta mais os saldos."}</ContextHelp><dl className="finance-entry-facts"><div><dt>Valor</dt><dd>{moneyText(entry.amountMinor)}</dd></div><div><dt>Referência</dt><dd>{entry.occurredOn.split("-").reverse().join("/")}</dd></div><div><dt>Pagamento ou recebimento</dt><dd>{entry.settledOn?.split("-").reverse().join("/") ?? "Não liquidado"}</dd></div></dl></>}{entry.status !== "void" && <VoidEntryForm entry={entry} />}</section>

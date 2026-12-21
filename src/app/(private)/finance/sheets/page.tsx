@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/headings";
 import { ContextHelp } from "@/components/ui/context-help";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
@@ -14,7 +15,7 @@ export default async function GoogleSheetsPage({ searchParams }: { searchParams:
   let tabs: { sheetId: number; title: string }[] = [], readError = "";
   if (status.state === "active" && binding && config) { try { const result = await readSheets(db, config, userId, token => sheetMetadata(token, binding.spreadsheetId)); tabs = result.data.tabs; } catch { readError = "Não foi possível listar as abas. Confira a conexão, o arquivo e tente recarregar."; } }
   const active = status.state === "active", pendingExport = binding?.exportIntent && !binding.exportIntent.complete;
-  return <><div className="page-heading"><div><h1>Google Sheets.</h1></div></div><FinanceNav />
+  return <><PageHeader><div><h1>Google Sheets.</h1></div></PageHeader><FinanceNav />
     {notice && <p role="status" className={notice === "connected" ? "form-success" : "form-error"}>{notice === "connected" ? "Google Sheets conectado. Escolha o arquivo que quer usar." : notice === "denied" ? "A autorização foi cancelada. Seus dados locais foram preservados." : "Não foi possível concluir a conexão. Tente novamente com a mesma conta do login."}</p>}
     <div className="finance-manage-grid"><section className="panel"><h2>Conta e arquivo</h2><p className="panel-copy">{active ? "Conexão ativa" : status.state === "needs_reauth" ? "A conexão precisa ser renovada" : "Google Sheets não conectado"}.</p><ContextHelp label="Conta e arquivo">A autorização é separada do login e da agenda. O acesso abrange apenas arquivos escolhidos para usar com o app. A conexão de arquivos é compartilhada com o módulo Drive. Desconectar interrompe ambos no app, preservando arquivos, atalhos e valores locais.</ContextHelp>{!available && <ContextHelp label="Conta e arquivo">Google Sheets ainda não está disponível nesta instalação. A troca por CSV continua funcionando.</ContextHelp>}<SheetsConnectionForm active={active} available={available} />{active && available && <div className="plan-manage"><PickSheetButton disabled={Boolean(pendingExport)} /></div>}
     {binding && <div className="plan-manage"><h3>{binding.title}</h3><a className="text-link" href={`https://docs.google.com/spreadsheets/d/${binding.spreadsheetId}/edit${binding.sheetId !== null ? `#gid=${binding.sheetId}` : ''}`} target="_blank" rel="noopener noreferrer">Abrir arquivo no Google Sheets</a>{binding.sheetTitle && <p className="field-help">Aba selecionada: {binding.sheetTitle}</p>}</div>}

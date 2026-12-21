@@ -1,0 +1,407 @@
+/* Shared controls across every module. */
+
+/* Native controls keep form submission and keyboard behavior; modern browsers
+   can also render the option surface with the same tokens as the application. */
+
+:root select {
+  appearance: none;
+  padding: 11px 40px 11px 14px;
+  min-height: 46px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  border-radius: 9px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23686b74' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 13px center;
+  transition: border-color .15s,background-color .15s;
+}
+
+:root select:hover {
+  border-color: var(--muted);
+}
+
+:root select:focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+:root select:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+@supports (appearance:base-select) {
+  :root select,:root select::picker(select) {
+    appearance: base-select;
+  }
+  :root select {
+    background-image: none;
+    padding-right: 14px;
+    align-items: center;
+    gap: 18px;
+  }
+  :root select::picker-icon {
+    color: var(--muted);
+    transition: rotate .15s;
+  }
+  :root select:open::picker-icon {
+    rotate: 180deg;
+  }
+  :root select::picker(select) {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px;
+    margin-top: 7px;
+    background: var(--surface);
+    color: var(--text);
+    font: 13px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif;
+    max-height: 320px;
+    overflow: auto;
+    box-shadow: 0 12px 32px #00000014;
+  }
+  :root select option {
+    min-height: 42px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    gap: 12px;
+    cursor: pointer;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  :root select option:hover,:root select option:focus {
+    background: var(--background);
+    outline: none;
+  }
+  :root select option:checked {
+    color: var(--accent);
+    background: var(--accent-soft);
+    font-weight: 500;
+  }
+  :root select option::checkmark {
+    color: var(--accent);
+    font-size: 13px;
+  }
+}
+
+:root input[type=checkbox] {
+  appearance: none;
+  position: relative;
+  flex: 0 0 var(--check-size);
+  width: var(--check-size);
+  min-width: var(--check-size);
+  height: var(--check-size);
+  min-height: var(--check-size);
+  max-height: var(--check-size);
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--muted);
+  border-radius: var(--check-radius);
+  background: var(--surface);
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+:root input[type=checkbox]:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+:root input[type=checkbox]:checked::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: solid var(--surface);
+  border-width: 0 2px 2px 0;
+  width: 5px;
+  height: 9px;
+  margin: auto;
+  transform: rotate(45deg);
+  background: none;
+  mask: none;
+}
+
+:root input[type=checkbox]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+:root input[type=checkbox]:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+:root {
+  --success: #167344;
+  --success-soft: #eaf6ef;
+  --warning: #885b08;
+  --warning-soft: #fff5da;
+  --danger-soft: #fbeeed;
+}
+
+[data-theme=dark] {
+  --success: #79d8a0;
+  --success-soft: #203b2c;
+  --warning: #f1cb72;
+  --warning-soft: #3d321d;
+  --danger: #ff9c98;
+  --danger-soft: #432728;
+}
+
+@media (prefers-color-scheme:dark) {
+  [data-theme=system] {
+    --success: #79d8a0;
+    --success-soft: #203b2c;
+    --warning: #f1cb72;
+    --warning-soft: #3d321d;
+    --danger: #ff9c98;
+    --danger-soft: #432728;
+  }
+}
+
+.status-tone {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  border-radius: 5px;
+  padding: 3px 7px;
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 500;
+}
+
+.status-tone[data-tone=success] {
+  color: var(--success);
+  background: var(--success-soft);
+}
+
+.status-tone[data-tone=warning] {
+  color: var(--warning);
+  background: var(--warning-soft);
+}
+
+.status-tone[data-tone=danger] {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.task-row[data-overdue=true] {
+  border-inline-start: 2px solid var(--danger);
+  padding-inline-start: 8px;
+}
+
+.completion-button[aria-pressed=true] {
+  color: var(--success);
+}
+
+.completion-button[aria-pressed=true]:before {
+  background: var(--success);
+  border-color: var(--success);
+}
+
+.habit-check-button.is-checked {
+  color: var(--success);
+}
+
+.habit-check-button.is-checked .habit-check-mark {
+  color: var(--surface);
+  background: var(--success);
+  border-color: var(--success);
+}
+
+.pillar-blocks li[data-met=true] a {
+  color: var(--success);
+  border-color: var(--success);
+  background: var(--success-soft);
+}
+
+.home-greeting {
+  font-size: clamp(24px,3vw,34px);
+  line-height: 1.25;
+  letter-spacing: -.025em;
+  font-weight: 500;
+  margin: 0 0 10px;
+}
+
+.capture-form .capture-line {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.capture-line .capture-submit {
+  align-self: stretch;
+  min-width: 46px;
+  min-height: 46px;
+  justify-content: center;
+  gap: 8px;
+}
+
+.capture-line input {
+  font-size: 16px;
+}
+
+.journey-rows {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.journey-rows>li {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 12px 24px;
+  padding: 20px 0;
+  border-top: 1px solid var(--border);
+}
+
+.journey-rows>li:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+
+.journey-rows>li:last-child {
+  padding-bottom: 0;
+}
+
+.journey-row-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.journey-row-title h3 {
+  font-size: 16px;
+  font-weight: 500;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.journey-row-title h3 a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.journey-row-progress {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  grid-column: 1;
+  min-width: 0;
+}
+
+.journey-count {
+  font-size: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.journey-count>span {
+  font-size: 12px;
+  color: var(--muted);
+  margin-left: 3px;
+}
+
+.journey-steps {
+  display: flex;
+  gap: 6px 14px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex-wrap: wrap;
+}
+
+.journey-steps a {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+  min-height: 28px;
+}
+
+.journey-steps [data-met=true] a {
+  color: var(--success);
+}
+
+.journey-row-action {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: center;
+  font-size: 12px;
+}
+
+@container (max-width:650px) {
+  .journey-rows>li {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .journey-row-action {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    min-height: 32px;
+  }
+}
+
+@media (max-width:600px) {
+  .capture-submit>span {
+    display: none;
+  }
+  .capture-line .capture-submit {
+    padding: 0;
+    width: 46px;
+  }
+}
+
+@media (forced-colors:active) {
+  :root input[type=checkbox] {
+    appearance: auto;
+  }
+  :root input[type=checkbox]::after {
+    display: none;
+  }
+  .status-tone {
+    border: 1px solid currentColor;
+  }
+}
+
+@container (max-width:400px) {
+  .journey-row-progress {
+    display: grid;
+    grid-template-columns: 30px minmax(0,1fr);
+    gap: 10px;
+  }
+  .journey-steps {
+    display: grid;
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    gap: 4px;
+  }
+  .journey-steps a {
+    flex-direction: column;
+    gap: 3px;
+    min-height: 44px;
+    font-size: 10px;
+    position: relative;
+  }
+  .journey-steps a>svg:last-child:not(:first-child) {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  :root select,:root select::picker-icon {
+    transition: none;
+  }
+}
+
+/* Keep quick capture clear of the fixed mobile navigation when focused. */
+
+.capture-form,.capture-line input,.capture-submit {
+  scroll-margin-block: 110px;
+}

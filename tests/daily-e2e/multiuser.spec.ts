@@ -52,8 +52,12 @@ test("beta: initialization and private records across two independent browser se
     await expect(b.getByText("Registro privado da pessoa B", { exact: true }).first()).toBeVisible();
     await b.getByText("Editar e planejar", { exact: true }).click();
     const form = b.locator(".entry-form").filter({ has: b.getByRole("button", { name: "Salvar tarefa", exact: true }) });
+    await form.getByLabel("Tarefa", { exact: true }).fill("Tentativa de alterar A");
+    // Mutate after typing: a controlled-field rerender restores hidden values.
+    // The submission must actually contain the other account's record ID.
     await form.locator('input[name="id"]').evaluate((node: HTMLInputElement, id) => { node.value = id; }, taskA.id);
-    await form.getByLabel("Tarefa", { exact: true }).fill("Tentativa de alterar A"); await form.getByRole("button", { name: "Salvar tarefa", exact: true }).click();
+    await expect(form.locator('input[name="id"]')).toHaveValue(taskA.id);
+    await form.getByRole("button", { name: "Salvar tarefa", exact: true }).click();
     await expect(form.getByRole("status")).toContainText("Este registro mudou");
     const [unchanged] = await db.select().from(s.tasks).where(eq(s.tasks.id, taskA.id)); expect(unchanged.title).toBe("Registro privado da pessoa A");
     await b.goto("/calendar?provider=icloud"); await expect(b.getByRole("button", { name: "Conectar iCloud", exact: true })).toBeVisible();

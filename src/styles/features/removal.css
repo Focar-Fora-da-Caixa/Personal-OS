@@ -1,0 +1,93 @@
+/* Destructive actions share one confirmation and the app's existing tokens. */
+
+.records-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.records-filter label {
+  display: grid;
+  gap: .5rem;
+  flex: 1;
+  min-width: 12rem;
+}
+
+.removal-list {
+  list-style: none;
+  padding: 0;
+  margin: 1.5rem 0;
+}
+
+.removal-list > li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.removal-list strong, .removal-dialog h2 {
+  overflow-wrap: anywhere;
+}
+
+.removal-trigger {
+  flex-shrink: 0;
+}
+
+.removal-dialog {
+  width: min(32rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  color: var(--text);
+  background: var(--surface);
+}
+
+.removal-dialog::backdrop {
+  background: rgb(0 0 0 / .55);
+}
+
+.removal-dialog p {
+  line-height: 1.6;
+}
+
+.removal-dialog .removal-confirm {
+  display: flex;
+  align-items: start;
+  gap: .75rem;
+}
+
+.removal-confirm input {
+  flex-shrink: 0;
+  margin-top: .25rem;
+}
+
+.removal-submit {
+  background: #b42318;
+  color: #fff;
+  border: 1px solid #b42318;
+}
+
+.removal-submit:not(:disabled):hover {
+  background: #912018;
+}
+
+.record-management-link {
+  margin-top: 1.5rem;
+}
+
+.records-filter select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 36px 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+}

@@ -1,4 +1,6 @@
 "use client";
+import { PanelHeader } from "@/components/ui/headings";
+
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { ArrowUpRight, BookOpen, CheckSquare, Compass, File, FolderOpen, GraduationCap, Search, Sprout, Target, ClipboardCheck } from "lucide-react";
@@ -38,7 +40,7 @@ export function SearchWorkspace() {
       {visible && <section aria-label="Resultados da busca">{groups.length ? groups.map(group => {
         const Icon = icons[group.kind];
         return <section className="panel search-result-group" aria-label={searchLabels[group.kind] + " encontrados"} key={group.kind}>
-          <div className="panel-heading"><h2><Icon size={18} aria-hidden="true" />{searchLabels[group.kind]}<span>{group.items.length}{group.hasMore ? "+" : ""}</span></h2>{kind === "all" && group.hasMore && <button type="button" className="text-link search-more" onClick={() => navigate(group.kind, 1)} aria-label={"Ver mais " + searchLabels[group.kind].toLocaleLowerCase("pt-BR")}>Ver mais</button>}</div>
+          <PanelHeader><h2><Icon size={18} aria-hidden="true" />{searchLabels[group.kind]}<span>{group.items.length}{group.hasMore ? "+" : ""}</span></h2>{kind === "all" && group.hasMore && <button type="button" className="text-link search-more" onClick={() => navigate(group.kind, 1)} aria-label={"Ver mais " + searchLabels[group.kind].toLocaleLowerCase("pt-BR")}>Ver mais</button>}</PanelHeader>
           <ul className="search-result-list">{group.items.map(item => <li key={item.id}><Link href={item.href} prefetch={false}><div><strong>{item.title}</strong><div className="search-result-meta">{item.archived && <span>Arquivado</span>}{item.date && <time dateTime={item.date}>{item.date.split("-").reverse().join("/")}</time>}</div></div><ArrowUpRight size={17} aria-hidden="true" /></Link></li>)}</ul>
           {kind !== "all" && <nav className="day-links search-pagination" aria-label="Páginas de resultados">{result.filters!.page > 1 && <button type="button" className="button quiet" onClick={() => navigate(group.kind, result.filters!.page - 1)}>Anterior</button>}{(result.filters!.page > 1 || group.hasMore) && <span className="muted">Página {result.filters!.page}</span>}{group.hasMore && <button type="button" className="button quiet" onClick={() => navigate(group.kind, result.filters!.page + 1)}>Próxima</button>}</nav>}
         </section>;

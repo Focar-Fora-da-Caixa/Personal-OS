@@ -1,4 +1,6 @@
 "use client";
+import { PanelHeader } from "@/components/ui/headings";
+
 import Link from "next/link";
 import { useRef, useState, type CSSProperties } from "react";
 import { ContextHelp } from "@/components/ui/context-help";
@@ -26,6 +28,6 @@ export function CalendarTimeGrid({ days, today, results, timezone, provider }: {
         </div>
       </div>
     </div>
-    {selected && <section className="panel calendar-event-details" aria-label={selected.task ? "Detalhes da tarefa" : "Detalhes do compromisso"}><div className="panel-heading"><h2 ref={node => { node?.focus(); }} tabIndex={-1}>{selected.title}</h2><button type="button" className="button quiet" onClick={() => { setSelected(null); origin.current?.focus(); }}>Fechar detalhes</button></div><p>{selected.allDay ? `${dayLabel(selected.startDay)} · Dia inteiro` : `${dayLabel(selected.startDay)} · ${time(selected.start)} → ${dayLabel(selected.endDay)} · ${time(selected.end)}`}</p><p className="muted">{selected.source.title}{selected.task && ` · ${durationLabel(selected.task.durationMinutes)} estimados${selected.task.status === "done" ? " · Concluída" : selected.startDay < today ? " · Atrasada" : ""}`}</p>{selected.location && <p>{selected.location}</p>}{selected.editHref && <Link prefetch={false} className="button quiet" href={selected.editHref}>{selected.task ? "Abrir tarefa" : "Editar evento"}</Link>}{selected.href && <a className="text-link" href={selected.href} target="_blank" rel="noopener noreferrer">Abrir no Google Calendar</a>}</section>}
+    {selected && <section className="panel calendar-event-details" aria-label={selected.task ? "Detalhes da tarefa" : "Detalhes do compromisso"}><PanelHeader><h2 ref={node => { node?.focus(); }} tabIndex={-1}>{selected.title}</h2><button type="button" className="button quiet" onClick={() => { setSelected(null); origin.current?.focus(); }}>Fechar detalhes</button></PanelHeader><p>{selected.allDay ? `${dayLabel(selected.startDay)} · Dia inteiro` : `${dayLabel(selected.startDay)} · ${time(selected.start)} → ${dayLabel(selected.endDay)} · ${time(selected.end)}`}</p><p className="muted">{selected.source.title}{selected.task && ` · ${durationLabel(selected.task.durationMinutes)} estimados${selected.task.status === "done" ? " · Concluída" : selected.startDay < today ? " · Atrasada" : ""}`}</p>{selected.location && <p>{selected.location}</p>}{selected.editHref && <Link prefetch={false} className="button quiet" href={selected.editHref}>{selected.task ? "Abrir tarefa" : "Editar evento"}</Link>}{selected.href && <a className="text-link" href={selected.href} target="_blank" rel="noopener noreferrer">Abrir no Google Calendar</a>}</section>}
   </div>;
 }

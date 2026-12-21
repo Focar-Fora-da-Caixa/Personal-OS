@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/headings";
 import { GuideArrival } from "@/features/guide/components/arrival";
 import { ApplyFlow } from "@/features/day-flow/components/forms";
 import { and, eq } from "drizzle-orm";
@@ -54,5 +55,5 @@ export default async function GuidePage({ searchParams }: { searchParams: Promis
     const closure = await readReviewPeriod(ctx.db, ctx.userId, date, "daily", ctx.weekStartsOn), tasks = allTasks.filter(task => task.scheduledDate && task.scheduledDate <= date && task.status !== "done" && task.status !== "canceled");
     content = <><section className="panel"><h2>O que ficou para decidir</h2><TaskList tasks={tasks} today={ctx.today} empty="Nenhuma tarefa pendente neste dia." /></section><DailyReviewLink date={date} today={ctx.today} review={closure.review} /><div className="guide-links"><Link className="text-link" href={`/guide?stage=day&date=${shiftDate(ctx.today, 1)}`}>Preparar amanhã</Link><Link className="text-link" href="/daily">Ajustar pendências no meu dia</Link></div>{closure.review?.state !== "completed" && current && <GuideDecision kind="close" date={date} version={current.version} paused={current.deferred} />}</>;
   } else content = <section className="panel"><h2>Seu ciclo de planejamento</h2><ul className="guide-overview">{snapshot.stages.map(item => <li key={item.key} data-tone={item.state}><Link href={item.href}><strong>{item.label}</strong><span>{item.detail}</span></Link></li>)}</ul></section>;
-  return <><GuideArrival phase={stage + date} /><div className="page-heading"><div><p className="eyebrow">{dayLabel(date)}</p><h1 id="guide-title" tabIndex={-1}>{title}</h1></div><Link className="text-link" href="/settings/guide">Meus horários</Link></div><div className="guide-page">{content}</div><p className="record-management-link"><RemovalLink kind="guide-step" /></p></>;
+  return <><GuideArrival phase={stage + date} /><PageHeader><div><p className="eyebrow">{dayLabel(date)}</p><h1 id="guide-title" tabIndex={-1}>{title}</h1></div><Link className="text-link" href="/settings/guide">Meus horários</Link></PageHeader><div className="guide-page">{content}</div><p className="record-management-link"><RemovalLink kind="guide-step" /></p></>;
 }

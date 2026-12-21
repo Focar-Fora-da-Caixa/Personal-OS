@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/headings";
 import { ContextHelp } from "@/components/ui/context-help";
 import Link from "next/link";
 import { z } from "zod";
@@ -18,7 +19,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
     ...await listRemovableRecords(db, userId, key, kind ? page : 1, kind ? z.uuid().safeParse(query.id).data : undefined, kind ? 50 : 10),
   })));
   const visible = groups.filter(group => kind || group.items.length);
-  return <><div className="page-heading"><div><h1>Gerenciar registros</h1></div><Link className="text-link" href="/settings">Configurações</Link></div>
+  return <><PageHeader><div><h1>Gerenciar registros</h1></div><Link className="text-link" href="/settings">Configurações</Link></PageHeader>
     <RecordsFilter selected={kind ?? "all"} />
     <div className="stack">{visible.map(group => <section className="panel" key={group.kind}><h2>{removalInfo[group.kind].label}</h2>{kind && <ContextHelp label="Como funciona">{removalInfo[group.kind].impact}</ContextHelp>}
       {group.items.length ? <ul className="removal-list">{group.items.map(item => <li key={`${item.id}:${item.token}`}><div><strong>{item.title}</strong>{item.detail && <p className="field-help">{item.detail}</p>}</div><RemoveRecordForm kind={group.kind} {...item} /></li>)}</ul> : <p className="panel-copy">Nenhum registro nesta página.</p>}

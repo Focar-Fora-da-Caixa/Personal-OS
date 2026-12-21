@@ -1,0 +1,145 @@
+/* Canonical layout primitives. Feature styles own only their internal layout. */
+.page-content {
+  max-width: 1450px;
+  margin: 0 auto;
+  padding: var(--space-8) var(--page-gutter) var(--space-10);
+}
+
+.page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  margin-bottom: var(--heading-gap);
+}
+.page-heading > div { min-width: 0; }
+.page-heading h1 { margin: 0; overflow-wrap: anywhere; }
+.page-heading .eyebrow { margin: 0 0 var(--space-2); }
+.page-heading h1 + p { margin-top: var(--space-2); }
+.page-heading .home-greeting { margin-bottom: var(--space-2); }
+
+.panel {
+  min-width: 0;
+  padding: var(--panel-padding);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.panel-heading h2 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.panel > :last-child { margin-bottom: 0; }
+
+.stack, .settings-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--layout-gap);
+  align-content: start;
+}
+.stack > .capture-form { margin: 0; }
+
+.entry-form, .preferences-form {
+  display: grid;
+  gap: var(--field-gap);
+  align-content: start;
+  min-width: 0;
+}
+.entry-form { margin-top: var(--space-4); }
+.panel-heading + .entry-form, .entry-form:first-child { margin-top: 0; }
+:is(.entry-form, .preferences-form, .habit-record) label {
+  display: grid;
+  gap: var(--label-gap);
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.field-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--field-gap);
+  align-items: start;
+}
+.form-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+.form-actions > :is(.form-error, .form-success) { flex-basis: 100%; }
+:is(.form-error, .form-success) { margin-block: var(--space-2); line-height: 1.5; }
+:is(.entry-form, .preferences-form) > :is(.form-error, .form-success) { margin: 0; }
+
+/* Check/radio labels must never inherit the stacked text-field layout. */
+:is(.entry-form, .preferences-form) :is(.check-option, .check-choice, .check-list label, .weekday-field label) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+:is(input, select, textarea) { max-width: 100%; }
+:is(.entry-form, .preferences-form, .capture-form, .habit-record, .date-picker) :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, textarea) {
+  min-height: var(--control-height);
+  border-radius: var(--control-radius);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.capture-form .capture-line input { font-size: 16px; }
+.entry-form textarea { min-height: 100px; }
+.entry-form fieldset { min-width: 0; }
+
+.task-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--border);
+}
+.task-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: var(--space-1);
+}
+.task-context-link { font-size: 11px; min-height: 32px; }
+.task-details { margin-top: 0; }
+.task-details > summary {
+  display: list-item;
+  min-height: 36px;
+  padding: var(--space-2) 0;
+  color: var(--accent);
+  font-size: 12px;
+  cursor: pointer;
+}
+.habit-row { padding: var(--space-4) 0; border-top: 1px solid var(--border); }
+.habit-row:first-child { padding-top: 0; border-top: 0; }
+.habit-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.habit-record { display: flex; align-items: flex-end; gap: var(--space-3); }
+
+@media (max-width: 760px) {
+  .page-content {
+    padding-top: var(--space-5);
+    padding-bottom: calc(100px + env(safe-area-inset-bottom));
+    padding-inline: max(var(--page-gutter), env(safe-area-inset-left)) max(var(--page-gutter), env(safe-area-inset-right));
+  }
+  .page-heading { align-items: flex-start; }
+  .page-heading h1 { font-size: 30px; letter-spacing: -1px; }
+  .page-heading > .outline-label { display: none; }
+  .field-pair { grid-template-columns: minmax(0, 1fr); }
+  :root :is(.page-content, .login-page, dialog) :is(input:not([type=checkbox]):not([type=radio]), select, textarea) { font-size: 16px; }
+  .daily-page-grid > .planning-panel { order: 0; }
+}

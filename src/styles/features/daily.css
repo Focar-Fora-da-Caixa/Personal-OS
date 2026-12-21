@@ -1,0 +1,696 @@
+/* Daily use shares the Swiss grid and existing semantic color tokens. */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+  border: 0;
+}
+
+textarea {
+  font: inherit;
+  resize: vertical;
+}
+
+.daily-grid {
+  display: grid;
+  grid-template-columns: minmax(0,1.65fr) minmax(280px,1fr);
+  gap: var(--layout-gap);
+  align-items: start;
+}
+
+.entry-form input:not([type=checkbox]),.entry-form select,.entry-form textarea,.capture-form input,.habit-record input,.date-picker input {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 10px 12px;
+  background: var(--surface);
+  color: var(--text);
+  min-width: 0;
+}
+
+.entry-form textarea {
+  line-height: 1.6;
+}
+
+.capture-form {
+  margin-bottom: 24px;
+}
+
+.capture-line {
+  display: flex;
+  gap: 10px;
+}
+
+.capture-line input {
+  flex: 1;
+}
+
+.capture-line button {
+  flex-shrink: 0;
+}
+
+.task-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.task-row:first-child {
+  border-top: 0;
+}
+
+.task-toggle {
+  margin-top: -9px;
+  margin-left: -9px;
+}
+
+.completion-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  position: relative;
+}
+
+.completion-button:before {
+  content: "";
+  position: absolute;
+  inset: 11px;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+}
+
+.completion-button[aria-pressed=true]:before {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.completion-button svg {
+  z-index: 1;
+}
+
+.task-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.task-body>strong {
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  display: block;
+}
+
+.task-done .task-body>strong {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.task-details .entry-form {
+  margin: 8px 0 10px;
+}
+
+.task-details[open] {
+  padding-bottom: 4px;
+}
+
+.filter-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.filter-tabs a {
+  padding: 12px 0;
+  font-size: 13px;
+  border-bottom: 2px solid transparent;
+}
+
+.filter-tabs a[aria-current=page] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.list-empty {
+  padding: 25px 0;
+  margin: 0;
+}
+
+.day-navigation {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: center;
+  margin-bottom: 26px;
+}
+
+.day-links {
+  display: flex;
+  gap: 8px;
+}
+
+.date-picker {
+  display: flex;
+  gap: 8px;
+  max-width: 240px;
+}
+
+.main-priority {
+  border-left: 2px solid var(--accent);
+  padding: 6px 0 6px 18px;
+  margin-bottom: 14px;
+}
+
+.main-priority .eyebrow {
+  font-size: 10px;
+}
+
+.main-priority p {
+  font-size: 18px;
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.habit-heading h3 {
+  font-size: 15px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.habit-heading .outline-label {
+  white-space: normal;
+  text-align: right;
+}
+
+.habit-record label {
+  flex: 1;
+}
+
+.habit-record input {
+  max-width: 190px;
+}
+
+.weekday-field {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font-size: 12px;
+}
+
+.weekday-field legend {
+  margin-bottom: 12px;
+}
+
+.weekday-field>div {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.weekday-field label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+}
+
+.weekday-field input {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+}
+
+.history-list,.manage-habits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.history-list li {
+  border-top: 1px solid var(--border);
+  padding: 14px 0;
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.history-list li>div {
+  display: grid;
+  gap: 6px;
+}
+
+.history-list strong,.manage-habits strong {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.history-list span {
+  color: var(--muted);
+}
+
+.manage-habits li {
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  font-size: 14px;
+}
+
+.planning-panel {
+  min-width: 0;
+}
+
+.panel-heading .outline-label {
+  white-space: normal;
+  text-align: right;
+}
+
+.sidebar nav a[aria-current=page] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+@media (max-width:1100px) {
+  .daily-grid {
+    grid-template-columns: 1fr;
+  }
+  .planning-panel {
+    order: -1;
+  }
+  .planning-panel .entry-form {
+    grid-template-columns: 1fr 1fr;
+  }
+  .planning-panel .entry-form>label:has(textarea),.planning-panel .entry-form>.form-error,.planning-panel .entry-form>.form-success,.planning-panel .entry-form>fieldset,.planning-panel .entry-form>.field-pair {
+    grid-column: 1/-1;
+  }
+  .planning-panel .entry-form>button {
+    justify-self: start;
+  }
+}
+
+@media (max-width:760px) {
+  .capture-line {
+    flex-direction: column;
+  }
+  .capture-line button {
+    align-self: flex-start;
+  }
+  .day-navigation {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .day-links {
+    gap: 5px;
+  }
+  .day-links .button {
+    padding: 10px 12px;
+  }
+  .date-picker {
+    max-width: none;
+  }
+  .planning-panel .entry-form {
+    grid-template-columns: 1fr;
+  }
+  .history-list li,.manage-habits li {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .sidebar nav {
+    gap: 0;
+  }
+  .sidebar nav a {
+    padding: 9px;
+  }
+  .sidebar nav a svg {
+    width: 16px;
+  }
+}
+
+.weekday-field>div {
+  gap: 7px;
+}
+
+.weekday-field label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 64px;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 12px;
+  transition: background-color .15s,border-color .15s;
+}
+
+.weekday-field label:hover {
+  border-color: var(--muted);
+}
+
+.weekday-field label:has(input:checked) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.weekday-field label:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.weekday-field input[type=checkbox] {
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.weekday-field input[type=checkbox]:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.weekday-field input[type=checkbox]:checked:after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  background: var(--surface);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 8 3 3 7-7' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+
+.weekday-field input[type=checkbox]:focus-visible {
+  outline: none;
+}
+
+.completion-button:before {
+  border-radius: var(--check-radius);
+  transition: background-color .15s,border-color .15s;
+}
+
+.completion-button:not(:disabled):hover:before {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.completion-button[aria-pressed=true]:before {
+  background: var(--accent);
+}
+
+.completion-button[aria-pressed=true] svg {
+  color: var(--surface);
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .entry-form select,.preferences-form select,.weekday-field label,.completion-button:before {
+    transition: none;
+  }
+}
+
+.entity-grid,.week-days {
+  display: grid;
+  gap: 22px;
+  align-content: start;
+  min-width: 0;
+}
+
+.entity-card h2 {
+  font-size: 24px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.entity-card h2 a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.entity-card .panel-copy {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.entity-card .panel-heading {
+  gap: 15px;
+  align-items: flex-start;
+}
+
+.entity-card .panel-heading>.muted {
+  text-align: right;
+}
+
+.entity-progress {
+  display: grid;
+  gap: 9px;
+  margin-top: 24px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+progress {
+  width: 100%;
+  height: 5px;
+  appearance: none;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--border);
+}
+
+progress::-webkit-progress-bar {
+  background: var(--border);
+}
+
+progress::-webkit-progress-value {
+  background: var(--accent);
+}
+
+progress::-moz-progress-bar {
+  background: var(--accent);
+}
+
+.entity-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 14px;
+}
+
+.week-day.is-today {
+  border-left: 3px solid var(--accent);
+}
+
+.week-day h2 {
+  font-size: 16px;
+}
+
+.week-day .list-empty {
+  padding: 6px 0;
+}
+
+.check-list {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font-size: 13px;
+  min-width: 0;
+}
+
+.check-list legend {
+  margin-bottom: 10px;
+}
+
+.check-list label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-height: 44px;
+  margin-bottom: 7px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.check-list label:has(input:checked) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+:is(.entry-form, .home-layout-form) .styled-checkbox {
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 18px;
+  min-height: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+:is(.entry-form, .home-layout-form) .styled-checkbox:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.styled-checkbox:checked:after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  background: var(--surface);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 8 3 3 7-7' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+
+.linked-list {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.linked-list li {
+  border-top: 1px solid var(--border);
+}
+
+.sidebar nav {
+  min-height: 0;
+  overflow: auto;
+  flex-shrink: 1;
+}
+
+.sidebar-user {
+  flex-shrink: 0;
+}
+
+.sidebar-next {
+  margin-top: 20px;
+  padding-top: 16px;
+  gap: 10px;
+}
+
+@media (max-width:1100px) {
+  .planning-panel .entry-form>.check-list,.planning-panel .entry-form>.field-help {
+    grid-column: 1/-1;
+  }
+}
+
+@media (max-width:760px) {
+  .entity-footer {
+    flex-wrap: wrap;
+  }
+  .sidebar nav {
+    overflow: visible;
+  }
+  .week-day .panel-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .entity-card h2 {
+    font-size: 22px;
+  }
+}
+
+@media (min-width:761px) and (max-height:900px) {
+  .sidebar-next {
+    display: none;
+  }
+  .brand-link {
+    margin-bottom: 26px;
+  }
+  .sidebar {
+    padding-top: 24px;
+  }
+  .sidebar nav {
+    gap: 2px;
+  }
+  .sidebar nav a {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  .sidebar-user {
+    padding-top: 16px;
+  }
+}
+
+.routine-control {
+  margin-top: 20px;
+}
+
+.schedule-history,.pause-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.schedule-history li,.pause-list li {
+  padding: 18px 0;
+  border-top: 1px solid var(--border);
+}
+
+.schedule-history li:first-child,.pause-list li:first-child {
+  border-top: 0;
+}
+
+.schedule-history li>div {
+  display: grid;
+  gap: 8px;
+}
+
+.schedule-history strong {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.schedule-history span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.schedule-history p,.pause-list p {
+  font-size: 13px;
+  margin: 10px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.pause-list form {
+  margin-top: 16px;
+}
+
+.entry-form>.weekday-field {
+  grid-column: 1/-1;
+}

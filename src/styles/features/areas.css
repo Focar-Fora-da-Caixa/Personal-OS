@@ -1,0 +1,279 @@
+/* Life areas: identity, relationships and editing share the existing card grid. */
+
+.area-management {
+  margin: 24px 0;
+}
+
+.area-card {
+  min-width: 0;
+  align-self: start;
+}
+
+.area-card h2 {
+  overflow-wrap: anywhere;
+}
+
+.area-card .panel-heading {
+  margin-bottom: 14px;
+}
+
+.area-card .value-number {
+  margin: 0;
+}
+
+.area-description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.area-counts {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 8px;
+  margin: 24px 0;
+}
+
+.area-counts>div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+  padding: 14px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--background);
+}
+
+.area-counts dt {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.area-counts dd {
+  font-size: 24px;
+  line-height: 1;
+  font-weight: 500;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.area-editor {
+  border-top: 1px solid var(--border);
+}
+
+.area-editor>summary {
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--accent);
+  padding: 16px 0;
+}
+
+.area-editor .entry-form {
+  margin-top: 10px;
+}
+
+.area-editor .entry-form>.button {
+  justify-self: start;
+}
+
+.area-archive {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.area-archive .field-help {
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.area-state-form .button {
+  gap: 8px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.area-state-form p {
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.area-new {
+  max-width: 680px;
+  margin: 26px 0;
+}
+
+.area-count-note {
+  margin: 24px 0;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.area-new .entry-form>button {
+  justify-self: start;
+}
+
+@media (max-width:760px) {
+  .area-counts {
+    gap: 5px;
+  }
+  .area-counts>div {
+    padding: 12px 8px;
+  }
+  .area-counts dd {
+    font-size: 22px;
+  }
+  .area-management {
+    gap: 18px;
+  }
+}
+
+#new-area {
+  scroll-margin-top: 24px;
+}
+
+.goal-habit-list {
+  list-style: none;
+  padding: 0;
+  margin: 20px 0 0;
+}
+
+.goal-habit-list>li {
+  padding: 20px 0;
+  border-top: 1px solid var(--border);
+}
+
+.goal-habit-list>li>.outline-label {
+  margin-bottom: 18px;
+}
+
+.goal-habit-list h3 {
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  margin: 0 0 12px;
+}
+
+.goal-habit-list .habit-row {
+  padding: 0;
+  border: 0;
+}
+
+.goal-habit-list>li>.text-link {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+.goal-habits .panel-heading {
+  flex-wrap: wrap;
+}
+
+.habit-period-summary {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+}
+
+.habit-period-summary strong {
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.habit-period-summary span {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.habit-period-summary progress {
+  height: 7px;
+}
+
+.recurrence-card .panel-heading {
+  flex-wrap: wrap;
+}
+
+.recurrence-card h2 {
+  overflow-wrap: anywhere;
+}
+
+.recurrence-preview {
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+  margin-top: 20px;
+}
+
+.recurrence-preview h3 {
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+.recurrence-preview p {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 8px 0;
+}
+
+.recurrence-preview ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 0;
+  margin: 14px 0;
+}
+
+.recurrence-preview li {
+  padding: 8px 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 6px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.recurrence-editor {
+  border-top: 1px solid var(--border);
+  margin-top: 18px;
+}
+
+.recurrence-editor>summary {
+  padding: 16px 0;
+  min-height: 44px;
+  font-size: 12px;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.recurrence-editor .entry-form {
+  margin-top: 8px;
+}
+
+.recurrence-anchor {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 10px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.recurrence-anchor strong {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.recurrence-editor .entry-form>button {
+  justify-self: start;
+}

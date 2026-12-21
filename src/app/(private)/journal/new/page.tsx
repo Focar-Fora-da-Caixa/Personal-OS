@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/headings";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { dailyContext } from "@/features/daily/context";
@@ -8,5 +9,5 @@ export const metadata: Metadata = { title: "Novo registro · Diário" };
 export default async function NewJournalPage({ searchParams }: { searchParams: Promise<{ date?: string; goal?: string; project?: string; review?: string }> }) {
   const { db, userId, today } = await dailyContext(), query = await searchParams;
   const options = await journalOptions(db, userId);
-  return <><div className="page-heading"><h1>Novo registro</h1><Link className="text-link" href="/journal">Voltar ao diário</Link></div><section className="panel journal-workspace"><JournalForm date={civilDate.safeParse(query.date).data ?? today} options={options} initialLinks={query} /></section></>;
+  return <><PageHeader><h1>Novo registro</h1><Link className="text-link" href="/journal">Voltar ao diário</Link></PageHeader><section className="panel journal-workspace"><JournalForm date={civilDate.safeParse(query.date).data ?? today} options={options} initialLinks={query} /></section></>;
 }

@@ -1,3 +1,4 @@
+import { PageHeader, PanelHeader } from "@/components/ui/headings";
 import { DirectionBoard } from "@/features/identity/components/direction";
 import { readFlow } from "@/features/day-flow/repository";
 import { FlowSummary } from "@/features/day-flow/components/timeline";
@@ -29,7 +30,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const layout = normalizeHomeLayout(settings.homeLayout), today = todayIn(settings.timezone);
   const query = await searchParams, direction = query.view === "direction";
   const tabs = <nav className="home-perspectives" aria-label="Perspectiva do início"><Link href="/" aria-current={!direction ? "page" : undefined}>Meu dia</Link><Link href="/?view=direction" aria-current={direction ? "page" : undefined}>Minha direção</Link></nav>;
-  if (direction) return <><div className="page-heading"><h1>Minha direção</h1></div>{tabs}<DirectionBoard db={db} userId={user.id} today={today} goalId={query.goal} /></>;
+  if (direction) return <><PageHeader><h1>Minha direção</h1></PageHeader>{tabs}<DirectionBoard db={db} userId={user.id} today={today} goalId={query.goal} /></>;
   const { day: flow } = await readFlow(db, user.id, today);
   const data = await readHomeData(db, user.id, today, settings.timezone, layout, settings.weekStartsOn);
   const date = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: settings.timezone }).format(new Date());
@@ -44,14 +45,14 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     agenda: <Suspense fallback={<section className="panel home-agenda-loading" aria-busy="true"><h2>Agenda de hoje</h2><p role="status">Carregando compromissos…</p></section>}><HomeAgenda userId={user.id} date={today} timezone={settings.timezone} /></Suspense>,
     files: data.files.length ? <HomeDriveLinks shortcuts={data.files} /> : null,
     capture: <CaptureForm />,
-    tasks: <section className="panel daily-panel"><div className="panel-heading"><h2>Seu dia</h2><CalendarDays size={18} aria-hidden="true" /></div>{data.main && <div className="main-priority"><span className="eyebrow">Prioridade principal</span><p>{data.main.title}</p></div>}<TaskList tasks={data.tasks} today={today} empty="Nenhuma tarefa para hoje." /><div className="form-actions"><Link className="text-link" href="/daily">Abrir planejamento<ArrowUpRight size={16} aria-hidden="true" /></Link><Link className="text-link" href={"/daily?date=" + shiftDate(today, 1)}>Planejar amanhã</Link></div></section>,
-    habits: <section className="panel"><div className="panel-heading"><h2>Hábitos de hoje</h2><Link className="text-link" href="/habits">Ver hábitos</Link></div><HabitsForDay habits={data.habits} date={today} today={today} /></section>,
-    areas: <section className="panel"><div className="panel-heading"><h2>Áreas da vida</h2><Compass size={18} aria-hidden="true" /></div><ul className="areas-list">{data.areas.map(area => <li key={area.id}><Link href={`/areas/${area.id}`}>{area.name}</Link></li>)}</ul><Link className="text-link" href="/areas">Ver minhas áreas<ArrowUpRight size={16} aria-hidden="true" /></Link></section>,
+    tasks: <section className="panel daily-panel"><PanelHeader><h2>Seu dia</h2><CalendarDays size={18} aria-hidden="true" /></PanelHeader>{data.main && <div className="main-priority"><span className="eyebrow">Prioridade principal</span><p>{data.main.title}</p></div>}<TaskList tasks={data.tasks} today={today} empty="Nenhuma tarefa para hoje." /><div className="form-actions"><Link className="text-link" href="/daily">Abrir planejamento<ArrowUpRight size={16} aria-hidden="true" /></Link><Link className="text-link" href={"/daily?date=" + shiftDate(today, 1)}>Planejar amanhã</Link></div></section>,
+    habits: <section className="panel"><PanelHeader><h2>Hábitos de hoje</h2><Link className="text-link" href="/habits">Ver hábitos</Link></PanelHeader><HabitsForDay habits={data.habits} date={today} today={today} /></section>,
+    areas: <section className="panel"><PanelHeader><h2>Áreas da vida</h2><Compass size={18} aria-hidden="true" /></PanelHeader><ul className="areas-list">{data.areas.map(area => <li key={area.id}><Link href={`/areas/${area.id}`}>{area.name}</Link></li>)}</ul><Link className="text-link" href="/areas">Ver minhas áreas<ArrowUpRight size={16} aria-hidden="true" /></Link></section>,
     review: <section className="panel home-review"><h2>Revisão semanal</h2><Link className="text-link" href={"/reviews/new?date=" + shiftDate(today, -7)}>Revisar semana anterior<ArrowUpRight size={16} aria-hidden="true" /></Link></section>,
   };
   const visible = layout.widgets.filter(widget => widget.visible && blocks[widget.id] !== null);
   return <>
-    <div className="page-heading"><div><Greeting nickname={settings.nickname} timezone={settings.timezone} initial={greeting(settings.nickname, settings.timezone)} /><p className="eyebrow">{date}</p></div><Link className="button quiet home-customize" href="/settings/home"><SlidersHorizontal size={17} aria-hidden="true" /><span>Personalizar</span></Link></div>
+    <PageHeader><div><Greeting nickname={settings.nickname} timezone={settings.timezone} initial={greeting(settings.nickname, settings.timezone)} /><p className="eyebrow">{date}</p></div><Link className="button quiet home-customize" href="/settings/home"><SlidersHorizontal size={17} aria-hidden="true" /><span>Personalizar</span></Link></PageHeader>
     {tabs}
     <div className="home-direction-link"><Link className="text-link" href="/?view=direction">Meu caminho: objetivo → identidade → rotina</Link></div>
     {flow && flow.blocks.length > 0 && <FlowSummary day={flow} />}

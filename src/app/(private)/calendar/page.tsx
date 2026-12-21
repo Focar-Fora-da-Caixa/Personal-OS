@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/headings";
 import { PRODUCT_NAME } from "@/lib/product";
 import { readTaskAgenda } from "@/features/calendar/task-repository";
 import { ContextHelp } from "@/components/ui/context-help";
@@ -44,7 +45,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const results = externalConnected && config && !manage ? await connectedAgenda(db, config, userId, window, all ? ["icloud", "google"] : [provider as "icloud" | "google"]) : [];
   if ((all || isTasks) && !manage) results.push(await readTaskAgenda(db, userId, window));
   const failed = results.filter(r => r.error);
-  return <><div className="page-heading"><div><p className="eyebrow">{name}</p><h1>Agenda</h1></div>{(all || provider === "google") && google.state === "active" && <Link prefetch={false} className="button primary" href={`/calendar/events/new?date=${date}`}>Novo evento Google</Link>}</div>
+  return <><PageHeader><div><p className="eyebrow">{name}</p><h1>Agenda</h1></div>{(all || provider === "google") && google.state === "active" && <Link prefetch={false} className="button primary" href={`/calendar/events/new?date=${date}`}>Novo evento Google</Link>}</PageHeader>
     <nav className="calendar-providers" aria-label="Conta da agenda"><Link prefetch={false} href={`/calendar?view=${view}&date=${date}`} aria-current={all ? "page" : undefined}>Todas</Link><Link prefetch={false} href={`/calendar?provider=tasks&view=${view}&date=${date}`} aria-current={isTasks ? "page" : undefined}>Tarefas</Link><Link prefetch={false} href={`/calendar?provider=icloud&view=${view}&date=${date}`} aria-current={isApple ? "page" : undefined}>iCloud</Link><Link prefetch={false} href={`/calendar?provider=google&view=${view}&date=${date}`} aria-current={provider === "google" ? "page" : undefined}>Google Calendar</Link></nav>
     {query.notice && notices[query.notice] && <p className="calendar-notice" role="status">{notices[query.notice]}</p>}
     {all && !externalConnected && <section className="panel calendar-empty"><h2>Conectar agendas</h2><div className="day-links"><Link className="button quiet" href="/calendar?provider=icloud">Conectar iCloud</Link><Link className="button quiet" href="/calendar?provider=google">Conectar Google</Link></div></section>}

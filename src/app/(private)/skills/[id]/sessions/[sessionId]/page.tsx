@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/headings";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -9,5 +10,5 @@ export default async function Editor({ params }: { params: Promise<{ id: string;
  const { db, userId, today } = await dailyContext(), route = await params, skill = await readSkill(db, userId, route.id);
  if (!skill) notFound();
  const value = await readStudySession(db, userId, route.id, route.sessionId); if (!value) notFound();
- return <><div className="page-heading"><h1>Editar sessão</h1><Link className="text-link" href={"/skills/" + route.id}>Voltar à habilidade</Link></div><section className="panel skill-workspace">{skill.skill.archivedAt ? <p>Restaure a habilidade para editar.</p> : <StudySessionForm id={value.id} skillId={route.id} today={today} value={value} />}</section></>;
+ return <><PageHeader><h1>Editar sessão</h1><Link className="text-link" href={"/skills/" + route.id}>Voltar à habilidade</Link></PageHeader><section className="panel skill-workspace">{skill.skill.archivedAt ? <p>Restaure a habilidade para editar.</p> : <StudySessionForm id={value.id} skillId={route.id} today={today} value={value} />}</section></>;
 }

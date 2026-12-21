@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/headings";
 import { ContextHelp } from "@/components/ui/context-help";
 import { RemovalLink } from "@/features/removal/link";
 import { randomUUID } from "node:crypto";
@@ -12,7 +13,7 @@ import { NewPlanLineForm, PlanImportForm } from "@/features/finance/plan/forms";
 export default async function FinancePlanPage({ searchParams }: { searchParams: Promise<{ from?: string; notice?: string }> }) {
   const { db, userId, today } = await dailyContext(), query = await searchParams;
   const from = monthInput.safeParse(query.from).data ?? today.slice(0, 7), data = await readPlan(db, userId);
-  return <><div className="page-heading"><div><h1>Planejamento financeiro.</h1></div></div><FinanceNav />
+  return <><PageHeader><div><h1>Planejamento financeiro.</h1></div></PageHeader><FinanceNav />
     {query.notice === "imported" && <p role="status" className="form-success">Planejamento importado. Os saldos das contas foram preservados.</p>}{query.notice === "saved" && <p role="status" className="form-success">Valor do mês salvo.</p>}
     <div className="plan-toolbar"><form method="get" className="finance-month"><label>Primeiro mês da grade<input name="from" type="month" defaultValue={from} min="1900-01" max="2199-12" required /></label><button className="button quiet">Ver meses</button></form><a className="button quiet" href="/api/finance/plan/export">Exportar planejamento CSV</a></div>
     <ContextHelp label="Como funciona">Planejamento e indicação de pago não alteram o saldo das contas. Para registrar um pagamento efetivo, use <Link className="text-link" href="/finance/entries/new">Novo lançamento</Link>.</ContextHelp>

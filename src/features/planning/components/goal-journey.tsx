@@ -1,3 +1,4 @@
+import { PanelHeader } from "@/components/ui/headings";
 import { ContextHelp } from "@/components/ui/context-help";
 import Link from "next/link";
 import { ArrowUpRight, CalendarDays, Check, CircleDashed, Footprints, ListChecks, TrendingUp } from "lucide-react";
@@ -49,7 +50,7 @@ function Philosophy() {
 export function GoalJourneyPanel({ journey: j }: { journey: GoalJourney }) {
   const rate = j.dueCount ? Math.round(j.onTimeCount / j.dueCount * 100) : null;
   return <section className="panel goal-journey" aria-label="Percurso da meta">
-    <div className="panel-heading"><div className="heading-with-help"><h2>Da intenção à realização</h2><Philosophy /></div><span className="outline-label status-tone" data-tone={journeyTone(j)}>{j.label}</span></div>
+    <PanelHeader><div className="heading-with-help"><h2>Da intenção à realização</h2><Philosophy /></div><span className="outline-label status-tone" data-tone={journeyTone(j)}>{j.label}</span></PanelHeader>
     <div className="journey-overview"><PillarScore journey={j} /><PillarBlocks journey={j} /></div>
     <div className="journey-next"><div><span className="eyebrow">Próximo passo</span><p>{j.message}</p></div><Link className="button primary" href={j.href}>{j.action}<ArrowUpRight size={16} aria-hidden="true" /></Link></div>
     <div className="journey-evidence" id="goal-continuity">
@@ -66,7 +67,7 @@ export function GoalJourneyDashboard({ journeys }: { journeys: GoalJourney[] }) 
   const order = ["review", "intention", "objective", "strategy", "consistent"];
   const visible = [...active].sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || (a.goal.dueDate ?? "9999").localeCompare(b.goal.dueDate ?? "9999") || a.goal.id.localeCompare(b.goal.id)).slice(0, 3);
   return <section className="panel journey-dashboard" aria-label="Da intenção à realização">
-    <div className="panel-heading"><div className="heading-with-help"><h2>Da intenção à realização</h2><Philosophy /></div><Link className="text-link" href="/goals">Ver metas<ArrowUpRight size={16} aria-hidden="true" /></Link></div>
+    <PanelHeader><div className="heading-with-help"><h2>Da intenção à realização</h2><Philosophy /></div><Link className="text-link" href="/goals">Ver metas<ArrowUpRight size={16} aria-hidden="true" /></Link></PanelHeader>
 
     {visible.length ? <ul className="journey-rows">{visible.map(j => {
       const steps = pillars(j), count = steps.filter(step => step.met).length;
