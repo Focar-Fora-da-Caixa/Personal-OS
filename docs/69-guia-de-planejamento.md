@@ -1,6 +1,6 @@
 # Guia de planejamento
 
-Direção aprovada e implementação preparada em 19/12/2026. **Publicação depende da importação confirmada do SQL 0023. A extensão Chrome fica para depois desta entrega.**
+Direção aprovada e implementação preparada em 19/12/2026. **Importação do SQL 0023 confirmada pelo usuário em 21/12/2026; entrega liberada para publicação. A extensão Chrome fica para depois desta entrega.**
 
 ## Experiência
 
@@ -48,6 +48,6 @@ O arquivo exato foi testado contra baseline 0022 em MariaDB temporário: registr
 
 Testes de domínio cobrem horários/fusos/DST, início da semana, confirmação real, descanso, adiamento/pulo e transição para amanhã. Integração cobre gravação atômica, prioridades de outro usuário rejeitadas sem gravação parcial, concorrência, confirmação antiga, exportação e remoção. A conferência de interface usa contas sintéticas locais e larguras desktop/mobile; não substitui aceite em iPhone físico ou conta Google real.
 
-Após confirmar a importação, publicar a branch nos dois `main`, conferir CI e recursos HTTPS. Até essa confirmação, o código fica somente na branch de preparação.
+Após confirmar a importação, publicar a branch nos dois `main`, conferir CI e recursos HTTPS. A confirmação foi recebida em 21/12/2026; as evidências de implantação são registradas no recibo local da entrega.
 
 Conferência local concluída: lint e build aprovados; 111 testes unitários, 36 de integração e sete cenários de navegador verificados (guia, encerramento, uso diário, Home/layout, Home/resumos, identidade/roteiro e personalização). Prévias e logs em `docs/local/releases/guided-planning-20261219/`.
