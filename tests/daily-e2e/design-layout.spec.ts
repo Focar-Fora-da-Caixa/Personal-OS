@@ -21,12 +21,12 @@ test("shared layouts contain long content, keep controls aligned and cover deskt
     await db.insert(s.preferences).values({ userId: owner, nickname: "Teste", theme: "light" });
     await db.insert(s.areas).values({ id: area, userId: owner, code: "design", name: "Trabalho e projetos pessoais", sortOrder: 0 });
     await db.insert(s.tasks).values([
-      { id: task, userId: owner, areaId: area, title: "Revisar o planejamento e organizar as próximas entregas", status: "todo", scheduledDate: today },
+      { id: task, userId: owner, areaId: area, title: "Revisar o planejamento e organizar as próximas entregas", status: "todo", scheduledDate: today, scheduledTime: "17:25", durationMinutes: 120 },
       { id: randomUUID(), userId: owner, areaId: area, title: "Uma pendência para revisar", status: "todo", scheduledDate: shiftDate(today, -1) },
     ]);
     await db.insert(s.habits).values({ id: habit, userId: owner, areaId: area, name: "Praticar guitarra e revisar o repertório", startedOn: today });
     await db.insert(s.habitSchedules).values({ id: randomUUID(), userId: owner, habitId: habit, frequency: "daily", recordingMode: "check", target: "1", unit: "vez", weekdays: [], effectiveFrom: today, timezone: "America/Sao_Paulo" });
-    await db.insert(s.goals).values({ id: randomUUID(), userId: owner, areaId: area, title: "Lançar um projeto pessoal com uma proposta clara", dueDate: shiftDate(today, 30) });
+    await db.insert(s.goals).values(["Lançar um projeto pessoal com uma proposta clara", "Estudar um novo repertório", "Organizar a mudança", "Concluir uma entrega importante"].map(title => ({ id: randomUUID(), userId: owner, areaId: area, title, dueDate: shiftDate(today, 30) })));
     await db.insert(s.projects).values({ id: randomUUID(), userId: owner, areaId: area, title: "Meu próximo projeto", status: "in_progress" });
     await db.insert(s.dayFlows).values({ id: randomUUID(), userId: owner, date: today, blocks: [{ id: randomUUID(), title: "Começar com calma e preparar o dia", time: "07:00", scope: "none", scopeId: null, habitIds: [habit], taskIds: [task], state: "todo", action: "none" }] });
     const token = randomUUID();
@@ -34,7 +34,7 @@ test("shared layouts contain long content, keep controls aligned and cover deskt
     const signed = await serializeSignedCookie("better-auth.session_token", token, TEST_SECRET, { path: "/" });
     await context.addCookies([{ name: "better-auth.session_token", value: signed.split(";")[0].split("=").slice(1).join("="), url: "http://127.0.0.1:3100", httpOnly: true, sameSite: "Lax" }]);
     await page.emulateMedia({ reducedMotion: "reduce" });
-    const routes = ["/", "/daily", "/weekly", "/tasks", "/habits", "/goals", "/projects", "/areas", "/identity", "/calendar", "/finance", "/journal", "/skills", "/reviews", "/settings", "/settings/guide", "/guide?stage=day"];
+    const routes = ["/", "/daily", "/weekly", "/tasks", "/habits", "/goals", "/projects", "/areas", "/identity", "/calendar", "/finance", "/journal", "/skills", "/reviews", "/settings", "/settings/guide", "/guide?stage=day", "/guide?stage=week"];
     const measurements = [];
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
@@ -52,6 +52,22 @@ test("shared layouts contain long content, keep controls aligned and cover deskt
         measurements.push({ width, route, ...geometry });
         expect.soft(geometry.overflow, `${width}px ${route}: page overflow`).toBeLessThanOrEqual(1);
         expect.soft(geometry.gutter, `${width}px ${route}: shared page gutter`).toBeGreaterThanOrEqual(16);
+        if (route === "/guide?stage=week") {
+          const confirmation = page.getByLabel("Conferi meus objetivos e compromissos da semana", { exact: true });
+          const label = page.locator(".guide-step-actions .check-option");
+          const advance = page.getByRole("button", { name: "Escolher prioridades", exact: true });
+          const checkboxBox = (await confirmation.boundingBox())!;
+          const spacing = await label.evaluate(node => {
+            const range = document.createRange();
+            range.selectNodeContents(node.lastChild!);
+            return { textLeft: range.getBoundingClientRect().left, bottom: node.getBoundingClientRect().bottom };
+          });
+          expect(spacing.textLeft - checkboxBox.x - checkboxBox.width).toBeGreaterThanOrEqual(8);
+          expect((await advance.boundingBox())!.y - spacing.bottom).toBeGreaterThanOrEqual(12);
+          await expect(advance).toBeDisabled();
+          await expect(page.getByRole("link", { name: "Meus horários", exact: true })).toHaveCSS("border-top-style", "solid");
+          await expect(page.locator(".guide-goal-links .action-link-item")).toHaveCount(4);
+        }
         await page.screenshot({ path: info.outputPath(`${width}-${route === "/" ? "home" : route.replace(/\W+/g, "-").replace(/^-/, "")}.png`), fullPage: true });
       }
     }
@@ -76,7 +92,7 @@ test("shared layouts contain long content, keep controls aligned and cover deskt
     await db.update(s.preferences).set({ theme: "dark" }).where(eq(s.preferences.userId, owner));
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
-      for (const route of ["/", "/daily", "/tasks", "/calendar", "/settings", "/guide?stage=day"]) {
+      for (const route of ["/", "/daily", "/tasks", "/calendar", "/settings", "/guide?stage=day", "/guide?stage=week"]) {
         await page.goto(route);
         await expect(page.locator(".app-shell")).toHaveAttribute("data-theme", "dark");
         await expect(page.locator("main h1").first()).toBeVisible();

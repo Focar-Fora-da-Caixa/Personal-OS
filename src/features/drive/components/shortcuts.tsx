@@ -1,5 +1,5 @@
+import { ActionLink } from "@/components/ui/action-link";
 import { PanelHeader } from "@/components/ui/headings";
-import Link from "next/link";
 import { File, Folder, Sheet, Music, Briefcase, BookOpen, Star, ArrowUpRight } from "lucide-react";
 import { and, asc, eq } from "drizzle-orm";
 import * as s from "@/lib/db/schema";
@@ -11,7 +11,7 @@ export function DriveIcon({ icon, color }: { icon: string; color: string }) {
   return <span className={"drive-icon drive-color-" + color}><Icon size={22} aria-hidden="true" /></span>;
 }
 export function DriveShortcutCard({ shortcut }: { shortcut: { id: string; label: string; originalName: string; icon: string; color: string; favorite: boolean } }) {
-  return <article className="panel drive-card"><div className="drive-card-heading"><DriveIcon icon={shortcut.icon} color={shortcut.color} />{shortcut.favorite && <Star size={16} aria-label="Favorito" />}</div><h2><a href={"/api/integrations/google/drive/open?id=" + shortcut.id} target="_blank" rel="noopener noreferrer">{shortcut.label}<ArrowUpRight size={16} aria-hidden="true" /></a></h2>{shortcut.label !== shortcut.originalName && <p className="muted">{shortcut.originalName}</p>}<Link className="text-link" href={"/drive/" + shortcut.id}>Organizar atalho</Link></article>;
+  return <article className="panel drive-card"><div className="drive-card-heading"><DriveIcon icon={shortcut.icon} color={shortcut.color} />{shortcut.favorite && <Star size={16} aria-label="Favorito" />}</div><h2><a href={"/api/integrations/google/drive/open?id=" + shortcut.id} target="_blank" rel="noopener noreferrer">{shortcut.label}<ArrowUpRight size={16} aria-hidden="true" /></a></h2>{shortcut.label !== shortcut.originalName && <p className="muted">{shortcut.originalName}</p>}<ActionLink  href={"/drive/" + shortcut.id}>Organizar atalho</ActionLink></article>;
 }
 export async function HomeDrive({ db, userId }: { db: Database; userId: string }) {
   const shortcuts = await homeDrive(db, userId);
@@ -19,11 +19,11 @@ export async function HomeDrive({ db, userId }: { db: Database; userId: string }
 }
 export function HomeDriveLinks({ shortcuts }: { shortcuts: Awaited<ReturnType<typeof homeDrive>> }) {
   if (!shortcuts.length) return null;
-  return <section className="panel home-drive" aria-label="Seus arquivos"><PanelHeader><h2>Seus arquivos</h2><Link className="text-link" href="/drive">Ver arquivos</Link></PanelHeader><div className="home-drive-links">{shortcuts.map(row => <a key={row.id} href={"/api/integrations/google/drive/open?id=" + row.id} target="_blank" rel="noopener noreferrer"><DriveIcon icon={row.icon} color={row.color} /><span>{row.label}</span><ArrowUpRight size={15} aria-hidden="true" /></a>)}</div></section>;
+  return <section className="panel home-drive" aria-label="Seus arquivos"><PanelHeader><h2>Seus arquivos</h2><ActionLink  href="/drive">Ver arquivos</ActionLink></PanelHeader><div className="home-drive-links">{shortcuts.map(row => <a key={row.id} href={"/api/integrations/google/drive/open?id=" + row.id} target="_blank" rel="noopener noreferrer"><DriveIcon icon={row.icon} color={row.color} /><span>{row.label}</span><ArrowUpRight size={15} aria-hidden="true" /></a>)}</div></section>;
 }
 export async function RelatedDrive({ db, userId, kind, id }: { db: Database; userId: string; kind: "project" | "skill"; id: string }) {
   const table = kind === "project" ? s.driveProjects : s.driveSkills, target = kind === "project" ? s.driveProjects.projectId : s.driveSkills.skillId;
   const rows = await db.select({ id: s.driveShortcuts.id, label: s.driveShortcuts.label }).from(table).innerJoin(s.driveShortcuts, and(eq(s.driveShortcuts.userId, table.userId), eq(s.driveShortcuts.id, table.shortcutId))).where(and(eq(table.userId, userId), eq(target, id))).orderBy(asc(s.driveShortcuts.sortOrder), asc(s.driveShortcuts.id));
   if (!rows.length) return null;
-  return <section className="panel related-drive" aria-label="Arquivos vinculados"><PanelHeader><h2>Arquivos do Drive</h2><Link className="text-link" href="/drive">Organizar arquivos</Link></PanelHeader><ul className="linked-list">{rows.map(row => <li key={row.id}><a className="text-link" href={"/api/integrations/google/drive/open?id=" + row.id} target="_blank" rel="noopener noreferrer">{row.label}<ArrowUpRight size={15} aria-hidden="true" /></a></li>)}</ul></section>;
+  return <section className="panel related-drive" aria-label="Arquivos vinculados"><PanelHeader><h2>Arquivos do Drive</h2><ActionLink  href="/drive">Organizar arquivos</ActionLink></PanelHeader><ul className="linked-list">{rows.map(row => <li key={row.id}><a className="text-link" href={"/api/integrations/google/drive/open?id=" + row.id} target="_blank" rel="noopener noreferrer">{row.label}<ArrowUpRight size={15} aria-hidden="true" /></a></li>)}</ul></section>;
 }

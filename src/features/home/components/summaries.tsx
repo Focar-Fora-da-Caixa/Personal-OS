@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/action-link";
 import { PanelHeader } from "@/components/ui/headings";
 import Link from "next/link";
 import { Check, Circle, CalendarRange, Wallet } from "lucide-react";
@@ -22,6 +23,6 @@ export function HomeWeeklyFocus({ value }: { value: NonNullable<Awaited<ReturnTy
   return <section className="panel home-weekly-focus" aria-label="Foco da semana"><PanelHeader><h2>Foco da semana</h2><CalendarRange size={18} aria-hidden="true" /></PanelHeader><p className="home-summary-source">{date(value.startsOn)} a {date(value.endsOn)}</p>
     {notes && <p className="home-weekly-notes">{notes}</p>}
     {value.tasks.length ? <><ul className="home-weekly-priorities">{value.tasks.map(task => <li key={task.id}><Link href={"/tasks/" + task.id}>{task.status === "done" ? <Check size={17} aria-label="Concluída" /> : <Circle size={15} aria-label="Pendente" />}<span className={task.status === "done" ? "home-weekly-done" : ""}>{task.title}</span></Link></li>)}</ul><p className="muted">{done} de {value.tasks.length} {value.tasks.length === 1 ? "prioridade concluída" : "prioridades concluídas"}.</p></> : !notes && <p className="muted">Defina o foco desta semana.</p>}
-    <Link className="text-link" href={"/weekly?date=" + value.startsOn}>{notes || value.tasks.length ? "Abrir semana" : "Planejar semana"}</Link>
+    <ActionLink  href={"/weekly?date=" + value.startsOn}>{notes || value.tasks.length ? "Abrir semana" : "Planejar semana"}</ActionLink>
   </section>;
 }

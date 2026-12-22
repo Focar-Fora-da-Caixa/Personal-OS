@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/action-link";
 import { PageHeader, PanelHeader } from "@/components/ui/headings";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -25,5 +26,5 @@ export default async function DrivePage({ searchParams }: { searchParams: Promis
     {!parsed.success && <p role="alert" className="form-error">Confira os filtros.</p>}
     <div className="drive-grid">{rows.length ? rows.slice(0, 30).map(row => <DriveShortcutCard key={row.id} shortcut={row} />) : <section className="panel"><h2>Nenhum atalho neste filtro.</h2></section>}</div>
     <nav className="day-links" aria-label="Páginas de arquivos">{filters.page > 1 && <Link className="button quiet" href={link(filters.page - 1)}>Anterior</Link>}{rows.length > 30 && <Link className="button quiet" href={link(filters.page + 1)}>Próxima</Link>}</nav>
-    <section className="panel drive-groups"><PanelHeader><h2>Grupos</h2><Link className="text-link" href="/drive/groups/new">Novo grupo</Link></PanelHeader>{groups.length > 0 && <ul className="linked-list">{groups.map(group => <li key={group.id}><Link className="text-link" href={"/drive/groups/" + group.id}>{group.name}</Link></li>)}</ul>}</section><p className="record-management-link"><RemovalLink kind="drive-shortcut" /></p></>;
+    <section className="panel drive-groups"><PanelHeader><h2>Grupos</h2><ActionLink  href="/drive/groups/new">Novo grupo</ActionLink></PanelHeader>{groups.length > 0 && <ul className="linked-list">{groups.map(group => <li key={group.id}><Link className="text-link" href={"/drive/groups/" + group.id}>{group.name}</Link></li>)}</ul>}</section><p className="record-management-link"><RemovalLink kind="drive-shortcut" /></p></>;
 }

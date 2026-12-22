@@ -73,6 +73,39 @@
   gap: var(--space-2) var(--space-3);
 }
 .form-actions > :is(.form-error, .form-success) { flex-basis: 100%; }
+
+/* Visible navigation actions are distinct from inline text references. */
+.button.action-link {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.button.action-link svg { flex-shrink: 0; }
+.button.action-link:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); text-decoration: none; }
+.button.action-link-item { width: 100%; justify-content: space-between; }
+.panel > .action-link { margin-top: var(--space-3); }
+.record-management-action { width: fit-content; }
+
+/* Shared checkbox layout also applies outside entry-form wrappers. */
+.check-option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  line-height: 1.5;
+  cursor: pointer;
+}
+.check-option > input[type=checkbox] { flex-shrink: 0; margin-top: 1px; }
 :is(.form-error, .form-success) { margin-block: var(--space-2); line-height: 1.5; }
 :is(.entry-form, .preferences-form) > :is(.form-error, .form-success) { margin: 0; }
 

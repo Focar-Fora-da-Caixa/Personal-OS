@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/action-link";
 import { PanelHeader } from "@/components/ui/headings";
 import { ContextHelp } from "@/components/ui/context-help";
 import Link from "next/link";
@@ -67,7 +68,7 @@ export function GoalJourneyDashboard({ journeys }: { journeys: GoalJourney[] }) 
   const order = ["review", "intention", "objective", "strategy", "consistent"];
   const visible = [...active].sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || (a.goal.dueDate ?? "9999").localeCompare(b.goal.dueDate ?? "9999") || a.goal.id.localeCompare(b.goal.id)).slice(0, 3);
   return <section className="panel journey-dashboard" aria-label="Da intenção à realização">
-    <PanelHeader><div className="heading-with-help"><h2>Da intenção à realização</h2><Philosophy /></div><Link className="text-link" href="/goals">Ver metas<ArrowUpRight size={16} aria-hidden="true" /></Link></PanelHeader>
+    <PanelHeader><div className="heading-with-help"><h2>Da intenção à realização</h2><Philosophy /></div><ActionLink  href="/goals">Ver metas<ArrowUpRight size={16} aria-hidden="true" /></ActionLink></PanelHeader>
 
     {visible.length ? <ul className="journey-rows">{visible.map(j => {
       const steps = pillars(j), count = steps.filter(step => step.met).length;

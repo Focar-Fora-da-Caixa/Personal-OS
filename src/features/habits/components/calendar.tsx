@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/action-link";
 import { PanelHeader } from "@/components/ui/headings";
 import Link from "next/link";
 import { Check, Circle, Minus, Pause } from "lucide-react";
@@ -16,7 +17,7 @@ export function HabitCalendar({ data, date, today }: { data: HabitCalendarData &
   return <section className="panel habit-calendar" id="habit-calendar" aria-label="Calendário do hábito">
     <PanelHeader><div className="heading-with-help"><h2>Calendário</h2><ContextHelp label="Calendário do hábito">Selecione uma data para consultar ou ajustar o registro. Verde indica conclusão diária ou contribuição registrada em uma meta semanal/mensal. A meta por período aparece no detalhe da data, acumulada até aquele dia. Dias sem registro ficam sem marcação; pausas e dias não previstos são distintos. As regras de cada data são preservadas. Hábito arquivado permite apenas consulta.</ContextHelp></div><span className="outline-label">{monthLogs.length} {monthLogs.length === 1 ? "dia" : "dias"} com registro</span></PanelHeader>
     <nav className="habit-month-navigation" aria-label="Mês do hábito">{civilDate.safeParse(window.previous).success ? <Link className="button quiet" href={href(window.previous)} aria-label="Mês anterior">Anterior</Link> : <span />}<strong>{window.label}</strong>{civilDate.safeParse(window.next).success ? <Link className="button quiet" href={href(window.next)} aria-label="Próximo mês">Próximo</Link> : <span />}</nav>
-    <Link className="text-link" href={href(today)}>Ir para hoje</Link>
+    <ActionLink  href={href(today)}>Ir para hoje</ActionLink>
     <table className="habit-calendar-grid"><caption className="sr-only">{habit.name} · {window.label}</caption><thead><tr>{weekdays.map((name, index) => <th scope="col" key={index}>{name}</th>)}</tr></thead><tbody>{Array.from({ length: window.days.length / 7 }, (_, week) => <tr key={week}>{window.days.slice(week * 7, week * 7 + 7).map(day => {
       if (!civilDate.safeParse(day).success) return <td key={day} />;
       const item = habitCalendarDay(data, day, today);

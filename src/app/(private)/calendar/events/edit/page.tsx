@@ -1,5 +1,5 @@
+import { ActionLink } from "@/components/ui/action-link";
 import { PageHeader, PanelHeader } from "@/components/ui/headings";
-import Link from "next/link";
 import { requireUserSession } from "@/lib/auth/server";
 import { dailyContext } from "@/features/daily/context";
 import { readConfig } from "@/lib/env";
@@ -20,7 +20,7 @@ export default async function EditCalendarEvent({ searchParams }: { searchParams
     if (!authorize) { loaded = await readWritableEvent(db, config, userId, address.data.calendarId, address.data.eventId); draft = eventDraft(loaded.event, timezone); }
   } catch (e) { error = e instanceof DomainError ? e.message : "Não foi possível carregar este evento."; }
   const ticket = loaded && config && address.success ? eventTicket(config.BETTER_AUTH_SECRET, userId, current.session.id, { mode: "edit", ...address.data, etag: loaded.event.etag, generation: loaded.generation, version: loaded.version, timezone, original: { start: loaded.event.start, end: loaded.event.end } }) : "";
-  return <><PageHeader><div><p className="eyebrow">Google Calendar</p><h1>Editar evento</h1></div><Link className="text-link" href="/calendar">Voltar à agenda</Link></PageHeader>
+  return <><PageHeader><div><p className="eyebrow">Google Calendar</p><h1>Editar evento</h1></div><ActionLink  href="/calendar">Voltar à agenda</ActionLink></PageHeader>
     {query.notice === "saved" && <p className="form-success" role="status">Evento salvo no Google Calendar.</p>}
     {error ? <section className="panel"><p className="form-error" role="alert">{error}</p></section> : authorize ? <section className="panel"><h2>Ativar edição do Google Calendar</h2><CalendarWriteAuthorization /></section> : loaded && <section className="panel"><PanelHeader><h2>{loaded.calendars.find(item => item.calendarId === query.calendarId)?.title}</h2><span className="eyebrow">{timezone}</span></PanelHeader><CalendarEventForm key={loaded.event.etag} ticket={ticket} initial={draft!} editing recurring={!!loaded.event.recurringEventId} /><DeleteCalendarEvent ticket={ticket} recurring={!!loaded.event.recurringEventId} /></section>}
   </>;

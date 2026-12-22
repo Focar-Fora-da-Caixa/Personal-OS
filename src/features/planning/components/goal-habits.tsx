@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/action-link";
 import { PanelHeader } from "@/components/ui/headings";
 import { ContextHelp } from "@/components/ui/context-help";
 import Link from "next/link";
@@ -13,7 +14,7 @@ export async function GoalHabits({ db, userId, goalId, today }: { db: MySql2Data
     readGoalHabits(db, userId, goalId), listHabitDays(db, userId, today),
     db.select({ habitId: s.habitPauses.habitId }).from(s.habitPauses).where(and(eq(s.habitPauses.userId, userId), lte(s.habitPauses.startsOn, today), or(isNull(s.habitPauses.endsOn), gte(s.habitPauses.endsOn, today)))),
   ]);
-  return <section className="panel goal-habits"><PanelHeader><h2>Hábitos que apoiam esta meta</h2><Link className="text-link" href="/habits">Ver hábitos</Link></PanelHeader>
+  return <section className="panel goal-habits"><PanelHeader><h2>Hábitos que apoiam esta meta</h2><ActionLink  href="/habits">Ver hábitos</ActionLink></PanelHeader>
     <ContextHelp label="Como funciona">O placar do percurso acompanha tarefas. Os hábitos e seus registros são acompanhados separadamente aqui.</ContextHelp>
     {linked.length ? <ul className="goal-habit-list">{linked.map(habit => {
       const day = planned.find(row => row.habit.id === habit.id);

@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/action-link";
 import { PageHeader, PanelHeader } from "@/components/ui/headings";
 import { ContextHelp } from "@/components/ui/context-help";
 import { RemovalLink } from "@/features/removal/link";
@@ -17,7 +18,7 @@ export default async function RecurringTasksPage() {
   const [rules, options, counts, archivedProjects] = await Promise.all([listRecurrences(db, userId), planningOptions(db, userId), db.select({ ruleId: tasks.recurrenceRuleId, count: sql<number>`count(*)` }).from(tasks).where(eq(tasks.userId, userId)).groupBy(tasks.recurrenceRuleId), db.select().from(projects).where(and(eq(projects.userId, userId), isNotNull(projects.archivedAt)))]);
   const modelOptions = { ...options, projects: [...options.projects, ...archivedProjects] };
   const weekdays = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
-  return <><PageHeader><div><h1>Tarefas recorrentes.</h1></div><Link className="text-link" href="/tasks">Todas as tarefas</Link></PageHeader><div className="daily-grid"><div className="stack"><section className="panel"><div className="heading-with-help"><div className="heading-with-help"><h2>Séries de tarefas</h2><ContextHelp label="Séries de tarefas">Uma série prepara tarefas para os próximos 30 dias. Pausar interrompe novas gerações e mantém as tarefas já criadas. Alterações do modelo valem para ocorrências futuras. Áreas e projetos arquivados suspendem a geração.</ContextHelp></div></div><div className="form-actions"><GenerateButton /><Link className="text-link" href="/weekly">Ver minha semana</Link></div></section>{rules.length ? rules.map(rule => {
+  return <><PageHeader><div><h1>Tarefas recorrentes.</h1></div><ActionLink  href="/tasks">Todas as tarefas</ActionLink></PageHeader><div className="daily-grid"><div className="stack"><section className="panel"><div className="heading-with-help"><div className="heading-with-help"><h2>Séries de tarefas</h2><ContextHelp label="Séries de tarefas">Uma série prepara tarefas para os próximos 30 dias. Pausar interrompe novas gerações e mantém as tarefas já criadas. Alterações do modelo valem para ocorrências futuras. Áreas e projetos arquivados suspendem a geração.</ContextHelp></div></div><div className="form-actions"><GenerateButton /><Link className="text-link" href="/weekly">Ver minha semana</Link></div></section>{rules.length ? rules.map(rule => {
     const ruleToday = todayIn(rule.timezone);
     const preview = recurrencePreview(rule, ruleToday);
     const ended = !!rule.endsOn && rule.endsOn < ruleToday;

@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/action-link";
 import { PageHeader, PanelHeader } from "@/components/ui/headings";
 import { DirectionBoard } from "@/features/identity/components/direction";
 import { readFlow } from "@/features/day-flow/repository";
@@ -46,9 +47,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     files: data.files.length ? <HomeDriveLinks shortcuts={data.files} /> : null,
     capture: <CaptureForm />,
     tasks: <section className="panel daily-panel"><PanelHeader><h2>Seu dia</h2><CalendarDays size={18} aria-hidden="true" /></PanelHeader>{data.main && <div className="main-priority"><span className="eyebrow">Prioridade principal</span><p>{data.main.title}</p></div>}<TaskList tasks={data.tasks} today={today} empty="Nenhuma tarefa para hoje." /><div className="form-actions"><Link className="text-link" href="/daily">Abrir planejamento<ArrowUpRight size={16} aria-hidden="true" /></Link><Link className="text-link" href={"/daily?date=" + shiftDate(today, 1)}>Planejar amanhã</Link></div></section>,
-    habits: <section className="panel"><PanelHeader><h2>Hábitos de hoje</h2><Link className="text-link" href="/habits">Ver hábitos</Link></PanelHeader><HabitsForDay habits={data.habits} date={today} today={today} /></section>,
-    areas: <section className="panel"><PanelHeader><h2>Áreas da vida</h2><Compass size={18} aria-hidden="true" /></PanelHeader><ul className="areas-list">{data.areas.map(area => <li key={area.id}><Link href={`/areas/${area.id}`}>{area.name}</Link></li>)}</ul><Link className="text-link" href="/areas">Ver minhas áreas<ArrowUpRight size={16} aria-hidden="true" /></Link></section>,
-    review: <section className="panel home-review"><h2>Revisão semanal</h2><Link className="text-link" href={"/reviews/new?date=" + shiftDate(today, -7)}>Revisar semana anterior<ArrowUpRight size={16} aria-hidden="true" /></Link></section>,
+    habits: <section className="panel"><PanelHeader><h2>Hábitos de hoje</h2><ActionLink  href="/habits">Ver hábitos</ActionLink></PanelHeader><HabitsForDay habits={data.habits} date={today} today={today} /></section>,
+    areas: <section className="panel"><PanelHeader><h2>Áreas da vida</h2><Compass size={18} aria-hidden="true" /></PanelHeader><ul className="areas-list">{data.areas.map(area => <li key={area.id}><Link href={`/areas/${area.id}`}>{area.name}</Link></li>)}</ul><ActionLink  href="/areas">Ver minhas áreas<ArrowUpRight size={16} aria-hidden="true" /></ActionLink></section>,
+    review: <section className="panel home-review"><h2>Revisão semanal</h2><ActionLink  href={"/reviews/new?date=" + shiftDate(today, -7)}>Revisar semana anterior<ArrowUpRight size={16} aria-hidden="true" /></ActionLink></section>,
   };
   const visible = layout.widgets.filter(widget => widget.visible && blocks[widget.id] !== null);
   return <>
@@ -56,6 +57,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     {tabs}
     <div className="home-direction-link"><Link className="text-link" href="/?view=direction">Meu caminho: objetivo → identidade → rotina</Link></div>
     {flow && flow.blocks.length > 0 && <FlowSummary day={flow} />}
-    {visible.length ? <div className="home-widget-grid" data-columns={layout.columns} style={{ "--home-columns": layout.columns } as CSSProperties}>{visible.map(widget => <div className={"home-widget home-widget-" + widget.width} data-home-widget={widget.id} key={widget.id}>{blocks[widget.id]}</div>)}</div> : <section className="panel home-layout-empty"><h2>Sua Home está livre.</h2><Link className="text-link" href="/settings/home">Escolher blocos</Link></section>}
+    {visible.length ? <div className="home-widget-grid" data-columns={layout.columns} style={{ "--home-columns": layout.columns } as CSSProperties}>{visible.map(widget => <div className={"home-widget home-widget-" + widget.width} data-home-widget={widget.id} key={widget.id}>{blocks[widget.id]}</div>)}</div> : <section className="panel home-layout-empty"><h2>Sua Home está livre.</h2><ActionLink  href="/settings/home">Escolher blocos</ActionLink></section>}
   </>;
 }

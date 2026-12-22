@@ -54,12 +54,31 @@
 .guide-focus-preview { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 18px; line-height: 1.7; }
 .guide-priorities-preview { padding-left: var(--space-5); line-height: 1.8; font-size: 14px; }
 .guide-links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); }
-.guide-links > .text-link { min-height: 44px; display: flex; align-items: center; }
+.guide-links > .action-link { min-height: 44px; }
+.guide-step-actions {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border);
+}
+.guide-step-actions .check-option { margin: 0; display: flex; gap: var(--space-3); align-items: flex-start; }
+.guide-context > .guide-goal-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+}
+.guide-goal-links > li { min-width: 0; }
 .guide-decision { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--space-3); padding: var(--space-5) 0; border-top: 1px solid var(--border); }
 .guide-decision > label { display: grid; gap: var(--space-2); font-size: 12px; color: var(--muted); }
 .guide-decision select { min-height: var(--control-height); background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--control-radius); padding: var(--space-2) var(--space-3); }
-.guide-skip { margin-top: var(--space-4); }
-.guide-skip > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--muted); font-size: 13px; }
+.guide-skip { margin-top: 0; }
+.guide-skip > summary { min-height: 44px; width: fit-content; display: flex; align-items: center; gap: var(--space-2); cursor: pointer; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--control-radius); padding: 10px 12px; font-size: 13px; list-style: none; }
+.guide-skip > summary::-webkit-details-marker { display: none; }
+.guide-skip > summary:hover { color: var(--accent); border-color: var(--accent); }
+.guide-skip[open] > summary svg { transform: rotate(180deg); }
 .guide-overview { list-style: none; padding: 0; margin: var(--space-4) 0 0; }
 .guide-overview li { border-top: 1px solid var(--border); }
 .guide-overview a { padding: var(--space-4) 0; display: flex; justify-content: space-between; gap: var(--space-4); font-size: 14px; }
@@ -83,4 +102,6 @@
   .guide-decision { align-items: flex-start; }
   .guide-decision > label { flex-basis: 100%; }
   .guide-overview a { flex-direction: column; gap: var(--space-2); }
+  .guide-context > .guide-goal-links { grid-template-columns: minmax(0, 1fr); }
+  .guide-step-actions > .button { width: 100%; }
 }
