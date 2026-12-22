@@ -1,3 +1,5 @@
+import { ActionButton } from "@/components/ui/action-button";
+import { Input } from "@/components/ui/form-controls";
 import { ActionLink } from "@/components/ui/action-link";
 import { ContextHelp } from "@/components/ui/context-help";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -6,7 +8,7 @@ import type { listHabitDays } from "../repository";
 import { HabitCheck, TaskRow, type TaskView } from "./forms";
 
 export function DayNavigation({ date, today, path }: { date: string; today: string; path: string }) {
-  return <nav className="day-navigation" aria-label="Selecionar dia"><div className="day-links"><ActionLink indicator={false}  href={`${path}?date=${shiftDate(date, -1)}`} aria-label="Dia anterior"><ChevronLeft size={18} /></ActionLink><ActionLink indicator={false} variant={date === today ? "primary" : "secondary"} href={path}>Hoje</ActionLink><ActionLink indicator={false} variant={date === shiftDate(today, 1) ? "primary" : "secondary"} href={`${path}?date=${shiftDate(today, 1)}`}>Amanhã</ActionLink><ActionLink indicator={false}  href={`${path}?date=${shiftDate(date, 1)}`} aria-label="Próximo dia"><ChevronRight size={18} /></ActionLink></div><form action={path} className="date-picker"><label className="sr-only" htmlFor="selected-date">Ir para uma data</label><input id="selected-date" type="date" name="date" defaultValue={date} required min="1900-01-01" max="2199-12-31" /><button className="button quiet">Ir</button></form></nav>;
+  return <nav className="day-navigation" aria-label="Selecionar dia"><div className="day-links"><ActionLink indicator={false}  href={`${path}?date=${shiftDate(date, -1)}`} aria-label="Dia anterior"><ChevronLeft size={18} /></ActionLink><ActionLink indicator={false} variant={date === today ? "primary" : "secondary"} href={path}>Hoje</ActionLink><ActionLink indicator={false} variant={date === shiftDate(today, 1) ? "primary" : "secondary"} href={`${path}?date=${shiftDate(today, 1)}`}>Amanhã</ActionLink><ActionLink indicator={false}  href={`${path}?date=${shiftDate(date, 1)}`} aria-label="Próximo dia"><ChevronRight size={18} /></ActionLink></div><form action={path} className="date-picker"><label className="sr-only" htmlFor="selected-date">Ir para uma data</label><Input id="selected-date" type="date" name="date" defaultValue={date} required min="1900-01-01" max="2199-12-31" /><ActionButton type="submit">Ir</ActionButton></form></nav>;
 }
 export function TaskList({ tasks, today, empty = "Nenhuma tarefa por aqui ainda." }: { tasks: TaskView[]; today: string; empty?: string }) {
   return tasks.length ? <ul className="task-list">{tasks.map(task => <TaskRow key={`${task.id}:${task.version}`} task={task} today={today} />)}</ul> : <p className="panel-copy list-empty">{empty}</p>;

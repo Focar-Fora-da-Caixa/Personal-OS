@@ -17,7 +17,7 @@
   transition: border-color .15s,background-color .15s;
 }
 
-:root select:hover {
+:root select:hover:not(:disabled) {
   border-color: var(--muted);
 }
 

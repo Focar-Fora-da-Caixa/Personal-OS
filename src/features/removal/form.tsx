@@ -1,4 +1,10 @@
 "use client";
+import { FormMessage } from "@/components/ui/form-message";
+
+import { Form, Field, Checkbox } from "@/components/ui/form-controls";
+
+import { Dialog } from "@/components/ui/dialog";
+
 import { ActionButton } from "@/components/ui/action-button";
 import { ActionGroup } from "@/components/ui/action-group";
 
@@ -15,13 +21,13 @@ export function RemoveRecordForm({ kind, id, title, token }: { kind: RemovalKind
     if (result.status === "success") dialog.current?.close();
     return result;
   }, initialState);
-  return <><button type="button" className="button quiet removal-trigger" onClick={() => dialog.current?.showModal()} aria-label={`Remover ${title}`}><Trash2 size={16} aria-hidden="true" />Remover</button>
-    <dialog ref={dialog} className="removal-dialog" aria-labelledby={heading} aria-describedby={description} onCancel={event => { if (pending) event.preventDefault(); }}>
+  return <><ActionButton type="button" className="removal-trigger" onClick={() => dialog.current?.showModal()} aria-label={`Remover ${title}`}><Trash2 size={16} aria-hidden="true" />Remover</ActionButton>
+    <Dialog ref={dialog} className="removal-dialog" aria-labelledby={heading} aria-describedby={description} onCancel={event => { if (pending) event.preventDefault(); }}>
       <h2 id={heading}>Remover {title}?</h2><p id={description}>{removalInfo[kind].impact} A exclusão é definitiva.</p>
-      <form action={action} className="entry-form"><input type="hidden" name="kind" value={kind} /><input type="hidden" name="id" value={id} /><input type="hidden" name="token" value={token} />
-        <label className="removal-confirm"><input type="checkbox" name="confirm" value="yes" required disabled={pending} />Entendo e quero remover este registro.</label>
-        {state.message && <p role="status" className={state.status === "error" ? "form-error" : "form-success"}>{state.message}</p>}
-        <ActionGroup><button type="button" className="button quiet" disabled={pending} onClick={() => dialog.current?.close()}>Cancelar</button><ActionButton type="submit" variant="danger" disabled={pending}>{pending ? "Removendo…" : "Remover definitivamente"}</ActionButton></ActionGroup>
-      </form>
-    </dialog></>;
+      <Form action={action}><input type="hidden" name="kind" value={kind} /><input type="hidden" name="id" value={id} /><input type="hidden" name="token" value={token} />
+        <Field layout="choice" className="removal-confirm"><Checkbox name="confirm" value="yes" required disabled={pending} />Entendo e quero remover este registro.</Field>
+        {state.message && <FormMessage role="status" tone={state.status === "error" ? "error" : "success"}>{state.message}</FormMessage>}
+        <ActionGroup><ActionButton type="button" disabled={pending} onClick={() => dialog.current?.close()}>Cancelar</ActionButton><ActionButton type="submit" variant="danger" disabled={pending}>{pending ? "Removendo…" : "Remover definitivamente"}</ActionButton></ActionGroup>
+      </Form>
+    </Dialog></>;
 }

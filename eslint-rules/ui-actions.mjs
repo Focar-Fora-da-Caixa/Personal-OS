@@ -1,4 +1,4 @@
-function strings(node) {
+export function strings(node) {
   if (!node) return [];
   if (node.type === "Literal" && typeof node.value === "string") return [node.value];
   if (node.type === "JSXExpressionContainer") return strings(node.expression);

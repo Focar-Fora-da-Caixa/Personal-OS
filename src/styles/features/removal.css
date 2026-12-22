@@ -38,21 +38,6 @@
   flex-shrink: 0;
 }
 
-.removal-dialog {
-  width: min(32rem, calc(100% - 2rem));
-  max-height: calc(100dvh - 2rem);
-  overflow: auto;
-  padding: 1.5rem;
-  border: 1px solid var(--border);
-  border-radius: 1rem;
-  color: var(--text);
-  background: var(--surface);
-}
-
-.removal-dialog::backdrop {
-  background: rgb(0 0 0 / .55);
-}
-
 .removal-dialog p {
   line-height: 1.6;
 }

@@ -1,4 +1,8 @@
 "use client";
+import { FormMessage } from "@/components/ui/form-message";
+
+import { ActionButton } from "@/components/ui/action-button";
+
 
 import { createAuthClient } from "better-auth/react";
 import { ArrowRight, LogOut } from "lucide-react";
@@ -17,7 +21,7 @@ export function SignInButton({ enabled }: { enabled: boolean }) {
       if (result.error) { setError("Não foi possível entrar. Tente novamente com sua conta Google."); setPending(false); }
     } catch { setError("Não foi possível conectar. Tente novamente."); setPending(false); }
   }
-  return <><button className="button primary sign-in" disabled={!enabled || pending} onClick={signIn}>{pending ? "Conectando…" : "Entrar com Google"}<ArrowRight size={18} aria-hidden="true" /></button>{error && <p className="form-error" role="alert">{error}</p>}</>;
+  return <><ActionButton variant="primary" type="submit" className="sign-in" disabled={!enabled || pending} onClick={signIn}>{pending ? "Conectando…" : "Entrar com Google"}<ArrowRight size={18} aria-hidden="true" /></ActionButton>{error && <FormMessage tone="error" role="alert">{error}</FormMessage>}</>;
 }
 
 export function SignOutButton() {
@@ -33,5 +37,5 @@ export function SignOutButton() {
       router.refresh();
     } catch { setPending(false); setError(true); }
   }
-  return <><button className="button quiet" onClick={signOut} disabled={pending}><LogOut size={16} aria-hidden="true" />{pending ? "Saindo…" : "Sair"}</button>{error && <span role="alert">Não foi possível sair. Tente novamente.</span>}</>;
+  return <><ActionButton type="submit" onClick={signOut} disabled={pending}><LogOut size={16} aria-hidden="true" />{pending ? "Saindo…" : "Sair"}</ActionButton>{error && <span role="alert">Não foi possível sair. Tente novamente.</span>}</>;
 }

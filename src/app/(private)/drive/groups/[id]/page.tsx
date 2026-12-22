@@ -1,3 +1,4 @@
+import { Panel } from "@/components/ui/panel";
 import { ActionLink } from "@/components/ui/action-link";
 import { PageHeader } from "@/components/ui/headings";
 import type { Metadata } from "next";
@@ -12,5 +13,5 @@ export default async function DriveGroupPage({ params }: { params: Promise<{ id:
   const { db, userId } = await dailyContext(), { id } = await params;
   const [group] = await db.select().from(s.driveGroups).where(and(eq(s.driveGroups.userId, userId), eq(s.driveGroups.id, id)));
   if (!group) notFound();
-  return <><PageHeader><h1>{group.name}</h1><ActionLink  href="/drive">Voltar ao Drive</ActionLink></PageHeader><section className="panel skill-workspace"><DriveGroupForm value={group} /><ActionLink  href={"/drive?group=" + id}>Ver arquivos do grupo</ActionLink><p className="record-management-link"><RemovalLink kind="drive-group" id={id} /></p></section></>;
+  return <><PageHeader><h1>{group.name}</h1><ActionLink  href="/drive">Voltar ao Drive</ActionLink></PageHeader><Panel className="skill-workspace"><DriveGroupForm value={group} /><ActionLink  href={"/drive?group=" + id}>Ver arquivos do grupo</ActionLink><p className="record-management-link"><RemovalLink kind="drive-group" id={id} /></p></Panel></>;
 }

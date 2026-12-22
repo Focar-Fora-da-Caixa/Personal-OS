@@ -1,3 +1,4 @@
+import { Panel } from "@/components/ui/panel";
 import { ActionGroup } from "@/components/ui/action-group";
 import { ActionLink } from "@/components/ui/action-link";
 import { PageHeader, PanelHeader } from "@/components/ui/headings";
@@ -41,16 +42,16 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const blocks: Record<HomeWidgetId, ReactNode> = {
     finance: data.financial ? <HomeFinance value={data.financial} today={today} sheetAvailable={data.sheetAvailable} /> : null,
     weekly: data.weekly ? <HomeWeeklyFocus value={data.weekly} /> : null,
-    progression: <section className="panel home-progression" aria-label="Evolução pessoal"><ProgressionSummary days={data.activeDays.length} compact /></section>,
+    progression: <Panel className="home-progression" aria-label="Evolução pessoal"><ProgressionSummary days={data.activeDays.length} compact /></Panel>,
     values: <section className="values-strip" aria-label="Seus cinco valores fundamentais">{data.values.map((value, position) => <article key={value.id}><span className="value-number">0{position + 1}</span><div className="heading-with-help"><h2>{value.name}</h2><ContextHelp label={value.name}>{value.definition}</ContextHelp></div></article>)}</section>,
     goals: <GoalJourneyDashboard journeys={data.journeys} />,
-    agenda: <Suspense fallback={<section className="panel home-agenda-loading" aria-busy="true"><h2>Agenda de hoje</h2><p role="status">Carregando compromissos…</p></section>}><HomeAgenda userId={user.id} date={today} timezone={settings.timezone} /></Suspense>,
+    agenda: <Suspense fallback={<Panel className="home-agenda-loading" aria-busy="true"><h2>Agenda de hoje</h2><p role="status">Carregando compromissos…</p></Panel>}><HomeAgenda userId={user.id} date={today} timezone={settings.timezone} /></Suspense>,
     files: data.files.length ? <HomeDriveLinks shortcuts={data.files} /> : null,
     capture: <CaptureForm />,
-    tasks: <section className="panel daily-panel"><PanelHeader><h2>Seu dia</h2><CalendarDays size={18} aria-hidden="true" /></PanelHeader>{data.main && <div className="main-priority"><span className="eyebrow">Prioridade principal</span><p>{data.main.title}</p></div>}<TaskList tasks={data.tasks} today={today} empty="Nenhuma tarefa para hoje." /><ActionGroup><ActionLink indicator={false}  href="/daily">Abrir planejamento<ArrowUpRight size={16} aria-hidden="true" /></ActionLink><ActionLink  href={"/daily?date=" + shiftDate(today, 1)}>Planejar amanhã</ActionLink></ActionGroup></section>,
-    habits: <section className="panel"><PanelHeader><h2>Hábitos de hoje</h2><ActionLink  href="/habits">Ver hábitos</ActionLink></PanelHeader><HabitsForDay habits={data.habits} date={today} today={today} /></section>,
-    areas: <section className="panel"><PanelHeader><h2>Áreas da vida</h2><Compass size={18} aria-hidden="true" /></PanelHeader><ul className="areas-list">{data.areas.map(area => <li key={area.id}><Link href={`/areas/${area.id}`}>{area.name}</Link></li>)}</ul><ActionLink indicator={false}  href="/areas">Ver minhas áreas<ArrowUpRight size={16} aria-hidden="true" /></ActionLink></section>,
-    review: <section className="panel home-review"><h2>Revisão semanal</h2><ActionLink indicator={false}  href={"/reviews/new?date=" + shiftDate(today, -7)}>Revisar semana anterior<ArrowUpRight size={16} aria-hidden="true" /></ActionLink></section>,
+    tasks: <Panel className="daily-panel"><PanelHeader><h2>Seu dia</h2><CalendarDays size={18} aria-hidden="true" /></PanelHeader>{data.main && <div className="main-priority"><span className="eyebrow">Prioridade principal</span><p>{data.main.title}</p></div>}<TaskList tasks={data.tasks} today={today} empty="Nenhuma tarefa para hoje." /><ActionGroup><ActionLink indicator={false}  href="/daily">Abrir planejamento<ArrowUpRight size={16} aria-hidden="true" /></ActionLink><ActionLink  href={"/daily?date=" + shiftDate(today, 1)}>Planejar amanhã</ActionLink></ActionGroup></Panel>,
+    habits: <Panel><PanelHeader><h2>Hábitos de hoje</h2><ActionLink  href="/habits">Ver hábitos</ActionLink></PanelHeader><HabitsForDay habits={data.habits} date={today} today={today} /></Panel>,
+    areas: <Panel><PanelHeader><h2>Áreas da vida</h2><Compass size={18} aria-hidden="true" /></PanelHeader><ul className="areas-list">{data.areas.map(area => <li key={area.id}><Link href={`/areas/${area.id}`}>{area.name}</Link></li>)}</ul><ActionLink indicator={false}  href="/areas">Ver minhas áreas<ArrowUpRight size={16} aria-hidden="true" /></ActionLink></Panel>,
+    review: <Panel className="home-review"><h2>Revisão semanal</h2><ActionLink indicator={false}  href={"/reviews/new?date=" + shiftDate(today, -7)}>Revisar semana anterior<ArrowUpRight size={16} aria-hidden="true" /></ActionLink></Panel>,
   };
   const visible = layout.widgets.filter(widget => widget.visible && blocks[widget.id] !== null);
   return <>
@@ -58,6 +59,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     {tabs}
     <div className="home-direction-link"><ActionLink  href="/?view=direction">Meu caminho: objetivo → identidade → rotina</ActionLink></div>
     {flow && flow.blocks.length > 0 && <FlowSummary day={flow} />}
-    {visible.length ? <div className="home-widget-grid" data-columns={layout.columns} style={{ "--home-columns": layout.columns } as CSSProperties}>{visible.map(widget => <div className={"home-widget home-widget-" + widget.width} data-home-widget={widget.id} key={widget.id}>{blocks[widget.id]}</div>)}</div> : <section className="panel home-layout-empty"><h2>Sua Home está livre.</h2><ActionLink  href="/settings/home">Escolher blocos</ActionLink></section>}
+    {visible.length ? <div className="home-widget-grid" data-columns={layout.columns} style={{ "--home-columns": layout.columns } as CSSProperties}>{visible.map(widget => <div className={"home-widget home-widget-" + widget.width} data-home-widget={widget.id} key={widget.id}>{blocks[widget.id]}</div>)}</div> : <Panel className="home-layout-empty"><h2>Sua Home está livre.</h2><ActionLink  href="/settings/home">Escolher blocos</ActionLink></Panel>}
   </>;
 }

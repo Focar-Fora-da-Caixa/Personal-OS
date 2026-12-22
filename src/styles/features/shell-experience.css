@@ -483,23 +483,6 @@
   .workspace-header {
     display: none;
   }
-  .mobile-menu-dialog {
-    position: fixed;
-    inset: 0 0 0 auto;
-    width: min(420px,100%);
-    height: 100dvh;
-    max-width: 100%;
-    max-height: 100dvh;
-    margin: 0;
-    padding: max(20px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));
-    border: 0;
-    color: var(--text);
-    background: var(--surface);
-    overflow-y: auto;
-  }
-  .mobile-menu-dialog::backdrop {
-    background: rgb(0 0 0 / .45);
-  }
   .mobile-menu-heading {
     display: flex;
     align-items: center;
@@ -617,22 +600,6 @@
 .mobile-personalize {
   display: inline-flex;
   margin: 24px 12px 0;
-}
-
-.nickname-dialog {
-  width: min(420px,calc(100% - 40px));
-  margin: auto;
-  padding: 32px;
-  max-height: calc(100dvh - 40px);
-  overflow: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  color: var(--text);
-  background: var(--surface);
-}
-
-.nickname-dialog::backdrop {
-  background: rgb(0 0 0 / .4);
 }
 
 .nickname-dialog h2 {
@@ -770,9 +737,6 @@ body:has(.nickname-dialog[open]) {
 @media (max-width:800px) {
   .settings-experience,.loading-panels {
     grid-template-columns: 1fr;
-  }
-  .nickname-dialog {
-    padding: 24px;
   }
   .favorite-fields {
     gap: 16px;

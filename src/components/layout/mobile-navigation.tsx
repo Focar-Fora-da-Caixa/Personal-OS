@@ -1,4 +1,6 @@
 "use client";
+import { Dialog } from "@/components/ui/dialog";
+
 import { ActionLink } from "@/components/ui/action-link";
 
 import { PRODUCT_NAME } from "@/lib/product";
@@ -28,10 +30,10 @@ export function MobileNavigation({ name, favorites }: { name: string; favorites:
     <nav className="mobile-bottom-nav" aria-label="Navegação rápida" style={{ gridTemplateColumns: `repeat(${quick.length + 1}, minmax(0, 1fr))` }}>{quick.map(href => {
       const item = navigationLinks.find(link => link.href === href)!, Icon = item.icon;
       return <Link key={href} href={href} prefetch={false} aria-current={pathname === href || href !== "/" && pathname.startsWith(`${href}/`) ? "page" : undefined}><Icon size={20} aria-hidden="true" /><span>{item.label}</span></Link>;
-    })}<button type="button" onClick={open} aria-label="Mais opções"><Menu size={20} aria-hidden="true" /><span>Mais</span></button></nav>
-    <dialog ref={dialog} className="mobile-menu-dialog" aria-labelledby="mobile-menu-title" onClose={() => { document.body.style.overflow = previousOverflow.current; }}>
+    })}<button className="mobile-more-toggle" type="button" onClick={open} aria-label="Mais opções"><Menu size={20} aria-hidden="true" /><span>Mais</span></button></nav>
+    <Dialog variant="drawer" ref={dialog} className="mobile-menu-dialog" aria-labelledby="mobile-menu-title" onClose={() => { document.body.style.overflow = previousOverflow.current; }}>
       <div className="mobile-menu-heading"><h2 id="mobile-menu-title">Menu</h2><button type="button" className="mobile-menu-toggle" onClick={close} aria-label="Fechar menu"><X size={22} aria-hidden="true" /></button></div>
       <Navigation onNavigate={close} /><ActionLink href="/settings#mobile-shortcuts" className="mobile-personalize" onClick={close}>Personalizar atalhos</ActionLink><div className="mobile-menu-account"><strong>{name}</strong><SignOutButton /></div>
-    </dialog>
+    </Dialog>
   </div>;
 }

@@ -59,7 +59,7 @@ test("compact Home, mobile capture, semantic states and shared native controls",
     await expect(overdue).toHaveAttribute("data-overdue", "false"); await expect(overdue.locator(".task-meta .status-tone")).toHaveAttribute("data-tone", "success");
     await page.goto("/settings/home");
     const checkbox = page.getByRole("checkbox").first(), select = page.getByRole("combobox").first();
-    await expect(checkbox).toHaveCSS("width", "22px"); await expect(checkbox).toHaveCSS("height", "22px"); await expect(select).toHaveCSS("border-radius", "9px");
+    await expect(checkbox).toHaveCSS("width", "22px"); await expect(checkbox).toHaveCSS("height", "22px"); await expect(select).toHaveCSS("border-radius", "8px");
     await checkbox.focus(); await checkbox.press("Space");
     await db.update(s.preferences).set({ theme: "light" }).where(eq(s.preferences.userId, owner));
     await page.goto("/"); await expect(page.getByRole("heading", { level: 1 })).toContainText("Teste"); await page.screenshot({ path: info.outputPath("home-light-mobile.png"), fullPage: true });

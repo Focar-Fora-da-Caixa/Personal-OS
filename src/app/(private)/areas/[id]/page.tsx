@@ -1,3 +1,4 @@
+import { Panel } from "@/components/ui/panel";
 import { ActionLink } from "@/components/ui/action-link";
 import { PageHeader, PanelHeader } from "@/components/ui/headings";
 import type { Metadata } from "next";
@@ -27,11 +28,11 @@ export default async function AreaPage({ params, searchParams }: { params: Promi
     <PageHeader><div><div className="heading-with-help"><h1>{area.name}</h1><ContextHelp label="Organizar uma área">Uma responsabilidade contínua, sem prazo final. Organize entregas em projetos e resultados em metas. Tarefas aparecem pelo vínculo direto ou por um projeto não arquivado desta área, uma vez por área. Um registro pode participar de áreas diferentes pelos seus vínculos; os totais das áreas não devem ser somados. Concluídos permanecem visíveis; arquivados e tarefas/metas canceladas ficam fora.</ContextHelp></div>{area.description && <p className="area-workspace-description">{area.description}</p>}</div><ActionLink indicator={false}  href={`/areas${area.archivedAt ? "?filter=archived" : ""}#area-${id}`}>Gerenciar área</ActionLink></PageHeader>
     {area.archivedAt && <p className="status-tone" data-tone="warning">Área arquivada</p>}
     <nav className="area-workspace-tabs" aria-label="Registros da área">{areaSections.map(key => { const Icon = sections[key].icon; return <Link key={key} href={`/areas/${id}?tab=${key}`} aria-current={section === key ? "page" : undefined}><Icon size={18} aria-hidden="true" /><span>{sections[key].label}</span><strong>{counts[key]}</strong></Link>; })}</nav>
-    <section className="panel area-workspace-content" aria-label={sections[section].label}>
+    <Panel className="area-workspace-content" aria-label={sections[section].label}>
       <PanelHeader><h2>{sections[section].label}</h2>{section === "tasks" && <span className="outline-label">{data.pendingTasks} em aberto</span>}<ActionLink  href={section === "tasks" ? `/tasks?area=${id}` : `/${section}`}>Gerenciar {sections[section].label.toLocaleLowerCase("pt-BR")}</ActionLink></PanelHeader>
       {section === "tasks" ? <TaskList tasks={data.tasks.map(row => row.task)} today={today} empty="Nenhuma tarefa vinculada a esta área." /> : entities.length ? <ul className="area-records">{entities.map(entity => <li key={entity.id}><Link href={`/${section}/${entity.id}`}>{entity.title}</Link><div className="area-record-meta"><span className="status-tone" data-tone={entity.completed ? "success" : entity.dueDate && entity.dueDate < today ? "danger" : undefined}>{entity.status}</span>{entity.dueDate && <time dateTime={entity.dueDate} className={entity.dueDate < today && !entity.completed ? "form-error" : "muted"}>{entity.dueDate.split("-").reverse().join("/")}</time>}{entity.progress !== null && <span className="muted">{entity.progress}% {"progressLabel" in entity?entity.progressLabel:""}</span>}</div></li>)}</ul> : <p className="muted">Nenhum registro vinculado a esta área.</p>}
       {data.pages > 1 && <nav className="area-pagination" aria-label="Páginas da área">{data.page > 1 && <ActionLink indicator={false}  href={pageHref(data.page - 1)}>Anterior</ActionLink>}<span>Página {data.page} de {data.pages}</span>{data.page < data.pages && <ActionLink indicator={false}  href={pageHref(data.page + 1)}>Próxima</ActionLink>}</nav>}
-    </section>
+    </Panel>
     <RelatedJournal db={db} userId={userId} context={{ area: id }} />
   </>;
 }

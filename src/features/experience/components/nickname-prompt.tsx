@@ -1,4 +1,8 @@
 "use client";
+import { ActionButton } from "@/components/ui/action-button";
+
+import { Dialog } from "@/components/ui/dialog";
+
 import { useCallback, useEffect, useId, useRef } from "react";
 import { Brand } from "@/components/layout/brand";
 import { NicknameForm } from "./forms";
@@ -14,7 +18,7 @@ export function NicknamePrompt({ nickname, version, userId }: { nickname: string
     if (!deferred && !dialog.current?.open) dialog.current?.showModal();
   }, [nickname, storageKey]);
   if (nickname) return null;
-  return <dialog ref={dialog} className="nickname-dialog" aria-labelledby={title} onClose={() => { try { sessionStorage.setItem(storageKey, "1"); } catch { /* Optional dismissal memory. */ } }}>
-    <Brand /><h2 id={title}>Como podemos te chamar?</h2><NicknameForm nickname={nickname} version={version} onSaved={close} /><button type="button" className="button quiet nickname-later" onClick={close}>Agora não</button>
-  </dialog>;
+  return <Dialog size="compact" ref={dialog} className="nickname-dialog" aria-labelledby={title} onClose={() => { try { sessionStorage.setItem(storageKey, "1"); } catch { /* Optional dismissal memory. */ } }}>
+    <Brand /><h2 id={title}>Como podemos te chamar?</h2><NicknameForm nickname={nickname} version={version} onSaved={close} /><ActionButton type="button" className="nickname-later" onClick={close}>Agora não</ActionButton>
+  </Dialog>;
 }

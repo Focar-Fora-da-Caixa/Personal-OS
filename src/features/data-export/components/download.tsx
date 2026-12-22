@@ -1,4 +1,6 @@
 "use client";
+import { ActionButton } from "@/components/ui/action-button";
+
 import { ActionGroup } from "@/components/ui/action-group";
 
 import { PRODUCT_FILE_PREFIX } from "@/lib/product";
@@ -22,5 +24,5 @@ export function ExportDownloads() {
     } catch (error) { setMessage(error instanceof TypeError ? "Confira sua conexão e tente exportar novamente." : error instanceof Error ? error.message : "Não foi possível exportar. Tente novamente."); }
     finally { setPending(null); }
   }
-  return <><ActionGroup><button type="button" className="button quiet" disabled={!!pending || !hydrated} onClick={() => download("json")}><Download size={16} aria-hidden="true" />{pending === "json" ? "Preparando…" : "Exportar JSON"}</button><button type="button" className="button quiet" disabled={!!pending || !hydrated} onClick={() => download("csv")}><Download size={16} aria-hidden="true" />{pending === "csv" ? "Preparando…" : "Exportar CSV"}</button></ActionGroup>{message && <p className="muted" role="status">{message}</p>}</>;
+  return <><ActionGroup><ActionButton type="button" disabled={!!pending || !hydrated} onClick={() => download("json")}><Download size={16} aria-hidden="true" />{pending === "json" ? "Preparando…" : "Exportar JSON"}</ActionButton><ActionButton type="button" disabled={!!pending || !hydrated} onClick={() => download("csv")}><Download size={16} aria-hidden="true" />{pending === "csv" ? "Preparando…" : "Exportar CSV"}</ActionButton></ActionGroup>{message && <p className="muted" role="status">{message}</p>}</>;
 }

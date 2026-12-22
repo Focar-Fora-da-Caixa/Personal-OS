@@ -1,3 +1,4 @@
+import { Panel } from "@/components/ui/panel";
 import { ActionLink } from "@/components/ui/action-link";
 import { PanelHeader } from "@/components/ui/headings";
 import { ContextHelp } from "@/components/ui/context-help";
@@ -50,7 +51,7 @@ function Philosophy() {
 
 export function GoalJourneyPanel({ journey: j }: { journey: GoalJourney }) {
   const rate = j.dueCount ? Math.round(j.onTimeCount / j.dueCount * 100) : null;
-  return <section className="panel goal-journey" aria-label="Percurso da meta">
+  return <Panel className="goal-journey" aria-label="Percurso da meta">
     <PanelHeader><div className="heading-with-help"><h2>Da intenção à realização</h2><Philosophy /></div><span className="outline-label status-tone" data-tone={journeyTone(j)}>{j.label}</span></PanelHeader>
     <div className="journey-overview"><PillarScore journey={j} /><PillarBlocks journey={j} /></div>
     <div className="journey-next"><div><span className="eyebrow">Próximo passo</span><p>{j.message}</p></div><ActionLink indicator={false}  variant="primary" href={j.href}>{j.action}<ArrowUpRight size={16} aria-hidden="true" /></ActionLink></div>
@@ -60,14 +61,14 @@ export function GoalJourneyPanel({ journey: j }: { journey: GoalJourney }) {
       <div className="continuity-meta"><span>{j.since.split("-").reverse().join("/")} a {j.until.split("-").reverse().join("/")}</span><span>{j.consistent ? "Ritmo consistente" : j.enoughHistory ? "Ritmo a ajustar" : "Histórico em construção"}</span></div>
 
     </div>
-  </section>;
+  </Panel>;
 }
 
 export function GoalJourneyDashboard({ journeys }: { journeys: GoalJourney[] }) {
   const active = journeys.filter(j => j.state !== "inactive" && j.state !== "completed");
   const order = ["review", "intention", "objective", "strategy", "consistent"];
   const visible = [...active].sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || (a.goal.dueDate ?? "9999").localeCompare(b.goal.dueDate ?? "9999") || a.goal.id.localeCompare(b.goal.id)).slice(0, 3);
-  return <section className="panel journey-dashboard" aria-label="Da intenção à realização">
+  return <Panel className="journey-dashboard" aria-label="Da intenção à realização">
     <PanelHeader><div className="heading-with-help"><h2>Da intenção à realização</h2><Philosophy /></div><ActionLink indicator={false}  href="/goals">Ver metas<ArrowUpRight size={16} aria-hidden="true" /></ActionLink></PanelHeader>
 
     {visible.length ? <ul className="journey-rows">{visible.map(j => {
@@ -79,5 +80,5 @@ export function GoalJourneyDashboard({ journeys }: { journeys: GoalJourney[] }) 
       </li>;
     })}</ul> : <div className="journey-empty"><div className="empty-pillars" aria-hidden="true">{[CalendarDays, ListChecks, Footprints, TrendingUp].map((Icon, index) => <span key={index}><Icon size={22} /></span>)}</div><h3>Nenhuma meta em acompanhamento</h3><ActionLink indicator={false}  variant="primary" href="/goals">Criar uma meta<ArrowUpRight size={16} aria-hidden="true" /></ActionLink></div>}
     {active.length > 3 && <p className="field-help">Mostrando 3 de {active.length} metas em acompanhamento.</p>}
-  </section>;
+  </Panel>;
 }

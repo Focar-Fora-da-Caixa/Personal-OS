@@ -1,3 +1,4 @@
+import { Panel } from "@/components/ui/panel";
 import { ActionLink } from "@/components/ui/action-link";
 import { PanelHeader } from "@/components/ui/headings";
 import Link from "next/link";
@@ -14,7 +15,7 @@ export function HabitCalendar({ data, date, today }: { data: HabitCalendarData &
   const monthLogs = data.logs.filter(log => log.date.startsWith(window.month) && log.date <= today && Number(log.quantity) > 0);
   const weekdays = window.days.slice(0, 7).map(day => new Intl.DateTimeFormat("pt-BR", { weekday: "short", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`)));
   const href = (date: string) => `/habits/${habit.id}?date=${date}#habit-calendar`;
-  return <section className="panel habit-calendar" id="habit-calendar" aria-label="Calendário do hábito">
+  return <Panel className="habit-calendar" id="habit-calendar" aria-label="Calendário do hábito">
     <PanelHeader><div className="heading-with-help"><h2>Calendário</h2><ContextHelp label="Calendário do hábito">Selecione uma data para consultar ou ajustar o registro. Verde indica conclusão diária ou contribuição registrada em uma meta semanal/mensal. A meta por período aparece no detalhe da data, acumulada até aquele dia. Dias sem registro ficam sem marcação; pausas e dias não previstos são distintos. As regras de cada data são preservadas. Hábito arquivado permite apenas consulta.</ContextHelp></div><span className="outline-label">{monthLogs.length} {monthLogs.length === 1 ? "dia" : "dias"} com registro</span></PanelHeader>
     <nav className="habit-month-navigation" aria-label="Mês do hábito">{civilDate.safeParse(window.previous).success ? <ActionLink indicator={false}  href={href(window.previous)} aria-label="Mês anterior">Anterior</ActionLink> : <span />}<strong>{window.label}</strong>{civilDate.safeParse(window.next).success ? <ActionLink indicator={false}  href={href(window.next)} aria-label="Próximo mês">Próximo</ActionLink> : <span />}</nav>
     <ActionLink  href={href(today)}>Ir para hoje</ActionLink>
@@ -26,5 +27,5 @@ export function HabitCalendar({ data, date, today }: { data: HabitCalendarData &
     })}</tr>)}</tbody></table>
     <ul className="habit-calendar-legend" aria-label="Legenda"><li><Check size={14} aria-hidden="true" />Concluído / registrado</li><li><Circle size={14} aria-hidden="true" />Parcial</li><li><Pause size={14} aria-hidden="true" />Pausa</li><li><Minus size={14} aria-hidden="true" />Sem marcação</li></ul>
     <div className="habit-calendar-selected" aria-label="Data selecionada"><h3>{dayLabel(date)}</h3><p className="muted">{selected.label}{selected.paused && selected.log && Number(selected.log.quantity) > 0 ? " · Pausa nesta data" : ""}</p>{selected.editable && selected.schedule ? <HabitCheck key={`${date}:${selected.log?.version ?? 0}`} date={date} future={false} period={selected.period} habit={{ id: habit.id, name: habit.name, recordingMode: selected.schedule.recordingMode, frequency: selected.schedule.frequency, target: selected.schedule.target, unit: selected.schedule.unit, quantity: selected.log?.quantity ?? "0", version: selected.log?.version ?? 0, completed: selected.state === "completed" }} /> : selected.schedule && selected.log ? <p>{Number(selected.log.quantity)} {selected.schedule.unit} registrados{selected.period && (selected.schedule.frequency === "weekly" || selected.schedule.frequency === "monthly") ? ` · ${selected.period.total} / ${Number(selected.schedule.target)} ${selected.schedule.unit} no período até esta data` : ""}</p> : null}</div>
-  </section>;
+  </Panel>;
 }

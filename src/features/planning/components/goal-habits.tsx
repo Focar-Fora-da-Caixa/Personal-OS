@@ -1,3 +1,4 @@
+import { Panel } from "@/components/ui/panel";
 import { ActionLink } from "@/components/ui/action-link";
 import { PanelHeader } from "@/components/ui/headings";
 import { ContextHelp } from "@/components/ui/context-help";
@@ -13,7 +14,7 @@ export async function GoalHabits({ db, userId, goalId, today }: { db: MySql2Data
     readGoalHabits(db, userId, goalId), listHabitDays(db, userId, today),
     db.select({ habitId: s.habitPauses.habitId }).from(s.habitPauses).where(and(eq(s.habitPauses.userId, userId), lte(s.habitPauses.startsOn, today), or(isNull(s.habitPauses.endsOn), gte(s.habitPauses.endsOn, today)))),
   ]);
-  return <section className="panel goal-habits"><PanelHeader><h2>Hábitos que apoiam esta meta</h2><ActionLink  href="/habits">Ver hábitos</ActionLink></PanelHeader>
+  return <Panel className="goal-habits"><PanelHeader><h2>Hábitos que apoiam esta meta</h2><ActionLink  href="/habits">Ver hábitos</ActionLink></PanelHeader>
     <ContextHelp label="Como funciona">O placar do percurso acompanha tarefas. Os hábitos e seus registros são acompanhados separadamente aqui.</ContextHelp>
     {linked.length ? <ul className="goal-habit-list">{linked.map(habit => {
       const day = planned.find(row => row.habit.id === habit.id);
@@ -24,5 +25,5 @@ export async function GoalHabits({ db, userId, goalId, today }: { db: MySql2Data
         <ActionLink  href={`/habits/${habit.id}`}>Gerenciar {habit.name}</ActionLink>
       </li>;
     })}</ul> : <div className="list-empty"><ContextHelp label="Como funciona">Abra um hábito e escolha esta meta em “Metas vinculadas”. Uma mesma rotina pode apoiar mais de uma meta.</ContextHelp><ActionLink  href="/habits">Escolher um hábito</ActionLink></div>}
-  </section>;
+  </Panel>;
 }

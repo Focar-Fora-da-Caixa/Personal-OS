@@ -1,8 +1,12 @@
 "use client";
+import { ActionButton } from "@/components/ui/action-button";
+
+import { FormMessage } from "@/components/ui/form-message";
+
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { initialState, type ActionState } from "@/features/daily/domain";
-function Feedback({ state }: { state: ActionState }) { return state.message && <p role="status" className={state.status === "error" ? "form-error" : "form-success"}>{state.message}</p>; }
+function Feedback({ state }: { state: ActionState }) { return state.message && <FormMessage role="status" tone={state.status === "error" ? "error" : "success"}>{state.message}</FormMessage>; }
 type PickerResult = { action?: string; docs?: { id?: string; resourceKey?: string }[] };
 type PickerInstance = { setVisible: (visible: boolean) => void; dispose: () => void };
 type DocsView = { setMimeTypes: (mime: string) => DocsView; setMode: (mode: string) => DocsView; setIncludeFolders: (include: boolean) => DocsView; setSelectFolderEnabled: (enabled: boolean) => DocsView };
@@ -39,5 +43,5 @@ export function GooglePickerButton({ disabled, label, sheetsOnly = false, access
       }).build(); picker.current.setVisible(true);
     } catch { if (mounted.current) { setPending(false); setState({ status: "error", message: "Não foi possível abrir o Google Picker. Confira a conexão e tente novamente." }); } }
   }
-  return <div><button type="button" className="button primary" disabled={disabled || pending} onClick={open}>{pending ? "Selecionando…" : label}</button><Feedback state={state} /></div>;
+  return <div><ActionButton variant="primary" type="button" disabled={disabled || pending} onClick={open}>{pending ? "Selecionando…" : label}</ActionButton><Feedback state={state} /></div>;
 }

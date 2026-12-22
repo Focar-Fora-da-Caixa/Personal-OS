@@ -1,3 +1,4 @@
+import { FormMessage } from "@/components/ui/form-message";
 import { ActionLink } from "@/components/ui/action-link";
 import { PRODUCT_NAME } from "@/lib/product";
 import type { Metadata } from "next";
@@ -26,7 +27,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <h2 id="login-title">Entrar no {PRODUCT_NAME}</h2>
         <SignInButton enabled={ready} />
         {!ready && <div className="setup-notice" role="status"><strong>Acesso em preparação</strong><p>O login estará disponível após a configuração do serviço.</p></div>}
-        {error && <p className="form-error" role="alert">Não foi possível concluir o acesso. Tente novamente com uma conta Google com email verificado.</p>}
+        {error && <FormMessage tone="error" role="alert">Não foi possível concluir o acesso. Tente novamente com uma conta Google com email verificado.</FormMessage>}
         <ActionLink className="login-data-link" href="/privacy">Como cuidamos dos seus dados</ActionLink>
       </section>
     </main>

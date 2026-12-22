@@ -28,7 +28,7 @@ Problemas corrigidos nesta revisão:
 - `src/features/guide/guide.css`: layout próprio do guia, usando os tokens compartilhados.
 - `src/app/globals.css`: apenas a ordem explícita de imports.
 
-Não é necessário transformar cada `div` ou lista em um componente React. Componentes de domínio continuam em `src/features`; comportamentos e validações continuam nos serviços existentes. Superfícies podem usar HTML semântico com `.panel`; novos cabeçalhos devem usar os componentes compartilhados.
+Não é necessário transformar cada `div` ou lista em um componente React. Componentes de domínio continuam em `src/features`; comportamentos e validações continuam nos serviços existentes. Superfícies usam `Panel`, preservando o HTML semântico com `as`; cabeçalhos usam os componentes compartilhados. A auditoria e o catálogo completo estão em `71-fundacao-ui-e-catalogo.md`.
 
 ## Regras para novas telas
 
@@ -47,7 +47,7 @@ O contrato está em `AGENTS.md`. A migração percorreu toda a base, incluindo f
 
 `eslint-rules/ui-actions.mjs`, registrado como `pepu-ui/shared-actions`, rejeita `text-link`, âncoras estilizadas manualmente como botão, referências em prosa sem `InlineLink`/`NativeInlineLink` e wrappers avulsos de cabeçalho/grupo. A regra lê também classes condicionais, concatenações e template strings. Os únicos arquivos dispensados são os donos dos componentes compartilhados. `npm run lint` já roda no CI; os testes da regra fazem parte de `npm test`.
 
-Menus, abas, controles de calendário e links de título/linha inteira preservam os componentes e estilos especializados. Não são ações soltas e não recebem botões dentro de outra região já clicável. Botões nativos de formulário existentes continuam utilizando a mesma base `.button`; novos comandos usam `ActionButton`.
+Menus, abas, controles de calendário e links de título/linha inteira preservam os componentes e estilos especializados. Não são ações soltas e não recebem botões dentro de outra região já clicável. Comandos comuns, inclusive os de formulários existentes, usam `ActionButton`. Controles nativos especializados têm proprietário e classe registrados no lint; as regras completas estão no catálogo e no `AGENTS.md`.
 
 ## Verificação
 
