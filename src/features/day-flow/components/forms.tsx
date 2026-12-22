@@ -1,4 +1,8 @@
 "use client";
+import { ActionGroup } from "@/components/ui/action-group";
+
+import { ActionButton } from "@/components/ui/action-button";
+
 import { useActionState } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useVersionedForm } from "@/hooks/use-versioned-form";
@@ -19,7 +23,7 @@ export function FlowEditor({ target, date, version: initialVersion, blocks, opti
       {target === "day" && <details className="disclosure"><summary>Tarefas específicas deste dia{block.taskIds.length ? ` · ${block.taskIds.length}` : ""}</summary>{[...tasks, ...block.taskIds.filter(id => !tasks.some(row => row.id === id)).map(id => ({ id, title: "Tarefa fora deste dia · desmarque para salvar" }))].map(row => <label className="check-option" key={row.id}><input type="checkbox" checked={block.taskIds.includes(row.id)} onChange={e => patch(block.id, { taskIds: e.target.checked ? [...block.taskIds, row.id] : block.taskIds.filter(id => id !== row.id) })} />{row.title}</label>)}</details>}
       <label>Atalho ao abrir<select value={block.action} onChange={e => patch(block.id, { action: e.target.value as FlowBlock["action"] })}><option value="none">Sem atalho</option><option value="inbox">Revisar o Inbox</option><option value="tomorrow">Organizar o dia seguinte</option></select></label>
     </fieldset>)}
-    <div className="form-actions"><button type="button" className="button quiet" onClick={add} disabled={disabled || draft.length >= 16}><Plus size={17} />Adicionar momento</button><button className="button primary" disabled={disabled}>{pending ? "Salvando…" : "Salvar roteiro"}</button></div>{state.message && <p role={state.status === "error" ? "alert" : "status"}>{state.message}</p>}
+    <ActionGroup><button type="button" className="button quiet" onClick={add} disabled={disabled || draft.length >= 16}><Plus size={17} />Adicionar momento</button><button className="button primary" disabled={disabled}>{pending ? "Salvando…" : "Salvar roteiro"}</button></ActionGroup>{state.message && <p role={state.status === "error" ? "alert" : "status"}>{state.message}</p>}
   </form>;
 }
 export function ApplyFlow({ date, templateVersion }: { date: string; templateVersion: number }) {
@@ -28,5 +32,5 @@ export function ApplyFlow({ date, templateVersion }: { date: string; templateVer
 }
 export function FlowState({ id, version, block, future }: { id: string; version: number; block: FlowBlock; future: boolean }) {
   const [state, action, pending] = useActionState(flowStateAction, initialState);
-  return <form action={action} className="flow-state"><input type="hidden" name="id" value={id} /><input type="hidden" name="expectedVersion" value={version} /><input type="hidden" name="blockId" value={block.id} />{block.state === "todo" ? <><button className="button quiet" name="state" value="done" disabled={pending || future}>Encerrar bloco</button><button className="text-link" name="state" value="skipped" disabled={pending || future}>Pular</button></> : <button className="text-link" name="state" value="todo" disabled={pending || future}>Reabrir bloco</button>}{state.status === "error" && <p role="alert">{state.message}</p>}</form>;
+  return <form action={action} className="flow-state"><input type="hidden" name="id" value={id} /><input type="hidden" name="expectedVersion" value={version} /><input type="hidden" name="blockId" value={block.id} />{block.state === "todo" ? <><button className="button quiet" name="state" value="done" disabled={pending || future}>Encerrar bloco</button><ActionButton  type="submit" name="state" value="skipped" disabled={pending || future}>Pular</ActionButton></> : <ActionButton  type="submit" name="state" value="todo" disabled={pending || future}>Reabrir bloco</ActionButton>}{state.status === "error" && <p role="alert">{state.message}</p>}</form>;
 }

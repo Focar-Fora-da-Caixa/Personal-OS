@@ -1,4 +1,6 @@
 "use client";
+import { ActionGroup } from "@/components/ui/action-group";
+
 import { projectStatuses, projectStatusLabels } from "../domain";
 import { ContextHelp } from "@/components/ui/context-help";
 
@@ -31,7 +33,7 @@ export function GoalForm({ value, options }: { value?: typeof goals.$inferSelect
     <label>Como acompanhar<select name="measurementType" value={draft.measurementType} onChange={e=>setDraft({...draft,measurementType:e.target.value as MeasurementType})} disabled={disabled}>{measurementTypes.map(type=><option key={type} value={type}>{measurementLabels[type]}</option>)}</select></label>
     {measured?<><input name="manualProgress" type="hidden" value={draft.manualProgress}/>{!money&&<label>Unidade<input name="measurementUnit" value={draft.measurementUnit} onChange={e=>setDraft({...draft,measurementUnit:e.target.value})} required maxLength={40} placeholder="livros, kg, clientes…" disabled={disabled}/></label>}<div className="goal-measure-fields">{([{name:"baselineValue",label:"Valor inicial"},{name:"targetValue",label:"Meta"},{name:"currentValue",label:"Valor atual"}]as const).map(({name,label})=><label key={name}>{label}{money?" (R$)":""}<input name={name} inputMode="decimal" pattern={money?"[0-9]+([.,][0-9]{1,2})?":"[0-9]+([.,][0-9]{1,6})?"} required value={draft[name]} onChange={e=>setDraft({...draft,[name]:e.target.value})} disabled={disabled}/></label>)}</div>{preview!==undefined&&<p className="goal-measure-preview">{preview}% calculado</p>}</>:<label>Progresso informado (%)<input name="manualProgress" type="number" min={0} max={100} required value={draft.manualProgress} onChange={e=>setDraft({...draft,manualProgress:Number(e.target.value)})} disabled={disabled}/></label>}
     <ContextHelp label="Progresso da meta">No modo manual, você informa o percentual. Em quantidade ou valor, o percentual é calculado entre o valor inicial e a meta, inclusive para redução. Use números sem separador de milhar; valores em reais aceitam duas casas decimais. Mudanças preservam os valores anteriores no histórico. Tarefas, hábitos, contas e planilhas não alteram estes números automaticamente; o status da meta é definido separadamente.</ContextHelp>
-    <div className="form-actions"><button className="button primary" disabled={disabled}>{pending?"Salvando…":value?"Salvar meta":"Criar meta"}</button>{value&&<button className="button quiet" name="archive" value="yes" disabled={disabled}>Arquivar meta</button>}</div><Feedback state={state}/>
+    <ActionGroup><button className="button primary" disabled={disabled}>{pending?"Salvando…":value?"Salvar meta":"Criar meta"}</button>{value&&<button className="button quiet" name="archive" value="yes" disabled={disabled}>Arquivar meta</button>}</ActionGroup><Feedback state={state}/>
   </form>;
 }
 export function ProjectForm({ value, options, goalIds = [], defaultAreaId }: { value?: typeof projects.$inferSelect; options: Options; goalIds?: string[]; defaultAreaId?: string }) {
@@ -40,7 +42,7 @@ export function ProjectForm({ value, options, goalIds = [], defaultAreaId }: { v
     <label>Título do projeto<input name="title" defaultValue={value?.title ?? ""} required maxLength={240} /></label><label>Área da vida<select name="areaId" defaultValue={value?.areaId ?? defaultAreaId} required><AreaChoices areas={options.areas} selected={value?.areaId} /></select></label>
     <label>Descrição do projeto<textarea name="description" defaultValue={value?.description ?? ""} rows={3} maxLength={20000} /></label><div className="field-pair"><label>Início do projeto (opcional)<input name="startDate" type="date" defaultValue={value?.startDate ?? ""} min="1900-01-01" max="2199-12-31" /></label><label>Prazo do projeto (opcional)<input name="dueDate" type="date" defaultValue={value?.dueDate ?? ""} min="1900-01-01" max="2199-12-31" /></label></div>
     <label>Status do projeto<select name="status" defaultValue={value?.status ?? "not_started"}>{projectStatuses.map(status => <option key={status} value={status}>{projectStatusLabels[status]}</option>)}</select></label><GoalChoices options={options.goals} selected={goalIds} />
-    <div className="form-actions"><button className="button primary" disabled={pending}>{pending ? "Salvando…" : value ? "Salvar projeto" : "Criar projeto"}</button>{value && <button className="button quiet" name="archive" value="yes" disabled={pending}>Arquivar projeto</button>}</div><Feedback state={state} />
+    <ActionGroup><button className="button primary" disabled={pending}>{pending ? "Salvando…" : value ? "Salvar projeto" : "Criar projeto"}</button>{value && <button className="button quiet" name="archive" value="yes" disabled={pending}>Arquivar projeto</button>}</ActionGroup><Feedback state={state} />
   </form>;
 }
 export function TaskLinksForm({ task, options, goalIds }: { task: { id: string; version: number; areaId: string | null; projectId: string | null }; options: Options; goalIds: string[] }) {

@@ -1,4 +1,6 @@
 "use client";
+import { ActionGroup } from "@/components/ui/action-group";
+
 import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { GooglePickerButton } from "@/components/integrations/google-picker";
@@ -15,7 +17,7 @@ function Status({ state }: { state: ActionState }) { return state.message ? <p r
 export function DrivePicker({ disabled }: { disabled: boolean }) { return <GooglePickerButton disabled={disabled} label="Adicionar do Google Drive" access={pickerAccessAction} select={selectDriveFileAction} selectedPath="/drive/" />; }
 export function DriveConnectionForm({ active, available }: { active: boolean; available: boolean }) {
   const hydrated = useHydrated(), [state, action, pending] = useActionState(active ? disconnectSheetsAction : connectDriveAction, initialState);
-  return <form action={action}><div className="form-actions"><button className={"button " + (active ? "quiet" : "primary")} disabled={pending || !hydrated || (!active && !available)}>{pending ? "Aguarde…" : active ? "Desconectar arquivos Google" : "Conectar arquivos Google"}</button><ContextHelp label="Conexão de arquivos">Drive e Sheets compartilham a conexão de arquivos. Desconectar interrompe ambos no app; os atalhos locais e os arquivos originais são preservados. Somente itens escolhidos no seletor são adicionados aqui.</ContextHelp></div><Status state={state} /></form>;
+  return <form action={action}><ActionGroup><button className={"button " + (active ? "quiet" : "primary")} disabled={pending || !hydrated || (!active && !available)}>{pending ? "Aguarde…" : active ? "Desconectar arquivos Google" : "Conectar arquivos Google"}</button><ContextHelp label="Conexão de arquivos">Drive e Sheets compartilham a conexão de arquivos. Desconectar interrompe ambos no app; os atalhos locais e os arquivos originais são preservados. Somente itens escolhidos no seletor são adicionados aqui.</ContextHelp></ActionGroup><Status state={state} /></form>;
 }
 const iconLabels = { file: "Arquivo", folder: "Pasta", sheet: "Planilha", music: "Música", briefcase: "Trabalho", book: "Estudo" };
 const colorLabels = { blue: "Azul", green: "Verde", amber: "Âmbar", purple: "Roxo", rose: "Rosa", neutral: "Neutro" };
@@ -31,7 +33,7 @@ export function DriveShortcutForm({ value, options }: { value: NonNullable<Await
     <label className="checkbox-label"><input type="checkbox" name="favorite" value="yes" checked={draft.favorite} onChange={event => setDraft({ ...draft, favorite: event.target.checked })} />Favorito</label>
     <label className="checkbox-label"><input type="checkbox" name="showOnHome" value="yes" checked={draft.showOnHome} onChange={event => setDraft({ ...draft, showOnHome: event.target.checked })} />Mostrar na Home</label>
     <details className="journal-links"><summary>Vincular projetos e habilidades</summary>{([["projectIds", "Projetos", options.projects], ["skillIds", "Habilidades", options.skills]] as const).map(([key, label, rows]) => <fieldset className="journal-link-group" key={key}><legend>{label}</legend>{rows.map(row => <label className="checkbox-label" key={row.id}><input type="checkbox" name={key} value={row.id} checked={draft[key].includes(row.id)} onChange={event => toggle(key, row.id, event.target.checked)} />{row.label}{row.archivedAt ? " (arquivado)" : ""}</label>)}</fieldset>)}</details>
-    </fieldset><div className="form-actions"><button className="button primary" disabled={disabled}>{pending ? "Salvando…" : "Salvar atalho"}</button><ContextHelp label="Organização do atalho">Nome, cor, ícone, grupo e ordem são locais. Valores de ordem menores aparecem primeiro. A Home mostra até seis atalhos marcados, nessa ordem. Nenhuma dessas alterações modifica o arquivo no Google Drive.</ContextHelp></div><Status state={state} /></form>;
+    </fieldset><ActionGroup><button className="button primary" disabled={disabled}>{pending ? "Salvando…" : "Salvar atalho"}</button><ContextHelp label="Organização do atalho">Nome, cor, ícone, grupo e ordem são locais. Valores de ordem menores aparecem primeiro. A Home mostra até seis atalhos marcados, nessa ordem. Nenhuma dessas alterações modifica o arquivo no Google Drive.</ContextHelp></ActionGroup><Status state={state} /></form>;
 }
 type Group = Awaited<ReturnType<typeof listDriveGroups>>[number];
 export function DriveGroupForm({ value }: { value?: Group }) {

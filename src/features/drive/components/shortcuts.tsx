@@ -1,4 +1,4 @@
-import { ActionLink } from "@/components/ui/action-link";
+import { ActionLink, NativeActionLink } from "@/components/ui/action-link";
 import { PanelHeader } from "@/components/ui/headings";
 import { File, Folder, Sheet, Music, Briefcase, BookOpen, Star, ArrowUpRight } from "lucide-react";
 import { and, asc, eq } from "drizzle-orm";
@@ -25,5 +25,5 @@ export async function RelatedDrive({ db, userId, kind, id }: { db: Database; use
   const table = kind === "project" ? s.driveProjects : s.driveSkills, target = kind === "project" ? s.driveProjects.projectId : s.driveSkills.skillId;
   const rows = await db.select({ id: s.driveShortcuts.id, label: s.driveShortcuts.label }).from(table).innerJoin(s.driveShortcuts, and(eq(s.driveShortcuts.userId, table.userId), eq(s.driveShortcuts.id, table.shortcutId))).where(and(eq(table.userId, userId), eq(target, id))).orderBy(asc(s.driveShortcuts.sortOrder), asc(s.driveShortcuts.id));
   if (!rows.length) return null;
-  return <section className="panel related-drive" aria-label="Arquivos vinculados"><PanelHeader><h2>Arquivos do Drive</h2><ActionLink  href="/drive">Organizar arquivos</ActionLink></PanelHeader><ul className="linked-list">{rows.map(row => <li key={row.id}><a className="text-link" href={"/api/integrations/google/drive/open?id=" + row.id} target="_blank" rel="noopener noreferrer">{row.label}<ArrowUpRight size={15} aria-hidden="true" /></a></li>)}</ul></section>;
+  return <section className="panel related-drive" aria-label="Arquivos vinculados"><PanelHeader><h2>Arquivos do Drive</h2><ActionLink  href="/drive">Organizar arquivos</ActionLink></PanelHeader><ul className="linked-list">{rows.map(row => <li key={row.id}><NativeActionLink indicator={false}  href={"/api/integrations/google/drive/open?id=" + row.id} target="_blank" rel="noopener noreferrer">{row.label}<ArrowUpRight size={15} aria-hidden="true" /></NativeActionLink></li>)}</ul></section>;
 }

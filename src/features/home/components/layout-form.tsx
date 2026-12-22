@@ -1,4 +1,6 @@
 "use client";
+import { ActionGroup } from "@/components/ui/action-group";
+
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Award, Compass, CalendarDays, CheckSquare, FolderOpen, Inbox, Sprout, Target, ClipboardCheck, Heart, Wallet, CalendarRange } from "lucide-react";
 import { ContextHelp } from "@/components/ui/context-help";
@@ -24,7 +26,7 @@ export function HomeLayoutForm({ value, version: initialVersion }: { value: Home
         <div className="home-layout-size"><span className="home-layout-position">{String(index + 1).padStart(2, "0")}</span><label>Largura<select aria-label={"Largura de " + label} value={widget.width} disabled={!widget.visible || draft.columns === 1} onChange={event => setDraft({ ...draft, widgets: draft.widgets.map(row => row.id === widget.id ? { ...row, width: event.target.value as "full" | "half" } : row) })}><option value="full">Inteiro</option><option value="half">Metade</option></select></label></div>
       </li>;
     })}</ol></fieldset>
-    <div className="form-actions"><button className="button primary" disabled={disabled}>{pending ? "Salvando…" : "Salvar Home"}</button><button type="button" className="button quiet" disabled={disabled} onClick={() => { setDraft(defaultHomeLayout()); setAnnouncement("Padrão preparado para salvar."); }}>Restaurar padrão</button></div>
+    <ActionGroup><button className="button primary" disabled={disabled}>{pending ? "Salvando…" : "Salvar Home"}</button><button type="button" className="button quiet" disabled={disabled} onClick={() => { setDraft(defaultHomeLayout()); setAnnouncement("Padrão preparado para salvar."); }}>Restaurar padrão</button></ActionGroup>
     <p className="sr-only" role="status">{announcement}</p>{state.message && <p role="status" className={state.status === "error" ? "form-error" : "form-success"}>{state.message}</p>}
   </form>;
 }

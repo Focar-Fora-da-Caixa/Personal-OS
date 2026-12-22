@@ -134,7 +134,7 @@
   margin: 0;
 }
 
-.direction-poster>.text-link:last-child {
+.direction-poster>.action-link:last-child {
   margin-top: auto;
   padding-top: 16px;
 }
@@ -286,7 +286,7 @@
   padding-bottom: 24px;
 }
 
-.flow-moment-content>.text-link {
+.flow-moment-content>.action-link {
   margin: 14px 0;
   display: inline-flex;
 }
@@ -401,26 +401,6 @@
 
 #day-appointments {
   scroll-margin-top: 24px;
-}
-
-.flow-state>.text-link {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  padding: 10px 6px;
-  font: inherit;
-  font-size: 13px;
-  min-height: 44px;
-  cursor: pointer;
-}
-
-.flow-state>.text-link:hover {
-  color: var(--text);
-}
-
-.flow-state>.text-link:disabled {
-  opacity: .5;
-  cursor: not-allowed;
 }
 
 .direction-poster .habit-row h3 {

@@ -333,7 +333,7 @@
   margin: 18px 0 14px;
 }
 
-.journey-cards>li>.text-link {
+.journey-cards>li>.action-link {
   margin-top: auto;
   align-self: flex-start;
   min-height: 44px;
@@ -497,7 +497,7 @@
     grid-column: 1;
     margin: 16px 0 0;
   }
-  .journey-cards>li:only-child>.text-link {
+  .journey-cards>li:only-child>.action-link {
     grid-column: 2;
     justify-self: end;
     margin: 10px 0 0;

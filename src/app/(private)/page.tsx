@@ -1,3 +1,4 @@
+import { ActionGroup } from "@/components/ui/action-group";
 import { ActionLink } from "@/components/ui/action-link";
 import { PageHeader, PanelHeader } from "@/components/ui/headings";
 import { DirectionBoard } from "@/features/identity/components/direction";
@@ -46,16 +47,16 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     agenda: <Suspense fallback={<section className="panel home-agenda-loading" aria-busy="true"><h2>Agenda de hoje</h2><p role="status">Carregando compromissos…</p></section>}><HomeAgenda userId={user.id} date={today} timezone={settings.timezone} /></Suspense>,
     files: data.files.length ? <HomeDriveLinks shortcuts={data.files} /> : null,
     capture: <CaptureForm />,
-    tasks: <section className="panel daily-panel"><PanelHeader><h2>Seu dia</h2><CalendarDays size={18} aria-hidden="true" /></PanelHeader>{data.main && <div className="main-priority"><span className="eyebrow">Prioridade principal</span><p>{data.main.title}</p></div>}<TaskList tasks={data.tasks} today={today} empty="Nenhuma tarefa para hoje." /><div className="form-actions"><Link className="text-link" href="/daily">Abrir planejamento<ArrowUpRight size={16} aria-hidden="true" /></Link><Link className="text-link" href={"/daily?date=" + shiftDate(today, 1)}>Planejar amanhã</Link></div></section>,
+    tasks: <section className="panel daily-panel"><PanelHeader><h2>Seu dia</h2><CalendarDays size={18} aria-hidden="true" /></PanelHeader>{data.main && <div className="main-priority"><span className="eyebrow">Prioridade principal</span><p>{data.main.title}</p></div>}<TaskList tasks={data.tasks} today={today} empty="Nenhuma tarefa para hoje." /><ActionGroup><ActionLink indicator={false}  href="/daily">Abrir planejamento<ArrowUpRight size={16} aria-hidden="true" /></ActionLink><ActionLink  href={"/daily?date=" + shiftDate(today, 1)}>Planejar amanhã</ActionLink></ActionGroup></section>,
     habits: <section className="panel"><PanelHeader><h2>Hábitos de hoje</h2><ActionLink  href="/habits">Ver hábitos</ActionLink></PanelHeader><HabitsForDay habits={data.habits} date={today} today={today} /></section>,
-    areas: <section className="panel"><PanelHeader><h2>Áreas da vida</h2><Compass size={18} aria-hidden="true" /></PanelHeader><ul className="areas-list">{data.areas.map(area => <li key={area.id}><Link href={`/areas/${area.id}`}>{area.name}</Link></li>)}</ul><ActionLink  href="/areas">Ver minhas áreas<ArrowUpRight size={16} aria-hidden="true" /></ActionLink></section>,
-    review: <section className="panel home-review"><h2>Revisão semanal</h2><ActionLink  href={"/reviews/new?date=" + shiftDate(today, -7)}>Revisar semana anterior<ArrowUpRight size={16} aria-hidden="true" /></ActionLink></section>,
+    areas: <section className="panel"><PanelHeader><h2>Áreas da vida</h2><Compass size={18} aria-hidden="true" /></PanelHeader><ul className="areas-list">{data.areas.map(area => <li key={area.id}><Link href={`/areas/${area.id}`}>{area.name}</Link></li>)}</ul><ActionLink indicator={false}  href="/areas">Ver minhas áreas<ArrowUpRight size={16} aria-hidden="true" /></ActionLink></section>,
+    review: <section className="panel home-review"><h2>Revisão semanal</h2><ActionLink indicator={false}  href={"/reviews/new?date=" + shiftDate(today, -7)}>Revisar semana anterior<ArrowUpRight size={16} aria-hidden="true" /></ActionLink></section>,
   };
   const visible = layout.widgets.filter(widget => widget.visible && blocks[widget.id] !== null);
   return <>
-    <PageHeader><div><Greeting nickname={settings.nickname} timezone={settings.timezone} initial={greeting(settings.nickname, settings.timezone)} /><p className="eyebrow">{date}</p></div><Link className="button quiet home-customize" href="/settings/home"><SlidersHorizontal size={17} aria-hidden="true" /><span>Personalizar</span></Link></PageHeader>
+    <PageHeader><div><Greeting nickname={settings.nickname} timezone={settings.timezone} initial={greeting(settings.nickname, settings.timezone)} /><p className="eyebrow">{date}</p></div><ActionLink className="home-customize" indicator={false} href="/settings/home"><SlidersHorizontal size={17} aria-hidden="true" /><span>Personalizar</span></ActionLink></PageHeader>
     {tabs}
-    <div className="home-direction-link"><Link className="text-link" href="/?view=direction">Meu caminho: objetivo → identidade → rotina</Link></div>
+    <div className="home-direction-link"><ActionLink  href="/?view=direction">Meu caminho: objetivo → identidade → rotina</ActionLink></div>
     {flow && flow.blocks.length > 0 && <FlowSummary day={flow} />}
     {visible.length ? <div className="home-widget-grid" data-columns={layout.columns} style={{ "--home-columns": layout.columns } as CSSProperties}>{visible.map(widget => <div className={"home-widget home-widget-" + widget.width} data-home-widget={widget.id} key={widget.id}>{blocks[widget.id]}</div>)}</div> : <section className="panel home-layout-empty"><h2>Sua Home está livre.</h2><ActionLink  href="/settings/home">Escolher blocos</ActionLink></section>}
   </>;

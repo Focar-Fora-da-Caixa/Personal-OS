@@ -41,7 +41,7 @@
   overflow-wrap: anywhere;
 }
 
-.drive-card > .text-link {
+.drive-card > .action-link {
   margin-top: auto;
 }
 
@@ -96,7 +96,7 @@
   min-height: 44px;
 }
 
-.drive-fields input:not([type=checkbox]), .drive-fields select {
+.drive-fields input:not([type=checkbox]),.drive-fields select {
   font-size: 16px;
 }
 
@@ -132,7 +132,7 @@
   margin-bottom: 12px;
 }
 
-.drive-groups, .related-drive {
+.drive-groups,.related-drive {
   margin-top: 26px;
 }
 

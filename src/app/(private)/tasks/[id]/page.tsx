@@ -2,7 +2,6 @@ import { ActionLink } from "@/components/ui/action-link";
 import { PageHeader } from "@/components/ui/headings";
 import { ContextHelp } from "@/components/ui/context-help";
 import { RemovalLink } from "@/features/removal/link";
-import Link from "next/link";
 import { and, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { dailyContext } from "@/features/daily/context";
@@ -23,5 +22,5 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
     const [archived] = await db.select().from(projects).where(and(eq(projects.userId, userId), eq(projects.id, task.projectId)));
     if (archived) options.projects.push({ ...archived, title: `${archived.title} (arquivado)` });
   }
-  return <><PageHeader><div><h1>{task.title}</h1></div><ActionLink  href="/tasks">Todas as tarefas</ActionLink></PageHeader><div className="daily-grid"><section className="panel"><h2>Execução e planejamento</h2>{task.recurrenceRuleId && <ContextHelp label="Execução e planejamento">Esta tarefa é uma ocorrência de uma série. Editar ou concluir afeta apenas esta data. <Link className="text-link" href="/tasks/recurring">Gerenciar séries</Link></ContextHelp>}<TaskList tasks={[task]} today={today} /></section><section className="panel planning-panel"><h2>Área, projeto e metas</h2><TaskLinksForm task={task} options={options} goalIds={links.map(link => link.goalId)} /></section></div><p className="record-management-link"><RemovalLink kind="task" id={id} /></p></>;
+  return <><PageHeader><div><h1>{task.title}</h1></div><ActionLink  href="/tasks">Todas as tarefas</ActionLink></PageHeader><div className="daily-grid"><section className="panel"><h2>Execução e planejamento</h2>{task.recurrenceRuleId && <ContextHelp label="Execução e planejamento">Esta tarefa é uma ocorrência de uma série. Editar ou concluir afeta apenas esta data. <ActionLink  href="/tasks/recurring">Gerenciar séries</ActionLink></ContextHelp>}<TaskList tasks={[task]} today={today} /></section><section className="panel planning-panel"><h2>Área, projeto e metas</h2><TaskLinksForm task={task} options={options} goalIds={links.map(link => link.goalId)} /></section></div><p className="record-management-link"><RemovalLink kind="task" id={id} /></p></>;
 }

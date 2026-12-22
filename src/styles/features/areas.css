@@ -162,7 +162,7 @@
   border: 0;
 }
 
-.goal-habit-list>li>.text-link {
+.goal-habit-list>li>.action-link {
   overflow-wrap: anywhere;
   max-width: 100%;
 }

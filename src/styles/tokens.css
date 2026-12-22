@@ -18,6 +18,12 @@
   --control-radius: 8px;
   --check-size: 22px;
   --check-radius: 6px;
+  --accent-contrast: #fff;
+}
+
+[data-theme=dark] { --accent-contrast: #182035; }
+@media (prefers-color-scheme: dark) {
+  [data-theme=system] { --accent-contrast: #182035; }
 }
 
 @media (max-width: 1100px) {

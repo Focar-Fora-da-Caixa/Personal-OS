@@ -1,7 +1,6 @@
 import { ActionLink } from "@/components/ui/action-link";
 import { PanelHeader } from "@/components/ui/headings";
 import { ContextHelp } from "@/components/ui/context-help";
-import Link from "next/link";
 import { and, eq, gte, isNull, lte, or } from "drizzle-orm";
 import type { MySql2Database } from "drizzle-orm/mysql2";
 import * as s from "@/lib/db/schema";
@@ -22,8 +21,8 @@ export async function GoalHabits({ db, userId, goalId, today }: { db: MySql2Data
       return <li key={habit.id}>
         <span className="outline-label">{label}</span>
         {day && !habit.archivedAt ? <HabitsForDay habits={[day]} date={today} today={today} /> : <h3>{habit.name}</h3>}
-        <Link className="text-link" href={`/habits/${habit.id}`}>Gerenciar {habit.name}</Link>
+        <ActionLink  href={`/habits/${habit.id}`}>Gerenciar {habit.name}</ActionLink>
       </li>;
-    })}</ul> : <div className="list-empty"><ContextHelp label="Como funciona">Abra um hábito e escolha esta meta em “Metas vinculadas”. Uma mesma rotina pode apoiar mais de uma meta.</ContextHelp><Link className="text-link" href="/habits">Escolher um hábito</Link></div>}
+    })}</ul> : <div className="list-empty"><ContextHelp label="Como funciona">Abra um hábito e escolha esta meta em “Metas vinculadas”. Uma mesma rotina pode apoiar mais de uma meta.</ContextHelp><ActionLink  href="/habits">Escolher um hábito</ActionLink></div>}
   </section>;
 }

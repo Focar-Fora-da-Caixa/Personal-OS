@@ -1,4 +1,7 @@
 "use client";
+import { ActionButton } from "@/components/ui/action-button";
+import { ActionGroup } from "@/components/ui/action-group";
+
 import { useActionState } from "react";
 import { useVersionedForm } from "@/hooks/use-versioned-form";
 import { ContextHelp } from "@/components/ui/context-help";
@@ -8,7 +11,7 @@ import { authorizeCalendarWriteAction, deleteCalendarEventAction, saveCalendarEv
 
 export function CalendarWriteAuthorization() {
   const [state, action, pending] = useActionState(authorizeCalendarWriteAction, initialState);
-  return <form action={action}><div className="form-actions"><button className="button primary" disabled={pending}>{pending ? "Abrindo Google…" : "Autorizar criação e edição"}</button><ContextHelp label="Edição do Google Calendar">Esta permissão é opcional e separada do login. Você poderá criar e alterar eventos nos calendários Google selecionados em que tem acesso de escrita. O iCloud continua disponível para leitura.</ContextHelp></div>{state.message && <p className="form-error" role="status">{state.message}</p>}</form>;
+  return <form action={action}><ActionGroup><button className="button primary" disabled={pending}>{pending ? "Abrindo Google…" : "Autorizar criação e edição"}</button><ContextHelp label="Edição do Google Calendar">Esta permissão é opcional e separada do login. Você poderá criar e alterar eventos nos calendários Google selecionados em que tem acesso de escrita. O iCloud continua disponível para leitura.</ContextHelp></ActionGroup>{state.message && <p className="form-error" role="status">{state.message}</p>}</form>;
 }
 export function CalendarEventForm({ ticket, initial, editing, recurring }: { ticket: string; initial: EventDraft; editing: boolean; recurring: boolean }) {
   const { draft, setDraft, state, action, submit, disabled, pending } = useVersionedForm(initial, 0, saveCalendarEventAction);
@@ -22,5 +25,5 @@ export function CalendarEventForm({ ticket, initial, editing, recurring }: { tic
 }
 export function DeleteCalendarEvent({ ticket, recurring }: { ticket: string; recurring: boolean }) {
   const [state, action, pending] = useActionState(deleteCalendarEventAction, initialState);
-  return <details className="calendar-event-removal"><summary>Excluir {recurring ? "esta ocorrência" : "evento"}</summary><form className="entry-form" action={action}><input type="hidden" name="ticket" value={ticket} /><label className="checkbox-label"><input type="checkbox" name="confirm" value="yes" required />Confirmo a exclusão {recurring ? "desta ocorrência" : "deste evento"} no Google Calendar.</label><button className="button danger" disabled={pending}>{pending ? "Excluindo…" : "Excluir do Google Calendar"}</button>{state.message && <p className="form-error" role="alert">{state.message}</p>}</form></details>;
+  return <details className="calendar-event-removal"><summary>Excluir {recurring ? "esta ocorrência" : "evento"}</summary><form className="entry-form" action={action}><input type="hidden" name="ticket" value={ticket} /><label className="checkbox-label"><input type="checkbox" name="confirm" value="yes" required />Confirmo a exclusão {recurring ? "desta ocorrência" : "deste evento"} no Google Calendar.</label><ActionButton type="submit" variant="danger" disabled={pending}>{pending ? "Excluindo…" : "Excluir do Google Calendar"}</ActionButton>{state.message && <p className="form-error" role="alert">{state.message}</p>}</form></details>;
 }

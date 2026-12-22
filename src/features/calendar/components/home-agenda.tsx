@@ -1,3 +1,4 @@
+import { InlineLink } from "@/components/ui/inline-link";
 import { ActionLink } from "@/components/ui/action-link";
 import { PanelHeader } from "@/components/ui/headings";
 import "server-only";
@@ -17,8 +18,8 @@ export async function HomeAgenda({ userId, date, timezone }: { userId: string; d
   results.push(await readTaskAgenda(db, userId, window));
   const entries = entriesForDay(results, date), failed = unavailable || results.some(result => result.error);
     return <section className="panel home-agenda"><PanelHeader><h2>Agenda de hoje</h2><ActionLink  prefetch={false} href="/calendar">Abrir agenda</ActionLink></PanelHeader>
-      {failed && <p role="status" className="form-error">Alguns compromissos ou horários precisam de atenção. <Link href="/calendar" prefetch={false}>Abrir agenda</Link></p>}
+      {failed && <p role="status" className="form-error">Alguns compromissos ou horários precisam de atenção. <InlineLink href="/calendar" prefetch={false}>Abrir agenda</InlineLink></p>}
       {entries.length ? <ul className="agenda-preview">{entries.slice(0, 5).map(event => <li key={event.key}><time>{event.allDay ? "Dia inteiro" : event.startDay === date ? event.time : "00:00"}</time><div><strong>{event.task ? <Link prefetch={false} href={event.editHref!}>{event.title}</Link> : event.title}</strong><small><span className="calendar-dot" style={{ backgroundColor: event.source.color ?? "var(--accent)" }} />{event.source.title}</small></div></li>)}</ul> : !failed && <p className="panel-copy">{results.length ? "Sem compromissos hoje." : "Conecte ou selecione seus calendários na Agenda."}</p>}
-      {entries.length > 5 && <Link className="text-link" href={`/calendar?date=${date}`} prefetch={false}>Ver todos os compromissos</Link>}
+      {entries.length > 5 && <ActionLink  href={`/calendar?date=${date}`} prefetch={false}>Ver todos os compromissos</ActionLink>}
     </section>;
 }

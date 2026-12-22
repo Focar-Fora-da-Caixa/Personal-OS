@@ -1,4 +1,6 @@
 "use client";
+import { ActionGroup } from "@/components/ui/action-group";
+
 import { useActionState, useEffect, useState } from "react";
 import { ContextHelp } from "@/components/ui/context-help";
 import { navigationLinks } from "@/components/layout/navigation";
@@ -20,7 +22,7 @@ export function FavoritesForm({ favorites, version }: { favorites: string[] | nu
       const item = navigationLinks.find(link => link.href === selected[index]), Icon = item?.icon;
       return <label key={index}><span className="favorite-label">{Icon && <Icon size={18} aria-hidden="true" />}Atalho {index + 1}</span><select aria-label={`Atalho ${index + 1}`} name="favorites" value={selected[index] ?? ""} onChange={event => setSelected(previous => Array.from({ length: 4 }, (_, position) => position === index ? event.target.value : previous[position] ?? ""))}><option value="">Sem atalho</option>{navigationLinks.map(link => <option key={link.href} value={link.href} disabled={selected.some((value, position) => value === link.href && position !== index)}>{link.label}</option>)}</select></label>;
     })}</div>
-    <div className="form-actions"><button className="button primary" disabled={pending}>{pending ? "Salvando…" : "Salvar atalhos"}</button><button className="button quiet" type="button" disabled={pending} onClick={() => setSelected([...defaultFavorites])}>Restaurar padrão</button><ContextHelp label="Atalhos do celular">Escolha de um a quatro atalhos, na ordem em que devem aparecer. O botão Mais mantém o acesso a todas as telas.</ContextHelp></div>
+    <ActionGroup><button className="button primary" disabled={pending}>{pending ? "Salvando…" : "Salvar atalhos"}</button><button className="button quiet" type="button" disabled={pending} onClick={() => setSelected([...defaultFavorites])}>Restaurar padrão</button><ContextHelp label="Atalhos do celular">Escolha de um a quatro atalhos, na ordem em que devem aparecer. O botão Mais mantém o acesso a todas as telas.</ContextHelp></ActionGroup>
     {state.message && <p role="status" className={state.status === "error" ? "form-error" : "form-success"}>{state.message}</p>}
   </form>;
 }

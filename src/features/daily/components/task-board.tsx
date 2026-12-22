@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/action-link";
 import { ContextHelp } from "@/components/ui/context-help";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -23,7 +24,7 @@ export function TaskBoard({ tasks, today, filter = "all" }: { tasks: TaskView[];
           <h4><Link href={`/tasks/${task.id}`}>{task.title}</Link></h4>
           <span className="board-date" data-overdue={!!task.scheduledDate && task.scheduledDate < today && task.status !== "done" && task.status !== "canceled"}>{task.scheduledDate === today ? "Hoje" : task.scheduledDate ? task.scheduledDate.split("-").reverse().join("/") : "Sem data"}</span>
           <TaskMoveForm task={task} />
-          <Link className="text-link" href={`/tasks/${task.id}`}>Abrir tarefa<ArrowUpRight size={14} aria-hidden="true" /></Link>
+          <ActionLink indicator={false}  href={`/tasks/${task.id}`}>Abrir tarefa<ArrowUpRight size={14} aria-hidden="true" /></ActionLink>
         </li>)}</ul> : <p className="board-empty">Nenhuma tarefa.</p>}
       </section>;
     })}

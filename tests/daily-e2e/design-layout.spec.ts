@@ -52,6 +52,11 @@ test("shared layouts contain long content, keep controls aligned and cover deskt
         measurements.push({ width, route, ...geometry });
         expect.soft(geometry.overflow, `${width}px ${route}: page overflow`).toBeLessThanOrEqual(1);
         expect.soft(geometry.gutter, `${width}px ${route}: shared page gutter`).toBeGreaterThanOrEqual(16);
+        if (route === "/") {
+          const progressionLink = page.getByRole("link", { name: "Ver minha evolução", exact: true });
+          await expect(progressionLink.locator("svg")).toHaveCount(1);
+          expect((await progressionLink.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+        }
         if (route === "/guide?stage=week") {
           const confirmation = page.getByLabel("Conferi meus objetivos e compromissos da semana", { exact: true });
           const label = page.locator(".guide-step-actions .check-option");

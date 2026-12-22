@@ -1,4 +1,7 @@
 "use client";
+import { ActionButton } from "@/components/ui/action-button";
+import { ActionGroup } from "@/components/ui/action-group";
+
 import { useActionState, useId, useRef } from "react";
 import { Trash2 } from "lucide-react";
 import { initialState, type ActionState } from "@/features/daily/domain";
@@ -18,7 +21,7 @@ export function RemoveRecordForm({ kind, id, title, token }: { kind: RemovalKind
       <form action={action} className="entry-form"><input type="hidden" name="kind" value={kind} /><input type="hidden" name="id" value={id} /><input type="hidden" name="token" value={token} />
         <label className="removal-confirm"><input type="checkbox" name="confirm" value="yes" required disabled={pending} />Entendo e quero remover este registro.</label>
         {state.message && <p role="status" className={state.status === "error" ? "form-error" : "form-success"}>{state.message}</p>}
-        <div className="form-actions"><button type="button" className="button quiet" disabled={pending} onClick={() => dialog.current?.close()}>Cancelar</button><button className="button removal-submit" disabled={pending}>{pending ? "Removendo…" : "Remover definitivamente"}</button></div>
+        <ActionGroup><button type="button" className="button quiet" disabled={pending} onClick={() => dialog.current?.close()}>Cancelar</button><ActionButton type="submit" variant="danger" disabled={pending}>{pending ? "Removendo…" : "Remover definitivamente"}</ActionButton></ActionGroup>
       </form>
     </dialog></>;
 }

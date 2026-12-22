@@ -19,7 +19,11 @@ Problemas corrigidos nesta revisão:
 - `src/styles/tokens.css`: escala de 4 px, espaçamento semântico e medidas de componentes. Os gutters e paddings se adaptam ao viewport.
 - `src/styles/primitives.css`: espaçamento canônico de página, superfície, cabeçalhos, pilhas, campos, ações e registros. Os seletores antigos desses padrões foram removidos, incluindo suas variantes duplicadas.
 - `src/components/ui/headings.tsx`: `PageHeader` e `PanelHeader`, compartilhados entre páginas e módulos. Mantêm a semântica de cabeçalho e não adicionam containers visuais.
-- `src/components/ui/action-link.tsx`: navegação com aparência de ação secundária (borda, superfície, hover, foco e indicador). A variante `item` apresenta registros selecionáveis, como objetivos no guia. Referências dentro de texto continuam links comuns.
+- `src/components/ui/action-link.tsx`: navegação com variantes `primary`, `secondary`, `item` e `subtle`. `NativeActionLink` preserva navegação nativa para links externos, downloads e APIs, sem prefetch do Next.
+- `src/components/ui/action-button.tsx`: comandos locais e de formulário com a mesma base visual de ações. O tipo padrão é `button`; envios precisam declarar `type="submit"`. A variante `danger` é usada nas confirmações de exclusão.
+- `src/components/ui/inline-link.tsx`: `InlineLink` e `NativeInlineLink` para referências dentro de frases, com sublinhado; não são usados para ações isoladas.
+- `src/components/ui/action-group.tsx`: grupos de ações com espaçamento e quebra de linha comuns, incluindo as ações dos formulários.
+- `src/components/ui/action-appearance.ts`: classificação e classes compartilhadas entre links e botões; contraste da ação principal acompanha o tema.
 - `src/styles/features/`: estilos existentes separados por grupos funcionais, formatados para manutenção. A sequência dos imports preserva a cascata anterior.
 - `src/features/guide/guide.css`: layout próprio do guia, usando os tokens compartilhados.
 - `src/app/globals.css`: apenas a ordem explícita de imports.
@@ -35,7 +39,15 @@ Não é necessário transformar cada `div` ou lista em um componente React. Comp
 5. Usar `.status-tone[data-tone]` para badges; estruturas maiores definem sua própria apresentação de status.
 6. Preservar hover, foco, estados desabilitados, movimento reduzido, safe areas e o gutter estável de scroll existentes.
 7. Corrigir o proprietário do estilo, sem acrescentar outra sobrescrita genérica ao final do arquivo.
-8. Ações de cabeçalho e atalhos de cards usam `ActionLink`. Não aplicar aparência de botão a todos os links indiscriminadamente. Grupos de ações usam gap explícito; confirmações do guia e avanço ficam em linhas separadas.
+8. Toda ação isolada de navegação usa `ActionLink` ou `NativeActionLink`, não apenas ações nos cabeçalhos. Grupos usam `ActionGroup`; referências dentro de texto usam `InlineLink`. Confirmações do guia e avanço ficam em linhas separadas.
+
+## Regra para novas telas e proteção automática
+
+O contrato está em `AGENTS.md`. A migração percorreu toda a base, incluindo finanças/planilhas, hábitos, metas, projetos, diário, revisões, habilidades, calendário, arquivos, busca, configurações e telas públicas de acesso/privacidade.
+
+`eslint-rules/ui-actions.mjs`, registrado como `pepu-ui/shared-actions`, rejeita `text-link`, âncoras estilizadas manualmente como botão, referências em prosa sem `InlineLink`/`NativeInlineLink` e wrappers avulsos de cabeçalho/grupo. A regra lê também classes condicionais, concatenações e template strings. Os únicos arquivos dispensados são os donos dos componentes compartilhados. `npm run lint` já roda no CI; os testes da regra fazem parte de `npm test`.
+
+Menus, abas, controles de calendário e links de título/linha inteira preservam os componentes e estilos especializados. Não são ações soltas e não recebem botões dentro de outra região já clicável. Botões nativos de formulário existentes continuam utilizando a mesma base `.button`; novos comandos usam `ActionButton`.
 
 ## Verificação
 

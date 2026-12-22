@@ -301,7 +301,7 @@
   .calendar-toolbar .button {
     padding: 8px 12px;
   }
-  .calendar-toolbar > .text-link {
+  .calendar-toolbar > .action-link {
     width: 100%;
   }
   .calendar-month-panel {
@@ -1070,7 +1070,7 @@ body:has(.nickname-dialog[open]) {
   min-width: 0;
 }
 
-.journal-list-card>.text-link {
+.journal-list-card>.action-link {
   flex-shrink: 0;
 }
 
@@ -1184,7 +1184,7 @@ body:has(.nickname-dialog[open]) {
   line-height: 1.4;
 }
 
-.progression-current>.text-link {
+.progression-current>.action-link {
   margin-left: auto;
   min-height: 44px;
   min-width: 44px;

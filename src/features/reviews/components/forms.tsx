@@ -1,4 +1,6 @@
 "use client";
+import { ActionGroup } from "@/components/ui/action-group";
+
 import { ContextHelp } from "@/components/ui/context-help";
 
 import { useActionState, useId, useState } from "react";
@@ -20,7 +22,7 @@ export function ReviewForm({ review, date, endsOn, today, type = "weekly" }: { r
     <input type="hidden" name="type" value={selectedType} /><input type="hidden" name="id" value={review?.id ?? ""} /><input type="hidden" name="expectedVersion" value={review?.version ?? 0} /><input type="hidden" name="startsOn" value={date} /><input type="hidden" name="endsOn" value={endsOn} />
     {(selectedType === "daily" ? prompts.slice(0, 2) : prompts).map(question)}
     {selectedType === "daily" && <details className="daily-review-extra"><summary>Mais reflexões (opcional)</summary>{prompts.slice(2).map((prompt, index) => question(prompt, index + 2))}</details>}
-    <div className="review-save"><ContextHelp label="Como funciona">Salve o rascunho antes de sair. Ao concluir, suas respostas e o resumo do período serão preservados no histórico.</ContextHelp>{endsOn > today && <p className="field-help">A conclusão fica disponível em {endsOn.split("-").reverse().join("/")}, no último dia do período.</p>}<div className="form-actions"><button className="button quiet" name="operation" value="save" disabled={pending}>{pending ? "Salvando…" : "Salvar rascunho"}</button><button className="button primary" name="operation" value="complete" disabled={pending || endsOn > today}>{selectedType === "daily" ? "Encerrar dia" : "Concluir revisão"}</button></div>{state.message && <p role="status" className={state.status === "error" ? "form-error" : "form-success"}>{state.message}</p>}</div>
+    <div className="review-save"><ContextHelp label="Como funciona">Salve o rascunho antes de sair. Ao concluir, suas respostas e o resumo do período serão preservados no histórico.</ContextHelp>{endsOn > today && <p className="field-help">A conclusão fica disponível em {endsOn.split("-").reverse().join("/")}, no último dia do período.</p>}<ActionGroup><button className="button quiet" name="operation" value="save" disabled={pending}>{pending ? "Salvando…" : "Salvar rascunho"}</button><button className="button primary" name="operation" value="complete" disabled={pending || endsOn > today}>{selectedType === "daily" ? "Encerrar dia" : "Concluir revisão"}</button></ActionGroup>{state.message && <p role="status" className={state.status === "error" ? "form-error" : "form-success"}>{state.message}</p>}</div>
   </form>;
 }
 export function ReopenReviewForm({ id, version, type = "weekly" }: { id: string; version: number; type?: ReviewType }) {

@@ -79,8 +79,7 @@
 /* Shared hover feedback never changes control dimensions or disabled states. */
 
 @media (hover:hover) and (pointer:fine) {
-  .button.primary:not(:disabled):not([aria-disabled=true]):hover,
-  .button.danger:not(:disabled):not([aria-disabled=true]):hover {
+  .button.primary:not(:disabled):not([aria-disabled=true]):hover,.button.danger:not(:disabled):not([aria-disabled=true]):hover {
     filter: brightness(.92);
   }
   .button.quiet:not(:disabled):not([aria-disabled=true]):hover {
@@ -88,8 +87,7 @@
     border-color: var(--accent);
     color: var(--accent);
   }
-  .mobile-menu-toggle:not(:disabled):hover,
-  .mobile-bottom-nav>a:hover,.mobile-bottom-nav>button:not(:disabled):hover {
+  .mobile-menu-toggle:not(:disabled):hover,.mobile-bottom-nav>a:hover,.mobile-bottom-nav>button:not(:disabled):hover {
     background: var(--accent-soft);
     color: var(--accent);
   }
@@ -100,9 +98,7 @@
   .filter-tabs a:hover,.header-search:hover {
     color: var(--accent);
   }
-  .text-link:not(:disabled):not([aria-disabled=true]):hover,
-  .removal-trigger:not(:disabled):hover,.search-more:not(:disabled):hover,
-  .source-group-button:not(:disabled):hover {
+  .removal-trigger:not(:disabled):hover,.search-more:not(:disabled):hover,.source-group-button:not(:disabled):hover {
     text-decoration: underline;
     text-underline-offset: 3px;
   }
@@ -127,8 +123,7 @@
 }
 
 @media (prefers-reduced-motion:no-preference) {
-  .button,.text-link,.header-search,.mobile-menu-toggle,.mobile-bottom-nav>a,.mobile-bottom-nav>button,
-  .view-switch a,.filter-tabs a,.area-workspace-tabs a,.habit-calendar-grid a,.calendar-time-event {
+  .button,.action-link,.header-search,.mobile-menu-toggle,.mobile-bottom-nav>a,.mobile-bottom-nav>button,.view-switch a,.filter-tabs a,.area-workspace-tabs a,.habit-calendar-grid a,.calendar-time-event {
     transition: background-color 160ms ease,color 160ms ease,border-color 160ms ease,box-shadow 160ms ease,filter 160ms ease,transform 160ms ease;
   }
 }

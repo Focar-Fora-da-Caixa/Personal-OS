@@ -1,4 +1,6 @@
 "use client";
+import { ActionGroup } from "@/components/ui/action-group";
+
 import { useActionState, useEffect, useState } from "react";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useRouter } from "next/navigation";
@@ -32,7 +34,7 @@ export function JournalForm({ value, date, options, initialLinks = {} }: { value
     <details className="journal-links"><summary>Área e vínculos</summary><label>Área da vida<select aria-label="Área do registro" name="areaId" value={draft.areaId} onChange={event => setDraft({ ...draft, areaId: event.target.value })}><option value="">Sem área</option>{options.areas.map(area => <option key={area.id} value={area.id}>{area.name}{area.archivedAt ? " (arquivada)" : ""}</option>)}</select></label>
       {([ ["goalIds", "Metas", options.goals.map(row => ({ id: row.id, label: row.title + (row.archivedAt ? " (arquivada)" : "") }))], ["projectIds", "Projetos", options.projects.map(row => ({ id: row.id, label: row.title + (row.archivedAt ? " (arquivado)" : "") }))], ["reviewIds", "Revisões", options.reviews.map(row => ({ id: row.id, label: `${row.startsOn.split("-").reverse().join("/")} a ${row.endsOn.split("-").reverse().join("/")} · ${reviewLabel(row.type)}` }))] ] as const).map(([key, label, rows]) => <fieldset className="journal-link-group" key={key}><legend>{label}</legend>{rows.length ? rows.map(row => <label className="checkbox-label" key={row.id}><input type="checkbox" name={key} value={row.id} checked={draft[key].includes(row.id)} onChange={event => toggle(key, row.id, event.target.checked)} />{row.label}</label>) : <p className="muted">Nenhum registro disponível.</p>}</fieldset>)}
     </details></fieldset>
-    <div className="form-actions"><button className="button primary" disabled={pending || !hydrated}>{pending ? "Salvando…" : "Salvar registro"}</button><ContextHelp label="Privacidade do diário">O registro fica na sua conta. O texto digitado não é salvo no armazenamento do navegador. Salve antes de sair; alterações não salvas geram um aviso.</ContextHelp></div>
+    <ActionGroup><button className="button primary" disabled={pending || !hydrated}>{pending ? "Salvando…" : "Salvar registro"}</button><ContextHelp label="Privacidade do diário">O registro fica na sua conta. O texto digitado não é salvo no armazenamento do navegador. Salve antes de sair; alterações não salvas geram um aviso.</ContextHelp></ActionGroup>
     {state.message && <p role="status" className={state.status === "error" ? "form-error" : "form-success"}>{state.message}</p>}
   </form>;
 }

@@ -233,11 +233,6 @@
   cursor: pointer;
 }
 
-.calendar-event-removal .button.danger {
-  background: var(--danger);
-  color: var(--surface);
-}
-
 .calendar-event-details>.button {
   margin: 12px 12px 0 0;
 }

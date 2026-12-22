@@ -11,7 +11,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --import tsx --test tests/unit/*.test.ts",
+    "test": "node --import tsx --test tests/unit/*.test.ts tests/tooling/*.test.mjs",
     "test:integration": "node --conditions=react-server --env-file=.env.test --import tsx --test --test-concurrency=1 tests/integration/*.test.ts",
     "db:generate": "node --import tsx scripts/generate-migrations.ts",
     "db:migrate": "node --env-file=.env.local --import tsx scripts/migrate.ts",

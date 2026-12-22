@@ -1,6 +1,6 @@
+import { ActionLink } from "@/components/ui/action-link";
 import { PRODUCT_NAME } from "@/lib/product";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { ArrowUpRight, CalendarDays, CircleCheck, LockKeyhole } from "lucide-react";
 import { Brand } from "@/components/layout/brand";
 import { SignInButton } from "@/features/auth/components/auth-buttons";
@@ -18,7 +18,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <section className="login-story" aria-labelledby="intro-title">
         <h1 id="intro-title">Seu dia, organizado.</h1>
         <div className="story-features"><span><CalendarDays size={18} aria-hidden="true" />Tarefas</span><span><CircleCheck size={18} aria-hidden="true" />Hábitos</span><span><ArrowUpRight size={18} aria-hidden="true" />Metas</span></div>
-        <Link className="text-link login-introduction-link" href="/conheca">Conheça o Pepu OS<ArrowUpRight size={16} aria-hidden="true" /></Link>
+        <ActionLink indicator={false} className="login-introduction-link" href="/conheca">Conheça o Pepu OS<ArrowUpRight size={16} aria-hidden="true" /></ActionLink>
       </section>
       <section className="login-card" aria-labelledby="login-title">
         <span className="access-icon"><LockKeyhole size={24} aria-hidden="true" /></span>
@@ -27,7 +27,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <SignInButton enabled={ready} />
         {!ready && <div className="setup-notice" role="status"><strong>Acesso em preparação</strong><p>O login estará disponível após a configuração do serviço.</p></div>}
         {error && <p className="form-error" role="alert">Não foi possível concluir o acesso. Tente novamente com uma conta Google com email verificado.</p>}
-        <Link className="text-link login-data-link" href="/privacy">Como cuidamos dos seus dados</Link>
+        <ActionLink className="login-data-link" href="/privacy">Como cuidamos dos seus dados</ActionLink>
       </section>
     </main>
 

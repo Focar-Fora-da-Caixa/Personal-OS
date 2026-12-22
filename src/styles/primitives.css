@@ -76,13 +76,14 @@
 
 /* Visible navigation actions are distinct from inline text references. */
 .button.action-link {
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
+  min-width: 44px;
   max-width: 100%;
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: var(--control-radius);
-  background: var(--surface);
-  color: var(--text);
   font-size: 13px;
   line-height: 1.5;
   text-align: left;
@@ -92,10 +93,19 @@
   gap: var(--space-2);
 }
 .button.action-link svg { flex-shrink: 0; }
-.button.action-link:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); text-decoration: none; }
+.button.action-link[data-size=large] { min-height: 52px; padding: 15px 20px; }
+.button.action-link-secondary, .button.action-link-item { background: var(--surface); color: var(--text); }
+.button.action-link:not(.action-link-primary):not(.action-link-danger):hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); text-decoration: none; }
+.button.action-link-danger { background: var(--danger); border-color: var(--danger); color: var(--surface); }
+.button.action-link-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); font-size: 14px; }
+.button.action-link-primary:hover { text-decoration: none; }
+.button.action-link-subtle { background: transparent; border-color: transparent; color: var(--accent); }
 .button.action-link-item { width: 100%; justify-content: space-between; }
 .panel > .action-link { margin-top: var(--space-3); }
 .record-management-action { width: fit-content; }
+.form-actions.action-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-width: 0; }
+.action-group > .action-link { margin-top: 0; }
+.inline-link { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 
 /* Shared checkbox layout also applies outside entry-form wrappers. */
 .check-option {
@@ -142,7 +152,6 @@
   font-size: 11px;
   margin-top: var(--space-1);
 }
-.task-context-link { font-size: 11px; min-height: 32px; }
 .task-details { margin-top: 0; }
 .task-details > summary {
   display: list-item;

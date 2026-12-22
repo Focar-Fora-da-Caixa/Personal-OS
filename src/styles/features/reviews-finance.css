@@ -251,7 +251,7 @@
   margin: 14px 0 8px;
 }
 
-.review-list-card>.text-link {
+.review-list-card>.action-link {
   flex-shrink: 0;
 }
 
@@ -267,7 +267,7 @@
   margin-bottom: 10px;
 }
 
-.home-review>.text-link {
+.home-review>.action-link {
   flex-shrink: 0;
 }
 
@@ -855,7 +855,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.finance-entry-value .text-link {
+.finance-entry-value .action-link {
   font-size: 11px;
 }
 
@@ -1126,7 +1126,7 @@
   font-weight: 500;
 }
 
-.financial-rule-card>.text-link {
+.financial-rule-card>.action-link {
   display: inline-block;
   margin-top: 18px;
 }

@@ -33,7 +33,7 @@
 .guide-stages > a[data-tone=warning] .guide-status-icon { color: var(--warning); border-color: var(--warning); background: var(--warning-soft); }
 .guide-stages > a:hover strong { color: var(--accent); }
 .guide-next { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.guide-next > .text-link { font-size: 13px; min-height: 44px; overflow-wrap: anywhere; }
+.guide-next > .action-link { font-size: 13px; min-height: 44px; overflow-wrap: anywhere; }
 .guide-settings-link { min-width: 44px; min-height: 44px; display: grid; place-items: center; border-radius: var(--control-radius); color: var(--muted); }
 .guide-settings-link:hover { color: var(--accent); background: var(--accent-soft); }
 .guide-page { max-width: 1000px; display: grid; gap: var(--layout-gap); }
@@ -95,7 +95,7 @@
   .guide-status-icon { flex-basis: auto; width: 23px; }
   .guide-stages strong { font-size: 11px; line-height: 1.4; }
   .guide-stages small { display: none; }
-  .guide-next > .text-link { font-size: 12px; }
+  .guide-next > .action-link { font-size: 12px; }
   .guide-wizard-steps { gap: var(--space-2); justify-content: space-between; }
   .guide-wizard-steps > li { gap: var(--space-1); font-size: 11px; }
   .guide-wizard-steps > li > span { width: 22px; height: 22px; }

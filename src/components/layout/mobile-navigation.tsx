@@ -1,4 +1,6 @@
 "use client";
+import { ActionLink } from "@/components/ui/action-link";
+
 import { PRODUCT_NAME } from "@/lib/product";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -29,7 +31,7 @@ export function MobileNavigation({ name, favorites }: { name: string; favorites:
     })}<button type="button" onClick={open} aria-label="Mais opções"><Menu size={20} aria-hidden="true" /><span>Mais</span></button></nav>
     <dialog ref={dialog} className="mobile-menu-dialog" aria-labelledby="mobile-menu-title" onClose={() => { document.body.style.overflow = previousOverflow.current; }}>
       <div className="mobile-menu-heading"><h2 id="mobile-menu-title">Menu</h2><button type="button" className="mobile-menu-toggle" onClick={close} aria-label="Fechar menu"><X size={22} aria-hidden="true" /></button></div>
-      <Navigation onNavigate={close} /><Link href="/settings#mobile-shortcuts" className="text-link mobile-personalize" onClick={close}>Personalizar atalhos</Link><div className="mobile-menu-account"><strong>{name}</strong><SignOutButton /></div>
+      <Navigation onNavigate={close} /><ActionLink href="/settings#mobile-shortcuts" className="mobile-personalize" onClick={close}>Personalizar atalhos</ActionLink><div className="mobile-menu-account"><strong>{name}</strong><SignOutButton /></div>
     </dialog>
   </div>;
 }

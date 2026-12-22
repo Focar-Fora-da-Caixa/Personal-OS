@@ -1,6 +1,9 @@
 "use client";
+import { ActionGroup } from "@/components/ui/action-group";
+
+import { ActionLink } from "@/components/ui/action-link";
+
 import { useState } from "react";
-import Link from "next/link";
 import { Search } from "lucide-react";
 import { ContextHelp } from "@/components/ui/context-help";
 import { hasTaskFilters, taskFilterQuery, taskPeriods, taskStatuses, type TaskFilters } from "../task-filters";
@@ -16,7 +19,7 @@ export function TaskFilterForm({ filters, areas, projects }: { filters: TaskFilt
       <label>Status<select name="status" defaultValue={filters.status}>{Object.entries(taskStatuses).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       <label>Planejada para<select name="period" value={period} onChange={event => setPeriod(event.target.value as TaskFilters["period"])}>{Object.entries(taskPeriods).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       {period === "range" && <><label>De<input name="from" type="date" defaultValue={filters.from} min="1900-01-01" max="2199-12-31" /></label><label>Até<input name="to" type="date" defaultValue={filters.to} min="1900-01-01" max="2199-12-31" /></label></>}
-    </div><div className="form-actions"><button className="button primary">Aplicar filtros</button><ContextHelp label="Filtros de tarefas">Busca no título e nas observações. Área inclui o vínculo direto ou um projeto não arquivado daquela área, sem duplicar a tarefa. Sem área significa sem nenhum desses vínculos. Status específico substitui os grupos Em aberto, Concluídas e Todas; escolher um grupo remove o status específico. Próximos 7 dias inclui hoje e mais seis dias. Atrasadas considera somente tarefas em aberto. Os filtros usam a data planejada, no fuso da conta.</ContextHelp></div></details>
-    {hasTaskFilters(filters) && <Link className="text-link" href={`/tasks?${taskFilterQuery({ ...filters, q:"", area:"", project:"", period:"all", status:"any", from:"", to:"" })}`}>Limpar filtros</Link>}
+    </div><ActionGroup><button className="button primary">Aplicar filtros</button><ContextHelp label="Filtros de tarefas">Busca no título e nas observações. Área inclui o vínculo direto ou um projeto não arquivado daquela área, sem duplicar a tarefa. Sem área significa sem nenhum desses vínculos. Status específico substitui os grupos Em aberto, Concluídas e Todas; escolher um grupo remove o status específico. Próximos 7 dias inclui hoje e mais seis dias. Atrasadas considera somente tarefas em aberto. Os filtros usam a data planejada, no fuso da conta.</ContextHelp></ActionGroup></details>
+    {hasTaskFilters(filters) && <ActionLink  href={`/tasks?${taskFilterQuery({ ...filters, q:"", area:"", project:"", period:"all", status:"any", from:"", to:"" })}`}>Limpar filtros</ActionLink>}
   </form>;
 }

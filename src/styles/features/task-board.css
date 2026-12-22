@@ -179,7 +179,7 @@
   overflow-wrap: anywhere;
 }
 
-.board-card>.text-link {
+.board-card>.action-link {
   font-size: 11px;
   margin-top: 8px;
 }

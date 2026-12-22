@@ -1,6 +1,6 @@
+import { ActionLink } from "@/components/ui/action-link";
 import { PanelHeader } from "@/components/ui/headings";
 import { ContextHelp } from "@/components/ui/context-help";
-import Link from "next/link";
 import type { ReviewAnswers, ReviewMetrics } from "../domain";
 import { promptsForReview, type ReviewType } from "../domain";
 import type { listReviewEvents } from "../repository";
@@ -18,5 +18,5 @@ export function ReviewHistory({ events, timezone, type = "weekly" }: { type?: Re
   return <section className="panel"><h2>Histórico da revisão</h2>{events.length ? <ol className="review-history">{events.map(event => <li key={event.id}><div><strong>{type === "daily" ? event.kind === "completed" ? "Dia encerrado" : "Encerramento reaberto" : event.kind === "completed" ? "Revisão concluída" : "Revisão reaberta"}</strong><time dateTime={event.occurredAt.toISOString()}>{format.format(event.occurredAt)}</time></div>{event.kind === "completed" && event.answers && event.metricsSnapshot && <details><summary>Ver versão concluída</summary><p className="panel-copy">{event.metricsSnapshot.completedTasks} de {event.metricsSnapshot.plannedTasks} tarefas concluídas no plano · {event.metricsSnapshot.habitEntries} registros de hábitos.</p><ReviewAnswersView answers={event.answers} type={type} /></details>}</li>)}</ol> : <ContextHelp label="Histórico da revisão">As conclusões e reaberturas aparecerão aqui.</ContextHelp>}</section>;
 }
 export function WeekReviewLink({ startsOn, endsOn, today }: { startsOn: string; endsOn: string; today: string }) {
-  return <section className="panel"><h2>Revisão da semana</h2>{startsOn <= today ? <Link className="text-link" href={`/reviews/new?date=${startsOn}`}>Revisar esta semana</Link> : <p className="field-help">Disponível quando a semana começar.</p>}{endsOn > today && startsOn <= today && <ContextHelp label="Revisão da semana">Você já pode salvar reflexões. A conclusão fica disponível no último dia da semana.</ContextHelp>}</section>;
+  return <section className="panel"><h2>Revisão da semana</h2>{startsOn <= today ? <ActionLink  href={`/reviews/new?date=${startsOn}`}>Revisar esta semana</ActionLink> : <p className="field-help">Disponível quando a semana começar.</p>}{endsOn > today && startsOn <= today && <ContextHelp label="Revisão da semana">Você já pode salvar reflexões. A conclusão fica disponível no último dia da semana.</ContextHelp>}</section>;
 }

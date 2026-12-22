@@ -1,3 +1,4 @@
+import { ActionGroup } from "@/components/ui/action-group";
 import { ActionLink } from "@/components/ui/action-link";
 import { PanelHeader } from "@/components/ui/headings";
 import Link from "next/link";
@@ -13,7 +14,7 @@ export function HomeFinance({ value, today, sheetAvailable }: { value: Awaited<R
   const hasPlanned = BigInt(value.plannedIncome) !== 0n || BigInt(value.plannedExpense) !== 0n;
   return <section className="panel home-finance" aria-label="Resumo financeiro"><PanelHeader><div className="heading-with-help"><h2>Resumo financeiro</h2><ContextHelp label="Resumo financeiro">Valores dos lançamentos do app no mês atual, conforme seu fuso. Recebido e pago usam a data de liquidação até hoje; o resultado é a diferença entre eles, não o saldo das contas. Transferências e lançamentos anulados não entram. A planilha Google tem dados próprios e é aberta pelo atalho separado.</ContextHelp></div><Wallet size={18} aria-hidden="true" /></PanelHeader><p className="home-summary-source">{month} · Lançamentos do app</p>
     {hasActivity ? <><dl className="home-finance-numbers"><div><dt>Recebido</dt><dd>{moneyText(value.income)}</dd></div><div><dt>Pago</dt><dd>{moneyText(value.expense)}</dd></div><div className="home-finance-net"><dt>Resultado</dt><dd>{moneyText(value.net)}</dd></div></dl>{hasPlanned && <p className="home-finance-planned"><span>A receber <strong>{moneyText(value.plannedIncome)}</strong></span><span>A pagar <strong>{moneyText(value.plannedExpense)}</strong></span></p>}</> : <p className="muted">Sem lançamentos do app neste mês.</p>}
-    <div className="form-actions"><Link className="text-link" href={"/finance?month=" + today.slice(0, 7)}>Ver finanças</Link>{sheetAvailable && <Link className="text-link" href="/finance/sheets/view" prefetch={false}>Ver planilha Google</Link>}</div>
+    <ActionGroup><ActionLink  href={"/finance?month=" + today.slice(0, 7)}>Ver finanças</ActionLink>{sheetAvailable && <ActionLink  href="/finance/sheets/view" prefetch={false}>Ver planilha Google</ActionLink>}</ActionGroup>
   </section>;
 }
 export function HomeWeeklyFocus({ value }: { value: NonNullable<Awaited<ReturnType<typeof readHomeData>>["weekly"]> }) {
