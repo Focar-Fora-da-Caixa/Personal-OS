@@ -12,7 +12,7 @@ test("web approval: safe login continuation, explicit consent, narrow grant and 
   const url = new URL(process.env.DATABASE_URL ?? "http://invalid"); expect(["localhost", "127.0.0.1"].includes(url.hostname) && url.pathname.endsWith("_test")).toBeTruthy();
   const client = mysql.createPool({ uri: url.toString(), timezone: "Z" }), db = drizzle({ client, schema: s, mode: "default" });
   const owner = randomUUID(), token = randomUUID(), verifier = randomBytes(32).toString("base64url"), request = randomUUID();
-  const route = `/extension/connect?${new URLSearchParams({ request, challenge: challengeFor(verifier) })}`;
+  const route = `/extension/connect?${new URLSearchParams({ request, challenge: challengeFor(verifier), scope: "shortcuts" })}`;
   try {
     await migrate(db, { migrationsFolder: "db/migrations" });
     await page.goto(route); await expect(page).toHaveURL(/\/login\?next=/); await expect(page.getByRole("button", { name: "Entrar com Google" })).toBeVisible();

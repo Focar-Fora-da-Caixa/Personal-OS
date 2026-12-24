@@ -4,13 +4,13 @@ import { ActionButton } from "@/components/ui/action-button";
 import { FormMessage } from "@/components/ui/form-message";
 import { approveExtension } from "./actions";
 import { extensionId } from "./contracts";
-export function ConnectExtension({ request, challenge }: { request: string; challenge: string }) {
+export function ConnectExtension({ request, challenge, scope }: { request: string; challenge: string; scope?: "shortcuts" }) {
   const [pending, setPending] = useState(false), [error, setError] = useState(""), [done, setDone] = useState(false);
   async function connect() {
     setPending(true); setError("");
     try {
       if (!globalThis.chrome?.runtime?.sendMessage) throw new Error();
-      const result = await approveExtension({ request, challenge });
+      const result = await approveExtension({ request, challenge, ...(scope ? { scope } : {}) });
       if (!result.grant) { setError(result.error); return; }
       const reply: unknown = await chrome.runtime.sendMessage(extensionId, { type: "PEPU_CONNECT", ...result.grant });
       if (!reply || typeof reply !== "object" || !("ok" in reply) || reply.ok !== true) throw new Error();

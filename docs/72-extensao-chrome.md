@@ -1,5 +1,7 @@
 # Pepu OS — nova aba do Chrome
 
+A versão 0.2.0 acrescenta **Meus atalhos**, com botões e pastas independentes do Chrome e sincronizados pela conta. O contrato e a evolução do consentimento estão em [Atalhos próprios](73-atalhos-pessoais-do-navegador.md); a descrição abaixo documenta a base da versão 0.1.0.
+
 ## Produto
 
 A nova aba mantém favoritos e pastas no centro. Uma faixa mostra os quatro momentos do guia existente e abre o próximo passo no Pepu. Sem tarefas extras, notificações insistentes, rastreamento ou uma segunda rotina de preenchimento.

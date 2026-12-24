@@ -11,6 +11,6 @@ export default async function ConnectPage({ searchParams }: { searchParams: Prom
   const input = connectInput.safeParse(await searchParams);
   if (!input.success) return <main className="extension-connect"><Panel><h1>Reabra a conexão pela extensão</h1><ActionLink href="/">Ir ao Pepu</ActionLink></Panel></main>;
   const session = await getUserSession();
-  if (!session) redirect(`/login?next=${encodeURIComponent(`/extension/connect?${new URLSearchParams(input.data)}`)}`);
-  return <main className="extension-connect"><PageHeader><h1>Seu Pepu na nova aba.</h1></PageHeader><Panel><h2>Conectar como {session.user.name}</h2><p className="muted">{session.user.email}</p><p>A extensão poderá mostrar seu perfil e as etapas do seu guia. Seus favoritos continuam no Chrome.</p><ConnectExtension {...input.data} /><ActionLink href="/settings/extension">Gerenciar conexões</ActionLink></Panel></main>;
+  if (!session) redirect(`/login?next=${encodeURIComponent(`/extension/connect?${new URLSearchParams({ request: input.data.request, challenge: input.data.challenge, ...(input.data.scope ? { scope: input.data.scope } : {}) })}`)}`);
+  return <main className="extension-connect"><PageHeader><h1>Seu Pepu na nova aba.</h1></PageHeader><Panel><h2>Conectar como {session.user.name}</h2><p className="muted">{session.user.email}</p><p>{input.data.scope === "shortcuts" ? "A extensão poderá mostrar seu perfil e guia e criar, editar e remover seus atalhos do Pepu." : "A extensão poderá mostrar seu perfil e as etapas do seu guia."} Seus favoritos continuam no Chrome.</p><ConnectExtension {...input.data} /><ActionLink href="/settings/extension">Gerenciar conexões</ActionLink></Panel></main>;
 }

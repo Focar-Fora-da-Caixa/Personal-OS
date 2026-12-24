@@ -55,3 +55,5 @@ O catálogo não é uma promessa de que todo HTML virou componente ou de que tod
 ## Consumidor Chrome
 
 A extensão (`extensions/chrome/src`) utiliza as mesmas primitivas e regras de lint. `NativeActionLink` também pode ser importado diretamente de `components/ui/native-action-link`, sem dependência de Next.js. Os tiles de favoritos e o editor pertencem ao domínio da extensão; reutilizam links, botões, campos e Dialog compartilhados. Contrato e verificação em `docs/72-extensao-chrome.md`.
+
+A partir da extensão 0.2.0, `ShortcutTile` e `LinkEditor` compartilham o visual e o comportamento entre atalhos próprios e favoritos nativos. Seus adaptadores fornecem persistência, seleção de pasta e semântica de remoção. Não duplicar esses controles em uma nova fonte de atalhos.

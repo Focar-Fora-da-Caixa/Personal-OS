@@ -24,3 +24,8 @@ test("extension: origin policy and bounded JSON body", async () => {
   assert.equal(extensionRequestAllowed(new Request("https://pepuos.com", { headers: { origin: `chrome-extension://${extensionId}` } })), true);
   await assert.rejects(readSmallJson(new Request("https://pepuos.com", { method: "POST", body: "x".repeat(2049), headers: { "content-type": "application/json" } })));
 });
+
+test("extension: shortcut consent survives only the allowlisted continuation", () => {
+  const path = `/extension/connect?request=550e8400-e29b-41d4-a716-446655440000&challenge=${"a".repeat(43)}&scope=shortcuts`;
+  assert.equal(extensionReturnPath(path), path); assert.equal(extensionReturnPath(path.replace("shortcuts", "admin")), "/");
+});

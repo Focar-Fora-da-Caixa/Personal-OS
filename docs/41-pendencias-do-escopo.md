@@ -59,3 +59,7 @@ Essas adições não alteram retroativamente o denominador nem a estimativa de 7
 [Identidade e os três cartazes](66-identidade-e-minha-direcao.md) entram como evolução adicional, ainda não implementada. Identidade reúne valores, qualidades desejadas e sua expressão em comportamentos. Metas e hábitos recebem vínculos com essas qualidades, sem duplicar os registros atuais.
 
 O Início terá as perspectivas Meu dia e Minha direção: execução diária como padrão inicial, com resumo compacto da direção no topo, e visão visual Objetivo → Identidade → Rotina. A escolha de qual visão abrir primeiro entra depois. Não substituir a Home atual antes de validar a nova experiência.
+
+## Atalhos próprios — 24/12/2026
+
+[Botões e pastas do Pepu](73-atalhos-pessoais-do-navegador.md) implementados e testados localmente na extensão 0.2.0, separados dos favoritos do Chrome. Publicação aguarda confirmação da importação do SQL 0025.
