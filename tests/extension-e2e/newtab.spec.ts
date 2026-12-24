@@ -22,6 +22,7 @@ test("new tab: native folders, edits, confirmation, themes, overflow, real PKCE 
   manifest.permissions.push("bookmarks"); delete manifest.optional_permissions;
   await writeFile(path.join(dir, "manifest.json"), JSON.stringify(manifest));
   const context = await chromium.launchPersistentContext("", { channel: "chromium", headless: true, args: [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`] });
+  context.setDefaultTimeout(10000); context.setDefaultNavigationTimeout(15000);
   const errors: string[] = [];
   try {
     await migrate(db, { migrationsFolder: "db/migrations" });
@@ -62,9 +63,11 @@ test("new tab: native folders, edits, confirmation, themes, overflow, real PKCE 
     const reply = await approval.evaluate(async ({ id, grant }) => chrome.runtime.sendMessage(id, { type: "PEPU_CONNECT", ...grant }), { id: extensionId, grant }); expect(reply).toEqual({ ok: true });
     await page.bringToFront(); await page.reload(); await expect(page.getByRole("heading", { name: /Léo/ })).toBeVisible(); await expect(page.getByRole("navigation", { name: "Etapas do guia" })).toBeVisible();
     let stored = await page.evaluate(async () => (await chrome.storage.local.get("connection")).connection as { token: string }); expect((await authenticateExtension(db, `Bearer ${stored.token}`))?.userId).toBe(owner);
+    // Headless background tabs may suspend requestAnimationFrame indefinitely.
+    // Screenshot animation disabling supplies stability without waiting on frames.
     for (const width of [1440, 390]) for (const theme of ["light", "dark"] as const) {
-      await page.emulateMedia({ reducedMotion: "reduce" }); await page.setViewportSize({ width, height: 900 }); await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme); await page.evaluate(async () => { await document.fonts.ready; await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); });
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1); await page.screenshot({ path: info.outputPath(`${width}-${theme}.png`), fullPage: true });
+      await page.emulateMedia({ reducedMotion: "reduce" }); await page.setViewportSize({ width, height: 900 }); await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme); await page.evaluate(() => document.fonts.ready);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1); await page.screenshot({ path: info.outputPath(`${width}-${theme}.png`), fullPage: true, animations: "disabled" });
     }
     await page.getByRole("button", { name: "Configurações da nova aba" }).click();
     const switchTab = context.waitForEvent("page"); await page.getByRole("button", { name: "Trocar conta", exact: true }).click(); const switched = await switchTab; await switched.waitForURL(/\/extension\/connect\?/); await switched.waitForLoadState();

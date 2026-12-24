@@ -1,6 +1,6 @@
 # Início do navegador e futura extensão
 
-Solicitado em 09/12/2026. **Implementado localmente em 22/12/2026; publicação da conexão aguarda o SQL 0024.** Objetivo: página limpa e rápida com links favoritos, inspirada na simplicidade de uma nova aba, sem transformar a tela em outro painel carregado de indicadores.
+Solicitado em 09/12/2026. **Implementado localmente em 22/12/2026; SQL 0024 importado com sucesso e publicação da conexão autorizada em 24/12/2026.** Objetivo: página limpa e rápida com links favoritos, inspirada na simplicidade de uma nova aba, sem transformar a tela em outro painel carregado de indicadores.
 
 A primeira entrega usa favoritos nativos do Chrome, ícones pelo próprio navegador e login vinculado ao Pepu, sem copiar favoritos para o servidor. Contrato final, instalação, evidências e limites em [Extensão do Chrome](72-extensao-chrome.md). O plano web abaixo permanece como histórico; não descreve funcionalidades já publicadas.
 

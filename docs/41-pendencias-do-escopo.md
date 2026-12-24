@@ -50,7 +50,7 @@ A ordem é uma recomendação de execução; não remove itens do escopo. Não u
 ## Extensões solicitadas em 09/12/2026
 
 - [Notas e iCloud](63-notas-e-icloud.md): descartado pelo usuário, fora do escopo ativo. Notas próprias também não foram aprovadas.
-- [Início do navegador](64-inicio-do-navegador.md): primeira extensão de nova aba implementada e testada localmente em 22/12. Favoritos/pastas nativos do Chrome e guia sincronizado por conta; publicação da conexão aguarda importação do SQL 0024. Instalação de desenvolvimento, sem Chrome Web Store. Contrato e limites em [72](72-extensao-chrome.md).
+- [Início do navegador](64-inicio-do-navegador.md): primeira extensão de nova aba implementada e testada localmente em 22/12. Favoritos/pastas nativos do Chrome e guia sincronizado por conta; SQL 0024 importado com sucesso em 24/12; publicação autorizada. Instalação de desenvolvimento, sem Chrome Web Store. Contrato e limites em [72](72-extensao-chrome.md).
 
 Essas adições não alteram retroativamente o denominador nem a estimativa de 70% do documento original. Elas entram como evolução adicional; não significam que novas telas já estejam entregues.
 
