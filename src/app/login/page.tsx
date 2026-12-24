@@ -10,9 +10,9 @@ import { readConfig } from "@/lib/env";
 export const metadata: Metadata = { title: "Entrar" };
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; next?: string }> }) {
   const ready = Boolean(readConfig().config);
-  const { error } = await searchParams;
+  const { error, next } = await searchParams;
   return <div className="login-page">
     <header className="login-header"><Brand /><span className="private-label"><LockKeyhole size={14} aria-hidden="true" />Espaço pessoal</span></header>
     <main className="login-main" id="main">
@@ -25,7 +25,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <span className="access-icon"><LockKeyhole size={24} aria-hidden="true" /></span>
         <p className="eyebrow">Beta gratuito · Conta individual</p>
         <h2 id="login-title">Entrar no {PRODUCT_NAME}</h2>
-        <SignInButton enabled={ready} />
+        <SignInButton enabled={ready} returnTo={next} />
         {!ready && <div className="setup-notice" role="status"><strong>Acesso em preparação</strong><p>O login estará disponível após a configuração do serviço.</p></div>}
         {error && <FormMessage tone="error" role="alert">Não foi possível concluir o acesso. Tente novamente com uma conta Google com email verificado.</FormMessage>}
         <ActionLink className="login-data-link" href="/privacy">Como cuidamos dos seus dados</ActionLink>

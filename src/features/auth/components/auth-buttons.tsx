@@ -1,4 +1,5 @@
 "use client";
+import { extensionReturnPath } from "@/features/browser-extension/domain";
 import { FormMessage } from "@/components/ui/form-message";
 
 import { ActionButton } from "@/components/ui/action-button";
@@ -11,13 +12,13 @@ import { useRouter } from "next/navigation";
 
 const authClient = createAuthClient();
 
-export function SignInButton({ enabled }: { enabled: boolean }) {
+export function SignInButton({ enabled, returnTo }: { enabled: boolean; returnTo?: string }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   async function signIn() {
     setPending(true); setError("");
     try {
-      const result = await authClient.signIn.social({ provider: "google", callbackURL: "/", errorCallbackURL: "/login?error=access" });
+      const result = await authClient.signIn.social({ provider: "google", callbackURL: extensionReturnPath(returnTo), errorCallbackURL: "/login?error=access" });
       if (result.error) { setError("Não foi possível entrar. Tente novamente com sua conta Google."); setPending(false); }
     } catch { setError("Não foi possível conectar. Tente novamente."); setPending(false); }
   }

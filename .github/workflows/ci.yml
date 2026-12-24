@@ -30,4 +30,7 @@ jobs:
       - run: npm test
       - run: cp .env.test.example .env.test
       - run: npm run test:integration
+      - run: npm run extension:build
+      - run: npx playwright install --with-deps chromium
       - run: npm run build
+      - run: npm run test:extension

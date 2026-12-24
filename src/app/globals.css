@@ -18,3 +18,5 @@
 @import "../styles/features/calendar.css";
 @import "../styles/features/interactions.css";
 @import "../styles/features/direction.css";
+
+@import "../features/browser-extension/extension.css";

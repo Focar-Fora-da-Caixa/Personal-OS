@@ -51,3 +51,7 @@ Os componentes ficam em `src/components/ui`. O React 19 permite encaminhar `ref`
 `AGENTS.md` torna o contrato uma instrução para qualquer trabalho novo. O lint `pepu-foundation/primitives`, junto de `pepu-ui/shared-actions`, bloqueia os padrões antigos. Os testes de tooling verificam tanto usos válidos quanto cópias indevidas em outra tela. O CI já executa lint, testes e build.
 
 O catálogo não é uma promessa de que todo HTML virou componente ou de que todos os estados foram testados em aparelho físico. A evidência de cada publicação, incluindo capturas e resultados, fica em `docs/local/releases/`.
+
+## Consumidor Chrome
+
+A extensão (`extensions/chrome/src`) utiliza as mesmas primitivas e regras de lint. `NativeActionLink` também pode ser importado diretamente de `components/ui/native-action-link`, sem dependência de Next.js. Os tiles de favoritos e o editor pertencem ao domínio da extensão; reutilizam links, botões, campos e Dialog compartilhados. Contrato e verificação em `docs/72-extensao-chrome.md`.

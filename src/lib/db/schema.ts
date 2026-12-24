@@ -558,3 +558,16 @@ export const guideSteps = mysqlTable("guide_steps", {
   planId: varchar("plan_id", { length: 36 }), rest: boolean("rest").notNull().default(false),
   version: int("version").notNull().default(1), ...timestamps(),
 }, t => [uniqueIndex("guide_step_period_uq").on(t.userId, t.kind, t.startsOn), check("guide_step_version_positive", sql`${t.version} > 0`)]);
+
+// Narrow, revocable browser grants. Provider credentials never reach extensions.
+export const extensionAuthorizations = mysqlTable("extension_authorizations", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "cascade" }),
+  codeHash: varchar("code_hash", { length: 64 }).notNull(), challenge: varchar("challenge", { length: 43 }).notNull(),
+  expiresAt: datetime("expires_at", { mode: "date", fsp: 3 }).notNull(), ...timestamps(),
+}, t => [uniqueIndex("extension_authorization_code_uq").on(t.codeHash), index("extension_authorization_owner_idx").on(t.userId)]);
+export const extensionSessions = mysqlTable("extension_sessions", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "cascade" }),
+  tokenHash: varchar("token_hash", { length: 64 }).notNull(),
+  expiresAt: datetime("expires_at", { mode: "date", fsp: 3 }).notNull(),
+  lastSeenAt: datetime("last_seen_at", { mode: "date", fsp: 3 }).notNull(), ...timestamps(),
+}, t => [uniqueIndex("extension_session_token_uq").on(t.tokenHash), index("extension_session_owner_idx").on(t.userId)]);
