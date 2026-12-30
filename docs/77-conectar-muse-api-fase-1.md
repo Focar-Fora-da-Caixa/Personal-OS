@@ -1,6 +1,6 @@
 # Conectar a Muse ao Pepu — API Fase 1
 
-**Documento de entrega preparado em 30/12/2026. Os endereços abaixo passam a funcionar após publicar a entrega com SQL 0026 confirmado.** Não há token neste arquivo.
+**Publicado e verificado em 30/12/2026, com SQL 0026 confirmado.** Não há token neste arquivo.
 
 ## 1. Gerar sua credencial
 
