@@ -34,3 +34,7 @@ A sessão é validada novamente dentro da transação de escrita e fica bloquead
 Requer **SQL 0025**, em `docs/local/releases/pepu-browser-shortcuts-0025-20261224.sql`, antes de publicar o backend. O arquivo incremental foi testado em banco isolado: usuário e dispositivo anteriores preservados, dispositivo antigo sem escrita, repetição bloqueada.
 
 Após publicar, usuários da 0.1.0 recarregam a extensão em `chrome://extensions` e conectam os atalhos uma vez. Não há alteração de OAuth Google ou novas permissões obrigatórias de Chrome. Ainda é instalação de desenvolvimento, fora da loja.
+
+## Publicação
+
+SQL 0025 confirmado sem erros pelo usuário em 30/12/2026. Commit 0619c304 publicado nos dois espelhos e verificado por leitura em HTTPS. O pacote 0.2.0 está disponível na pasta local de instalação. Recarregar a extensão e usar **Conectar atalhos** autoriza o novo escopo; o primeiro uso da conta real permanece sujeito a aceite do usuário.

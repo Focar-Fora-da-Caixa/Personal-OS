@@ -62,4 +62,8 @@ O Início terá as perspectivas Meu dia e Minha direção: execução diária co
 
 ## Atalhos próprios — 24/12/2026
 
-[Botões e pastas do Pepu](73-atalhos-pessoais-do-navegador.md) implementados e testados localmente na extensão 0.2.0, separados dos favoritos do Chrome. Publicação aguarda confirmação da importação do SQL 0025.
+[Botões e pastas do Pepu](73-atalhos-pessoais-do-navegador.md) implementados e testados localmente na extensão 0.2.0, separados dos favoritos do Chrome. SQL 0025 confirmado sem erros e versão 0.2.0 publicada em 30/12/2026.
+
+## Assistentes externos — 30/12/2026
+
+[Integração por usuário com a Muse](74-assistentes-externos-e-muse.md) adicionada ao escopo. Começar com leitura autorizada e revogável, depois escrita limitada; conector ainda não implementado. [Documento completo para análise externa](75-pepu-visao-completa-para-analise-externa.md) preparado sem dados pessoais ou credenciais.
