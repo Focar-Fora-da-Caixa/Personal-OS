@@ -585,3 +585,19 @@ export const browserShortcuts = mysqlTable("browser_shortcuts", {
 }, t => [index("browser_shortcut_owner_idx").on(t.userId),
   foreignKey({ name: "browser_shortcut_owned_folder_fk", columns: [t.userId, t.folderId], foreignColumns: [browserShortcutFolders.userId, browserShortcutFolders.id] }),
   check("browser_shortcut_version_positive", sql`${t.version} > 0`)]);
+
+export const agentTokens = mysqlTable("agent_tokens", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 80 }).notNull(), tokenHash: varchar("token_hash", { length: 64 }).notNull(),
+  hint: varchar("hint", { length: 4 }).notNull(), canWrite: boolean("can_write").notNull().default(false),
+  expiresAt: datetime("expires_at", { mode: "date", fsp: 3 }).notNull(), revokedAt: datetime("revoked_at", { mode: "date", fsp: 3 }),
+  lastUsedAt: datetime("last_used_at", { mode: "date", fsp: 3 }),
+  rateWindow: int("rate_window").notNull().default(0), readCount: int("read_count").notNull().default(0), writeCount: int("write_count").notNull().default(0), ...timestamps(),
+}, t => [uniqueIndex("agent_token_hash_uq").on(t.tokenHash), uniqueIndex("agent_token_owner_id_uq").on(t.userId, t.id)]);
+export const agentRequests = mysqlTable("agent_requests", {
+  id: id(), userId: userId(), tokenId: varchar("token_id", { length: 36 }).notNull(),
+  keyHash: varchar("key_hash", { length: 64 }).notNull(), requestHash: varchar("request_hash", { length: 64 }).notNull(),
+  resourceId: varchar("resource_id", { length: 36 }).notNull(), status: int("status").notNull(),
+  expiresAt: datetime("expires_at", { mode: "date", fsp: 3 }).notNull(), ...timestamps(),
+}, t => [uniqueIndex("agent_request_key_uq").on(t.tokenId, t.keyHash), index("agent_request_expiry_idx").on(t.expiresAt),
+  foreignKey({ name: "agent_request_token_fk", columns: [t.userId, t.tokenId], foreignColumns: [agentTokens.userId, agentTokens.id] }).onDelete("cascade")]);

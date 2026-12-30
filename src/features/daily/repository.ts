@@ -18,53 +18,58 @@ export async function listTasks(db: Database, userId: string) {
   await materializeRecurrences(db, userId);
   return db.select().from(s.tasks).where(and(eq(s.tasks.userId, userId), isNull(s.tasks.archivedAt))).orderBy(desc(s.tasks.createdAt));
 }
-export async function captureTask(db: Database, userId: string, input: { title: string; scheduledDate: string | null; projectId?: string | null; goalId?: string | null }) {
+export async function captureTask(db: Database, userId: string, input: Parameters<typeof writeCapturedTask>[2]) {
+  return db.transaction(tx => writeCapturedTask(tx, userId, input));
+}
+export async function writeCapturedTask(tx: PlanningTransaction, userId: string, input: { title: string; scheduledDate: string | null; projectId?: string | null; goalId?: string | null; areaId?: string | null; description?: string; scheduledTime?: string | null; durationMinutes?: number | null }) {
   const id = randomUUID();
-  await db.transaction(async tx => {
-    const status = input.scheduledDate ? "todo" as const : "inbox" as const;
-    let areaId: string | null = null;
-    if (input.projectId) {
-      const [project] = await tx.select().from(s.projects).where(and(eq(s.projects.userId, userId), eq(s.projects.id, input.projectId), isNull(s.projects.archivedAt)));
-      if (!project) throw new DailyError("Projeto não encontrado.");
-      areaId = project.areaId;
-    }
-    const { goalId, ...taskInput } = input;
-    if (goalId) {
-      const [goal] = await tx.select().from(s.goals).where(and(eq(s.goals.userId, userId), eq(s.goals.id, goalId), isNull(s.goals.archivedAt))).for("update");
-      if (!goal || goal.status === "canceled" || goal.status === "completed") throw new DailyError("Escolha uma meta disponível para novas ações.");
-      areaId ??= goal.areaId;
-    }
-    await tx.insert(s.tasks).values({ id, userId, ...taskInput, projectId: input.projectId ?? null, areaId, status });
-    if (goalId) await tx.insert(s.taskGoals).values({ userId, taskId: id, goalId });
-    await tx.insert(s.taskEvents).values({ id: randomUUID(), userId, taskId: id, kind: "created", details: { status, scheduledDate: input.scheduledDate } });
-  });
+  const status = input.scheduledDate ? "todo" as const : "inbox" as const;
+  let areaId: string | null = input.areaId ?? null;
+  if (areaId) { const [area] = await tx.select({ id: s.areas.id }).from(s.areas).where(and(eq(s.areas.userId, userId), eq(s.areas.id, areaId), isNull(s.areas.archivedAt))); if (!area) throw new DailyError("Área não encontrada."); }
+  if (input.projectId) {
+    const [project] = await tx.select().from(s.projects).where(and(eq(s.projects.userId, userId), eq(s.projects.id, input.projectId), isNull(s.projects.archivedAt)));
+    if (!project) throw new DailyError("Projeto não encontrado.");
+    areaId ??= project.areaId;
+  }
+  const { goalId, ...taskInput } = input;
+  if (goalId) {
+    const [goal] = await tx.select().from(s.goals).where(and(eq(s.goals.userId, userId), eq(s.goals.id, goalId), isNull(s.goals.archivedAt))).for("update");
+    if (!goal || goal.status === "canceled" || goal.status === "completed") throw new DailyError("Escolha uma meta disponível para novas ações.");
+    areaId ??= goal.areaId;
+  }
+  if (input.scheduledTime) { const [settings] = await tx.select({ timezone: s.preferences.timezone }).from(s.preferences).where(eq(s.preferences.userId, userId)); taskTimeRange(input.scheduledDate!, resolveTaskTiming(input.scheduledDate, input), settings?.timezone ?? "America/Sao_Paulo"); }
+  await tx.insert(s.tasks).values({ id, userId, ...taskInput, projectId: input.projectId ?? null, areaId, status });
+  if (goalId) await tx.insert(s.taskGoals).values({ userId, taskId: id, goalId });
+  await tx.insert(s.taskEvents).values({ id: randomUUID(), userId, taskId: id, kind: "created", details: { status, scheduledDate: input.scheduledDate } });
   return id;
 }
-export async function updateTask(db: Database, userId: string, input: { id: string; expectedVersion: number; title: string; description: string; scheduledDate: string | null; status: typeof s.tasks.$inferSelect.status; archive: "yes" | "no" } & TaskTimingPatch) {
-  await db.transaction(async tx => {
-    const [current] = await tx.select().from(s.tasks).where(and(eq(s.tasks.userId, userId), eq(s.tasks.id, input.id), isNull(s.tasks.archivedAt))).for("update");
-    if (!current || current.version !== input.expectedVersion) throw conflict();
-    const status = input.scheduledDate && input.status === "inbox" ? "todo" : input.status;
-    const timing = resolveTaskTiming(input.scheduledDate, input, current);
-    if (timing.scheduledTime && (current.scheduledDate !== input.scheduledDate || current.scheduledTime !== timing.scheduledTime || current.durationMinutes !== timing.durationMinutes)) {
-      const [settings] = await tx.select({ timezone: s.preferences.timezone }).from(s.preferences).where(eq(s.preferences.userId, userId));
-      taskTimeRange(input.scheduledDate!, timing, settings?.timezone ?? "America/Sao_Paulo");
+
+export async function updateTask(db: Database, userId: string, input: Parameters<typeof writeTaskUpdate>[2]) {
+  return db.transaction(tx => writeTaskUpdate(tx, userId, input));
+}
+export async function writeTaskUpdate(tx: PlanningTransaction, userId: string, input: { id: string; expectedVersion: number; title: string; description: string; scheduledDate: string | null; status: typeof s.tasks.$inferSelect.status; archive: "yes" | "no" } & TaskTimingPatch) {
+  const [current] = await tx.select().from(s.tasks).where(and(eq(s.tasks.userId, userId), eq(s.tasks.id, input.id), isNull(s.tasks.archivedAt))).for("update");
+  if (!current || current.version !== input.expectedVersion) throw conflict();
+  const status = input.scheduledDate && input.status === "inbox" ? "todo" : input.status;
+  const timing = resolveTaskTiming(input.scheduledDate, input, current);
+  if (timing.scheduledTime && (current.scheduledDate !== input.scheduledDate || current.scheduledTime !== timing.scheduledTime || current.durationMinutes !== timing.durationMinutes)) {
+    const [settings] = await tx.select({ timezone: s.preferences.timezone }).from(s.preferences).where(eq(s.preferences.userId, userId));
+    taskTimeRange(input.scheduledDate!, timing, settings?.timezone ?? "America/Sao_Paulo");
+  }
+  const [result] = await tx.update(s.tasks).set({ title: input.title, description: input.description, scheduledDate: input.scheduledDate, ...timing, status,
+    completedAt: status === "done" ? current.completedAt ?? new Date() : null,
+    archivedAt: input.archive === "yes" ? new Date() : null, version: current.version + 1,
+  }).where(and(eq(s.tasks.userId, userId), eq(s.tasks.id, input.id), eq(s.tasks.version, input.expectedVersion)));
+  if (result.affectedRows !== 1) throw conflict();
+  if (current.scheduledDate !== input.scheduledDate || input.archive === "yes" || status === "canceled") {
+    await tx.delete(s.dailyPriorities).where(and(eq(s.dailyPriorities.userId, userId), eq(s.dailyPriorities.taskId, input.id)));
+    const oldWeekly = await tx.select({ planId: s.weeklyPriorities.planId }).from(s.weeklyPriorities).innerJoin(s.weeklyPlans, and(eq(s.weeklyPlans.userId, s.weeklyPriorities.userId), eq(s.weeklyPlans.id, s.weeklyPriorities.planId))).where(and(eq(s.weeklyPriorities.userId, userId), eq(s.weeklyPriorities.taskId, input.id)));
+    for (const priority of oldWeekly) {
+      const [week] = await tx.select().from(s.weeklyPlans).where(and(eq(s.weeklyPlans.userId, userId), eq(s.weeklyPlans.id, priority.planId)));
+      if (input.archive === "yes" || status === "canceled" || !input.scheduledDate || input.scheduledDate < week.startsOn || input.scheduledDate > week.endsOn) await tx.delete(s.weeklyPriorities).where(and(eq(s.weeklyPriorities.userId, userId), eq(s.weeklyPriorities.planId, priority.planId), eq(s.weeklyPriorities.taskId, input.id)));
     }
-    const [result] = await tx.update(s.tasks).set({ title: input.title, description: input.description, scheduledDate: input.scheduledDate, ...timing, status,
-      completedAt: status === "done" ? current.completedAt ?? new Date() : null,
-      archivedAt: input.archive === "yes" ? new Date() : null, version: current.version + 1,
-    }).where(and(eq(s.tasks.userId, userId), eq(s.tasks.id, input.id), eq(s.tasks.version, input.expectedVersion)));
-    if (result.affectedRows !== 1) throw conflict();
-    if (current.scheduledDate !== input.scheduledDate || input.archive === "yes" || status === "canceled") {
-      await tx.delete(s.dailyPriorities).where(and(eq(s.dailyPriorities.userId, userId), eq(s.dailyPriorities.taskId, input.id)));
-      const oldWeekly = await tx.select({ planId: s.weeklyPriorities.planId }).from(s.weeklyPriorities).innerJoin(s.weeklyPlans, and(eq(s.weeklyPlans.userId, s.weeklyPriorities.userId), eq(s.weeklyPlans.id, s.weeklyPriorities.planId))).where(and(eq(s.weeklyPriorities.userId, userId), eq(s.weeklyPriorities.taskId, input.id)));
-      for (const priority of oldWeekly) {
-        const [week] = await tx.select().from(s.weeklyPlans).where(and(eq(s.weeklyPlans.userId, userId), eq(s.weeklyPlans.id, priority.planId)));
-        if (input.archive === "yes" || status === "canceled" || !input.scheduledDate || input.scheduledDate < week.startsOn || input.scheduledDate > week.endsOn) await tx.delete(s.weeklyPriorities).where(and(eq(s.weeklyPriorities.userId, userId), eq(s.weeklyPriorities.planId, priority.planId), eq(s.weeklyPriorities.taskId, input.id)));
-      }
-    }
-    await tx.insert(s.taskEvents).values({ id: randomUUID(), userId, taskId: input.id, kind: input.archive === "yes" ? "archived" : "updated", details: { status, scheduledDate: input.scheduledDate, ...timing } });
-  });
+  }
+  await tx.insert(s.taskEvents).values({ id: randomUUID(), userId, taskId: input.id, kind: input.archive === "yes" ? "archived" : "updated", details: { status, scheduledDate: input.scheduledDate, ...timing } });
 }
 
 export async function readPlan(db: Pick<Database, "select">, userId: string, date: string) {
@@ -106,7 +111,7 @@ export async function createHabit(db: Database, userId: string, timezone: string
   });
   return id;
 }
-export async function listHabitDays(db: Database, userId: string, date: string) {
+export async function listHabitDays(db: Pick<Database, "select">, userId: string, date: string) {
   const rows = await db.select({ habit: s.habits, schedule: s.habitSchedules }).from(s.habits).innerJoin(s.habitSchedules, and(eq(s.habits.userId, s.habitSchedules.userId), eq(s.habits.id, s.habitSchedules.habitId)))
     .where(and(eq(s.habits.userId, userId), isNull(s.habits.archivedAt), lte(s.habitSchedules.effectiveFrom, date), or(isNull(s.habitSchedules.effectiveUntil), gte(s.habitSchedules.effectiveUntil, date)))).orderBy(asc(s.habits.createdAt));
   const from = rows.map(row => habitPeriod(row.schedule, date).startsOn).sort()[0] ?? date;

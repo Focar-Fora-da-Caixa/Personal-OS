@@ -1,0 +1,63 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import mysql from "mysql2/promise";
+import { drizzle } from "drizzle-orm/mysql2";
+import { migrate } from "drizzle-orm/mysql2/migrator";
+import { eq } from "drizzle-orm";
+import * as s from "../../src/lib/db/schema";
+import { issueAgentToken, revokeAgentToken, authenticateAgent } from "../../src/features/agents-api/auth";
+import { dispatchAgentRequest } from "../../src/features/agents-api/http";
+import { executeAgentCommand } from "../../src/features/agents-api/commands";
+import { readAccountExport } from "../../src/features/data-export/repository";
+test("agent API: owned tokens, read/write scopes, real domain mutations, idempotency, expiry, rate limits and revocation", async () => {
+  const url = new URL(process.env.DATABASE_URL ?? "http://invalid"); assert.ok(["localhost", "127.0.0.1"].includes(url.hostname) && url.pathname.endsWith("_test"));
+  const client = mysql.createPool({ uri: url.toString(), timezone: "Z", connectionLimit: 5 }), db = drizzle({ client, schema: s, mode: "default" });
+  const owner = randomUUID(), other = randomUUID(), area = randomUUID(), foreignArea = randomUUID(), foreignTask = randomUUID(), now = new Date();
+  const call = async (token: string, operation: Parameters<typeof dispatchAgentRequest>[2], body?: unknown, id?: string, key = randomUUID(), query = "") => dispatchAgentRequest(db, new Request(`https://pepuos.com/api/v1/tasks${query}`, { method: body === undefined ? "GET" : operation === "patch" ? "PATCH" : "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "Idempotency-Key": key }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }), operation, id, now);
+  try {
+    await migrate(db, { migrationsFolder: "db/migrations" });
+    await db.insert(s.user).values([owner, other].map(id => ({ id, name: "Agent test", email: `${id}@example.com`, emailVerified: true })));
+    await db.insert(s.preferences).values([{ userId: owner, timezone: "America/Sao_Paulo" }, { userId: other, timezone: "Pacific/Auckland" }]);
+    await db.insert(s.areas).values([{ id: area, userId: owner, name: "Minha área", code: area, sortOrder: 0 }, { id: foreignArea, userId: other, name: "Private sentinel", code: foreignArea, sortOrder: 0 }]);
+    await db.insert(s.tasks).values({ id: foreignTask, userId: other, title: "Private sentinel", status: "todo" });
+    const read = await issueAgentToken(db, owner, { name: "Muse leitura", days: 30, canWrite: false }, now), write = await issueAgentToken(db, owner, { name: "Muse escrita", days: 30, canWrite: true }, now), foreign = await issueAgentToken(db, other, { name: "Other", days: 7, canWrite: true }, now);
+    const [stored] = await db.select().from(s.agentTokens).where(eq(s.agentTokens.id, write.id)); assert.notEqual(stored.tokenHash, write.token);
+    assert.equal((await call(read.token, "create", { title: "Denied" })).status, 403);
+    assert.equal((await call("pepu_pat_" + "a".repeat(43), "list")).status, 401);
+    assert.equal((await call(write.token, "get", undefined, foreignTask)).status, 404);
+    assert.equal((await call(write.token, "patch", { title: "Denied", expected_version: 1 }, foreignTask)).status, 404);
+    assert.equal((await call(write.token, "create", { title: "Denied", area_id: foreignArea })).status, 404);
+    const key = randomUUID(), body = { title: "Minha tarefa", notes: "Private owned notes", area_id: area, scheduled_date: "2026-12-30" };
+    const concurrent = await Promise.all([call(write.token, "create", body, undefined, key), call(write.token, "create", body, undefined, key)]); assert.deepEqual(concurrent.map(response => response.status), [201, 201]);
+    const created = (await concurrent[0].json()).data; assert.equal((await concurrent[1].json()).data.id, created.id); assert.equal(created.area.name, "Minha área"); assert.ok(created.created_at && created.updated_at);
+    assert.equal((await call(write.token, "create", { ...body, title: "Different" }, undefined, key)).status, 409);
+    const listed = await (await call(read.token, "list", undefined, undefined, undefined, "?limit=1")).json(); assert.equal(listed.data.length, 1); assert.ok(!JSON.stringify(listed).includes("Private sentinel"));
+    const patchKey = randomUUID(), changed = await call(write.token, "patch", { expected_version: created.version, status: "done" }, created.id, patchKey); assert.equal(changed.status, 200); const completed = (await changed.json()).data; assert.equal(completed.workflow_status, "done"); assert.ok(completed.completed_at);
+    assert.equal((await (await call(write.token, "patch", { expected_version: created.version, status: "done" }, created.id, patchKey)).json()).data.version, completed.version);
+    assert.equal((await call(write.token, "patch", { expected_version: 1, title: "stale" }, created.id)).status, 409);
+    const replay = await (await call(write.token, "create", body, undefined, key)).json(); assert.equal(replay.data.id, created.id); assert.equal(replay.data.version, completed.version);
+    const inboxKey = randomUUID(), inbox = await (await call(write.token, "inbox", { text: "A".repeat(300) }, undefined, inboxKey)).json(); assert.equal(inbox.data.workflow_status, "inbox"); assert.equal(inbox.data.notes.length, 300);
+    const pageOne = await (await call(read.token, "list", undefined, undefined, undefined, "?status=all&limit=1")).json(); assert.ok(pageOne.next_cursor);
+    const pageTwo = await (await call(read.token, "list", undefined, undefined, undefined, `?status=all&limit=1&cursor=${pageOne.next_cursor}`)).json(); assert.notEqual(pageTwo.data[0].id, pageOne.data[0].id);
+    assert.equal((await call(read.token, "list", undefined, undefined, undefined, `?status=open&cursor=${pageOne.next_cursor}`)).status, 400);
+    const archived = await call(write.token, "patch", { expected_version: inbox.data.version, archived: true }, inbox.data.id); assert.ok((await archived.json()).data.archived_at);
+    assert.equal((await call(read.token, "get", undefined, inbox.data.id)).status, 404);
+    await db.delete(s.taskEvents).where(eq(s.taskEvents.taskId, inbox.data.id)); await db.delete(s.tasks).where(eq(s.tasks.id, inbox.data.id));
+    assert.equal((await call(write.token, "inbox", { text: "A".repeat(300) }, undefined, inboxKey)).status, 404);
+    const cache = JSON.stringify(await db.select().from(s.agentRequests).where(eq(s.agentRequests.userId, owner))); assert.ok(!cache.includes("Private owned notes"));
+    const invalid = await call(write.token, "create", { title: "bad", unsafe: write.token }); assert.equal(invalid.status, 400); assert.ok(!(await invalid.text()).includes(write.token));
+    const me = await (await call(read.token, "me")).json(); assert.equal(me.data.timezone, "America/Sao_Paulo"); assert.equal(me.data.scopes.includes("write"), false);
+    const exportText = JSON.stringify(await readAccountExport(db, owner)); assert.ok(!exportText.includes(write.token)); assert.ok(!exportText.includes("tokenHash"));
+    const principal = await authenticateAgent(db, `Bearer ${write.token}`, true, now); await revokeAgentToken(db, owner, write.id, now);
+    assert.equal((await call(write.token, "create", body, undefined, key)).status, 401);
+    await assert.rejects(executeAgentCommand(db, principal, randomUUID(), { operation: "inbox", input: { text: "Must not write" } }, now), error => (error as { status: number }).status === 401);
+    assert.equal((await call(foreign.token, "get", undefined, created.id)).status, 404);
+    await db.update(s.agentTokens).set({ expiresAt: new Date(now.getTime() - 1) }).where(eq(s.agentTokens.id, foreign.id)); assert.equal((await call(foreign.token, "me")).status, 401);
+    const quota = await issueAgentToken(db, owner, { name: "Quota", days: 7, canWrite: true }, now);
+    await db.update(s.agentTokens).set({ rateWindow: Math.floor(now.getTime() / 60000), writeCount: 29 }).where(eq(s.agentTokens.id, quota.id)); assert.equal((await call(quota.token, "inbox", { text: "Allowed last command" })).status, 201); assert.equal((await call(quota.token, "inbox", { text: "Must throttle" })).status, 429);
+    await db.update(s.agentTokens).set({ rateWindow: Math.floor(now.getTime() / 60000), readCount: 119 }).where(eq(s.agentTokens.id, read.id)); const reads = await Promise.all([call(read.token, "me"), call(read.token, "me")]); assert.deepEqual(reads.map(response => response.status).sort(), [200, 429]); const throttled = reads.find(response => response.status === 429)!; assert.ok(Number(throttled.headers.get("Retry-After")) > 0);
+  } finally {
+    try { for (const id of [owner, other]) { for (const table of [s.agentRequests, s.agentTokens, s.taskEvents, s.taskGoals, s.tasks, s.areas, s.preferences]) await db.delete(table).where(eq(table.userId, id)); await db.delete(s.user).where(eq(s.user.id, id)); } } finally { await client.end(); }
+  }
+});

@@ -20,3 +20,5 @@
 @import "../styles/features/direction.css";
 
 @import "../features/browser-extension/extension.css";
+
+@import "../features/agents-api/agents.css";

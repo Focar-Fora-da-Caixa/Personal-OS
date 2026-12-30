@@ -1,6 +1,6 @@
 # Assistentes externos por usuário — Muse
 
-Solicitado em 30/12/2026. **Incluído no escopo e especificado; conector ainda não implementado.** Não há credencial nem endpoint de acesso geral para a Muse nesta entrega. A publicação da extensão 0.2.0 é uma entrega separada, liberada pela confirmação do SQL 0025.
+Solicitado em 30/12/2026. **Fase 1 da API REST implementada e preparada para publicação, condicionada ao SQL 0026.** O desenho inicial de leitura primeiro foi atualizado pela especificação enviada pelo usuário: PAT com leitura por padrão e escrita opcional de tarefas/Inbox. Ver [entrega e adaptações](76-api-de-assistentes-fase-1.md). A conexão real dentro da Muse permanece pendente de aceite. Não há credencial nem endpoint de acesso geral para a Muse nesta entrega. A publicação da extensão 0.2.0 é uma entrega separada, liberada pela confirmação do SQL 0025.
 
 ## Objetivo e viabilidade
 

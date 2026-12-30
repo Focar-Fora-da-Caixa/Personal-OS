@@ -67,3 +67,7 @@ O Início terá as perspectivas Meu dia e Minha direção: execução diária co
 ## Assistentes externos — 30/12/2026
 
 [Integração por usuário com a Muse](74-assistentes-externos-e-muse.md) adicionada ao escopo. Começar com leitura autorizada e revogável, depois escrita limitada; conector ainda não implementado. [Documento completo para análise externa](75-pepu-visao-completa-para-analise-externa.md) preparado sem dados pessoais ou credenciais.
+
+## API de assistentes — Fase 1, 30/12/2026
+
+Implementação da [API BYO-AI](76-api-de-assistentes-fase-1.md) preparada a partir da especificação enviada pela Muse: PAT por usuário, digest, consulta de tarefas e escrita protegida de tarefas/Inbox. SQL 0026 importado pelo usuário; publicação autorizada. [Guia de conexão](77-conectar-muse-api-fase-1.md). Fases 2 e 3, webhooks e MCP ainda pendentes.

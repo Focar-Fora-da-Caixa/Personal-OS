@@ -22,7 +22,8 @@
     "test:daily": "node --env-file=.env.test node_modules/@playwright/test/cli.js test --config playwright.daily.config.ts",
     "db:upgrade:export": "node --import tsx scripts/export-upgrade.ts",
     "extension:build": "node scripts/build-extension.mjs",
-    "test:extension": "npm run extension:build && node --env-file=.env.test node_modules/@playwright/test/cli.js test --config playwright.extension.config.ts"
+    "test:extension": "npm run extension:build && node --env-file=.env.test node_modules/@playwright/test/cli.js test --config playwright.extension.config.ts",
+    "test:agents": "node --env-file=.env.test node_modules/@playwright/test/cli.js test --config playwright.agents.config.ts"
   },
   "dependencies": {
     "@next/swc-wasm-nodejs": "16.5.0",

@@ -15,7 +15,7 @@ export async function readGuideSettings(db: Pick<Database, "select">, userId: st
   const [saved] = await db.select().from(s.guidePreferences).where(eq(s.guidePreferences.userId, userId));
   return { saved, settings: saved ?? guideDefaults(weekStartsOn) };
 }
-export async function readGuide(db: Database, userId: string, timezone: string, weekStartsOn: number, now = new Date(), force = false): Promise<GuideSummary> {
+export async function readGuide(db: Pick<Database, "select">, userId: string, timezone: string, weekStartsOn: number, now = new Date(), force = false): Promise<GuideSummary> {
   const { settings } = await readGuideSettings(db, userId, weekStartsOn);
   const preliminary = guidePeriods(now, timezone, weekStartsOn, settings);
   if (!settings.enabled && !force) return { enabled: false, generatedAt: now.toISOString(), today: preliminary.today, timezone, stages: [], next: null };
