@@ -105,3 +105,27 @@
   .guide-context > .guide-goal-links { grid-template-columns: minmax(0, 1fr); }
   .guide-step-actions > .button { width: 100%; }
 }
+
+.connection-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--heading-gap);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  color: var(--muted);
+}
+.connection-notice > span { min-width: 0; overflow-wrap: anywhere; }
+
+.connection-notice > div { min-width: 0; overflow-wrap: anywhere; }
+.connection-notice p { margin: 0; }
+.connection-notice p + p { margin-top: var(--space-2); }
+.sync-settings .connections-list li { align-items: center; gap: var(--space-3); }
+.sync-settings .connections-list li > div { min-width: 0; overflow-wrap: anywhere; }
+.sync-settings .connections-list li > .action-link { flex-shrink: 0; }
+.sync-settings .connections-list p { margin: var(--space-1) 0; }
+.sync-settings [data-sync-status="ok"] { color: var(--success); }
+.sync-settings [data-sync-status="error"], .sync-settings [data-sync-status="partial"] { color: var(--warning); }

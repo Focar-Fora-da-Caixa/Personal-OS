@@ -71,3 +71,7 @@ O Início terá as perspectivas Meu dia e Minha direção: execução diária co
 ## API de assistentes — Fase 1, 30/12/2026
 
 Implementação da [API BYO-AI](76-api-de-assistentes-fase-1.md) preparada a partir da especificação enviada pela Muse: PAT por usuário, digest, consulta de tarefas e escrita protegida de tarefas/Inbox. SQL 0026 importado pelo usuário; publicação autorizada. [Guia de conexão](77-conectar-muse-api-fase-1.md). Fases 2 e 3, webhooks e MCP ainda pendentes.
+
+## Sincronização periódica — 31/12/2026
+
+[Primeira entrega](78-sincronizacao-periodica.md): recorrências agendadas, verificação de acesso a calendários e Sheets, atualização gradual dos metadados Drive e avisos centralizados. SQL 0027–0028 preparado e testado. Publicação depende da confirmação de importação, e execução periódica depende da configuração do Cron Jobs. Reconciliação completa de eventos e conteúdo continua pendente. A análise da Muse foi aprovada pelo usuário e a sequência de trabalho segue sincronização, lembretes, gestão da conta, API, onboarding, simplificação do dia e fechamento do ciclo.

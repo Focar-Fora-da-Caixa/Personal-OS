@@ -1,0 +1,1 @@
+ALTER TABLE `drive_shortcuts` ADD `last_sync_attempt_at` datetime(3);

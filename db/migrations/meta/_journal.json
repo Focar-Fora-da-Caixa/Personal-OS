@@ -190,6 +190,20 @@
       "when": 1798634211059,
       "tag": "0026_clear_paibok",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "5",
+      "when": 1798724383529,
+      "tag": "0027_greedy_umar",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "5",
+      "when": 1798724428559,
+      "tag": "0028_whole_stardust",
+      "breakpoints": true
     }
   ]
 }

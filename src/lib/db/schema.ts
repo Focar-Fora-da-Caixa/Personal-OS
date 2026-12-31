@@ -507,7 +507,7 @@ export const driveShortcuts = mysqlTable("drive_shortcuts", {
   color: varchar("color", { length: 30 }).notNull().default("blue"), favorite: boolean("favorite").notNull().default(false),
   showOnHome: boolean("show_on_home").notNull().default(false), sortOrder: int("sort_order").notNull().default(0),
   lastOpenedAt: datetime("last_opened_at", { mode: "date", fsp: 3 }), modifiedTime: datetime("modified_time", { mode: "date", fsp: 3 }),
-  verifiedAt: datetime("verified_at", { mode: "date", fsp: 3 }).notNull(), version: int("version").notNull().default(1), ...timestamps(),
+  verifiedAt: datetime("verified_at", { mode: "date", fsp: 3 }).notNull(), lastSyncAttemptAt: datetime("last_sync_attempt_at", { mode: "date", fsp: 3 }), version: int("version").notNull().default(1), ...timestamps(),
 }, t => [uniqueIndex("drive_shortcut_owner_id_uq").on(t.userId, t.id), uniqueIndex("drive_shortcut_owner_file_uq").on(t.userId, t.fileId),
   foreignKey({ name: "drive_shortcut_group_fk", columns: [t.userId, t.groupId], foreignColumns: [driveGroups.userId, driveGroups.id] })]);
 export const driveProjects = mysqlTable("drive_projects", {
@@ -601,3 +601,11 @@ export const agentRequests = mysqlTable("agent_requests", {
   expiresAt: datetime("expires_at", { mode: "date", fsp: 3 }).notNull(), ...timestamps(),
 }, t => [uniqueIndex("agent_request_key_uq").on(t.tokenId, t.keyHash), index("agent_request_expiry_idx").on(t.expiresAt),
   foreignKey({ name: "agent_request_token_fk", columns: [t.userId, t.tokenId], foreignColumns: [agentTokens.userId, agentTokens.id] }).onDelete("cascade")]);
+
+export const syncObservations = mysqlTable("sync_observations", {
+  userId: userId().references(() => user.id, { onDelete: "cascade" }),
+  source: mysqlEnum("source", ["google", "icloud", "sheets", "drive"]).notNull(),
+  connectionVersion: int("connection_version").notNull(),
+  status: mysqlEnum("status", ["ok", "partial", "error"]).notNull(),
+  checkedAt: datetime("checked_at", { mode: "date", fsp: 3 }).notNull(),
+}, t => [primaryKey({ columns: [t.userId, t.source] })]);
