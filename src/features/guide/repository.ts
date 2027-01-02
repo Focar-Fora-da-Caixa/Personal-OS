@@ -18,7 +18,7 @@ export async function readGuideSettings(db: Pick<Database, "select">, userId: st
 export async function readGuide(db: Pick<Database, "select">, userId: string, timezone: string, weekStartsOn: number, now = new Date(), force = false): Promise<GuideSummary> {
   const { settings } = await readGuideSettings(db, userId, weekStartsOn);
   const preliminary = guidePeriods(now, timezone, weekStartsOn, settings);
-  if (!settings.enabled && !force) return { enabled: false, generatedAt: now.toISOString(), today: preliminary.today, timezone, stages: [], next: null };
+  if (!settings.enabled && !force) return { enabled: false, generatedAt: now.toISOString(), today: preliminary.today, timezone, schedule: { enabled: settings.enabled, dayTime: settings.dayTime, closingTime: settings.closingTime, weekDay: settings.weekDay, weekTime: settings.weekTime }, stages: [], next: null };
   const currentWeek = await readWeek(db, userId, preliminary.today, weekStartsOn);
   const periods = guidePeriods(now, timezone, weekStartsOn, settings, currentWeek.startsOn);
   const week = periods.week === currentWeek.startsOn ? currentWeek : await readWeek(db, userId, periods.week, weekStartsOn);

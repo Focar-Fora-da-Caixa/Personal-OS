@@ -609,3 +609,17 @@ export const syncObservations = mysqlTable("sync_observations", {
   status: mysqlEnum("status", ["ok", "partial", "error"]).notNull(),
   checkedAt: datetime("checked_at", { mode: "date", fsp: 3 }).notNull(),
 }, t => [primaryKey({ columns: [t.userId, t.source] })]);
+
+export const reminderDevices = mysqlTable("reminder_devices", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "cascade" }),
+  endpointHash: varchar("endpoint_hash", { length: 64 }).notNull(),
+  subscription: text("subscription").notNull(), label: varchar("label", { length: 80 }).notNull(),
+  guide: boolean("guide").notNull().default(true), tasks: boolean("tasks").notNull().default(false), habits: boolean("habits").notNull().default(false),
+  version: int("version").notNull().default(1), ...timestamps(),
+}, t => [uniqueIndex("reminder_endpoint_uq").on(t.endpointHash), index("reminder_owner_idx").on(t.userId)]);
+
+export const reminderDeliveries = mysqlTable("reminder_deliveries", {
+  deviceId: varchar("device_id", { length: 36 }).notNull().references(() => reminderDevices.id, { onDelete: "cascade" }),
+  messageKey: varchar("message_key", { length: 64 }).notNull(),
+  attemptedAt: datetime("attempted_at", { mode: "date", fsp: 3 }).notNull(),
+}, t => [primaryKey({ columns: [t.deviceId, t.messageKey] }), index("reminder_attempt_idx").on(t.attemptedAt)]);

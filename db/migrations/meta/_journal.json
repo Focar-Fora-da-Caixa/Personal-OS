@@ -204,6 +204,13 @@
       "when": 1798724428559,
       "tag": "0028_whole_stardust",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "5",
+      "when": 1798848768574,
+      "tag": "0029_spooky_inertia",
+      "breakpoints": true
     }
   ]
 }

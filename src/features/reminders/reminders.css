@@ -1,0 +1,7 @@
+.reminder-choices { display: grid; gap: var(--space-3); border: 0; padding: 0; margin: 0; min-width: 0; }
+.reminder-choices legend { margin-bottom: var(--space-3); font-weight: 500; }
+.reminder-settings .connections-list li { align-items: center; gap: var(--space-3); }
+.reminder-settings .connections-list li > div { min-width: 0; overflow-wrap: anywhere; }
+.reminder-settings .connections-list li > button { flex-shrink: 0; }
+.reminder-settings .connections-list p { margin: var(--space-1) 0; }
+.reminder-settings { max-width: 760px; }

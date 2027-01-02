@@ -15,13 +15,13 @@
 
 1. Importe a atualização SQL 0027–0028 no banco selecionado explicitamente pelo arquivo de release. Confirme a presença das duas migrations antes de publicar o código dependente.
 2. Após publicar, adicione somente a variável `PEPU_SYNC_SECRET` à configuração de ambiente existente. Use um valor aleatório longo, exclusivo do agendador. Guarde-o no painel de ambiente, junto às variáveis do app. Nunca use o token da Muse ou coloque o segredo na URL.
-3. No painel Cron Jobs do site, configure um agendamento a cada 15 minutos usando o executável Node.js da versão selecionada no hPanel. Passe `--env-file` apontando para o `.env` de configuração e o caminho de `scripts/run-sync.mjs` na versão atual do app. O script usa o endereço `BETTER_AUTH_URL` já configurado e transmite o segredo no cabeçalho HTTP.
+3. No painel Cron Jobs do site, configure um agendamento a cada 15 minutos usando o executável Node.js da versão selecionada no hPanel. Passe `--env-file` apontando para o `.env` de configuração e o caminho de `scripts/run-sync.mjs` na pasta de código-fonte `hbuilds/last-source`. Na publicação Next.js da Hostinger, a pasta de runtime `current/nodejs` não contém `scripts`. O script usa o endereço `BETTER_AUTH_URL` já configurado e transmite o segredo no cabeçalho HTTP.
 4. Confira a saída do agendamento, com contagens agregadas. Abra Configurações → Sincronização para validar a data e o estado das fontes da conta real. Um agendamento sem execução confirmada permanece pendente.
 
 Exemplo de comando com caminhos segundo o padrão documentado pela Hostinger, ajustando a versão Node.js no painel:
 
 ```sh
-/opt/alt/alt-nodejs24/root/bin/node --env-file=/home/u278354893/domains/pepuos.com/hbuilds/config/.env /home/u278354893/domains/pepuos.com/hbuilds/current/nodejs/scripts/run-sync.mjs
+/opt/alt/alt-nodejs24/root/bin/node --env-file=/home/u278354893/domains/pepuos.com/hbuilds/config/.env /home/u278354893/domains/pepuos.com/hbuilds/last-source/scripts/run-sync.mjs
 ```
 
 Consulte [como executar cron jobs Node.js na Hostinger](https://www.hostinger.com/support/how-to-run-cron-jobs-for-node-js-websites-at-hostinger/). A rota limita trabalho por requisição e o script encerra ao terminar ou falhar. Ele não exige VPS, fila externa ou serviço pago adicional.
@@ -29,3 +29,7 @@ Consulte [como executar cron jobs Node.js na Hostinger](https://www.hostinger.co
 ## Validação
 
 Banco local com SQL exportado testado em uma base descartável, preservando usuário e tarefa existentes e bloqueando repetição. 169 testes unitários e de ferramentas e 41 testes de integração aprovados. Teste de navegador local cobre proteção da rota, verificação Google simulada com calendário ausente, recuperação de acesso e layout desktop/mobile. A ativação do cron e a consulta dos provedores reais dependem da configuração da hospedagem.
+
+## Aceite em produção
+
+SQL e variável confirmados. Em 31/12, a execução inicialmente apontava para um script ausente do runtime. O arquivo foi encontrado em `hbuilds/last-source/scripts/run-sync.mjs` e um cron novo com a mesma frequência foi cadastrado. A execução automática das 12h45 retornou duas contas concluídas, nenhuma falha. A conta do autor confirmou Google Calendar e iCloud OK; Drive e Sheets pedem reconexão. Em 01/01/2027, o usuário autorizou a remoção do agendamento inválido e confirmou a reconexão. O painel confirmou a exclusão, manteve somente o cron correto e a tela do Pepu mostrou as quatro fontes com última verificação OK.

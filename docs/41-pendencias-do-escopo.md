@@ -75,3 +75,7 @@ Implementação da [API BYO-AI](76-api-de-assistentes-fase-1.md) preparada a par
 ## Sincronização periódica — 31/12/2026
 
 [Primeira entrega](78-sincronizacao-periodica.md): recorrências agendadas, verificação de acesso a calendários e Sheets, atualização gradual dos metadados Drive e avisos centralizados. SQL 0027–0028 preparado e testado. Publicação depende da confirmação de importação, e execução periódica depende da configuração do Cron Jobs. Reconciliação completa de eventos e conteúdo continua pendente. A análise da Muse foi aprovada pelo usuário e a sequência de trabalho segue sincronização, lembretes, gestão da conta, API, onboarding, simplificação do dia e fechamento do ciclo.
+
+## Lembretes — 01/01/2027
+
+[Web Push e integração de horários com a Muse](79-lembretes-e-notificacoes.md): categorias por dispositivo, consentimento explícito, deduplicação, teste e revogação, implementados localmente. SQL 0029 e chaves VAPID necessários para publicação/ativação. Aceite real no navegador e no iPhone permanece pendente; eventos externos continuam com seus próprios alertas. Gestão da conta é o próximo bloco.

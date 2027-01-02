@@ -1,4 +1,5 @@
 "use client";
+import { removeLocalReminders } from "@/features/reminders/browser";
 import { extensionReturnPath } from "@/features/browser-extension/domain";
 import { FormMessage } from "@/components/ui/form-message";
 
@@ -32,6 +33,7 @@ export function SignOutButton() {
   async function signOut() {
     setPending(true);
     try {
+      await removeLocalReminders().catch(() => {});
       const result = await authClient.signOut();
       if (result.error) throw new Error();
       router.replace("/login");

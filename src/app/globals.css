@@ -22,3 +22,5 @@
 @import "../features/browser-extension/extension.css";
 
 @import "../features/agents-api/agents.css";
+
+@import "../features/reminders/reminders.css";

@@ -28,6 +28,7 @@ export async function readAccountExport(db: MySql2Database<typeof s>, userId: st
       }
     }
     // Integration metadata is selected field-by-field; credential columns are never read.
+    add("reminderDevices", await tx.select({ id: s.reminderDevices.id, label: s.reminderDevices.label, guide: s.reminderDevices.guide, tasks: s.reminderDevices.tasks, habits: s.reminderDevices.habits, createdAt: s.reminderDevices.createdAt }).from(s.reminderDevices).where(eq(s.reminderDevices.userId, userId)));
     const google = await tx.select({ id: s.googleConnections.id, state: s.googleConnections.state }).from(s.googleConnections).where(eq(s.googleConnections.userId, userId)); add("googleCalendarConnection", google);
     add("googleCalendarSelections", await tx.select({ connectionId: s.googleCalendarSelections.connectionId, calendarId: s.googleCalendarSelections.calendarId, title: s.googleCalendarSelections.title, color: s.googleCalendarSelections.color }).from(s.googleCalendarSelections).innerJoin(s.googleConnections, eq(s.googleConnections.id, s.googleCalendarSelections.connectionId)).where(eq(s.googleConnections.userId, userId)));
     add("icloudCalendarConnection", await tx.select({ id: s.icloudConnections.id, state: s.icloudConnections.state, email: s.icloudConnections.email }).from(s.icloudConnections).where(eq(s.icloudConnections.userId, userId)));
