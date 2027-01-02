@@ -18,8 +18,10 @@ export async function readIdentity(db: Database, userId: string) {
   return { values, traits, goalLinks, habitLinks, goals, habits };
 }
 export async function saveTrait(db: Database, userId: string, raw: z.input<typeof traitInput>) {
+  return db.transaction(tx => saveTraitInTransaction(tx, userId, raw));
+}
+export async function saveTraitInTransaction(tx: Parameters<Parameters<Database["transaction"]>[0]>[0], userId: string, raw: z.input<typeof traitInput>) {
   const input = traitInput.parse(raw);
-  return db.transaction(async tx => {
     await tx.select({ id: s.user.id }).from(s.user).where(eq(s.user.id, userId)).for("update");
     const [current] = input.id ? await tx.select().from(s.identityTraits).where(and(eq(s.identityTraits.userId, userId), eq(s.identityTraits.id, input.id))).for("update") : [];
     if ((current?.version ?? 0) !== input.expectedVersion || (input.id && !current)) throw new DomainError("Esta qualidade mudou. Recarregue antes de salvar.");
@@ -41,7 +43,7 @@ export async function saveTrait(db: Database, userId: string, raw: z.input<typeo
     if (input.goalIds.length) await tx.insert(s.identityGoals).values(input.goalIds.map(goalId => ({ userId, traitId: id, goalId })));
     if (input.habitIds.length) await tx.insert(s.identityHabits).values(input.habitIds.map(habitId => ({ userId, traitId: id, habitId })));
     return id;
-  });
+
 }
 export async function saveValue(db: Database, userId: string, raw: z.input<typeof valueInput>) {
   const input = valueInput.parse(raw);

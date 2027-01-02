@@ -8,4 +8,4 @@ export type AgentTask = {
   created_at: string; updated_at: string; completed_at: string | null; archived_at: string | null;
 };
 export type TaskResponse = { data: AgentTask };
-export type AgentPrincipal = { tokenId: string; userId: string; canWrite: boolean };
+export type AgentPrincipal = { tokenId: string; userId: string; canWrite: boolean; canReadJournal: boolean; canFinance: boolean };

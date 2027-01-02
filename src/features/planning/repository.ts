@@ -40,9 +40,11 @@ export async function planningOptions(db: Database, userId: string) {
   return { areas, projects, goals };
 }
 export async function saveGoal(db: Database, userId: string, input: z.infer<typeof goalInput>) {
+  return db.transaction(tx => saveGoalInTransaction(tx, userId, input));
+}
+export async function saveGoalInTransaction(tx: Parameters<Parameters<Database["transaction"]>[0]>[0], userId: string, input: z.infer<typeof goalInput>) {
   const { id: givenId, expectedVersion, archive, measurementType,baselineValue,targetValue,currentValue,measurementUnit,manualProgress,...baseValues } = input;
   const id = givenId || randomUUID();
-  await db.transaction(async tx => {
     const [current] = givenId ? await tx.select().from(s.goals).where(and(eq(s.goals.userId, userId), eq(s.goals.id, givenId), isNull(s.goals.archivedAt))).for("update") : [];
     if (givenId && (!current || current.version !== expectedVersion)) throw conflict();
     await requireArea(tx, userId, input.areaId, current?.areaId);
@@ -57,13 +59,15 @@ export async function saveGoal(db: Database, userId: string, input: z.infer<type
       if (result.affectedRows !== 1) throw conflict();
     }
     if(!before||measurementChanged(before,after))await appendGoalProgress(tx,userId,id,before,after,expectedVersion+1);
-  });
+
   return id;
 }
 export async function saveProject(db: Database, userId: string, input: z.infer<typeof projectInput>) {
+  return db.transaction(tx => saveProjectInTransaction(tx, userId, input));
+}
+export async function saveProjectInTransaction(tx: Parameters<Parameters<Database["transaction"]>[0]>[0], userId: string, input: z.infer<typeof projectInput>) {
   const { id: givenId, expectedVersion, archive, goalIds, ...values } = input;
   const id = givenId || randomUUID();
-  await db.transaction(async tx => {
     const [current] = givenId ? await tx.select().from(s.projects).where(and(eq(s.projects.userId, userId), eq(s.projects.id, givenId), isNull(s.projects.archivedAt))).for("update") : [];
     if (givenId && (!current || current.version !== expectedVersion)) throw conflict();
     await requireArea(tx, userId, input.areaId, current?.areaId); await requireGoals(tx, userId, goalIds);
@@ -78,11 +82,13 @@ export async function saveProject(db: Database, userId: string, input: z.infer<t
     const savedGoalIds = [...new Set([...goalIds, ...archivedLinks.map(link => link.goalId)])];
     await tx.delete(s.projectGoals).where(and(eq(s.projectGoals.userId, userId), eq(s.projectGoals.projectId, id)));
     if (savedGoalIds.length) await tx.insert(s.projectGoals).values(savedGoalIds.map(goalId => ({ userId, projectId: id, goalId })));
-  });
+
   return id;
 }
 export async function saveTaskLinks(db: Database, userId: string, input: z.infer<typeof taskLinksInput>) {
-  await db.transaction(async tx => {
+  return db.transaction(tx => saveTaskLinksInTransaction(tx, userId, input));
+}
+export async function saveTaskLinksInTransaction(tx: Parameters<Parameters<Database["transaction"]>[0]>[0], userId: string, input: z.infer<typeof taskLinksInput>) {
     const [current] = await tx.select().from(s.tasks).where(and(eq(s.tasks.userId, userId), eq(s.tasks.id, input.id), isNull(s.tasks.archivedAt))).for("update");
     if (!current || current.version !== input.expectedVersion) throw conflict();
     if (input.areaId) await requireArea(tx, userId, input.areaId, current.areaId);
@@ -97,7 +103,7 @@ export async function saveTaskLinks(db: Database, userId: string, input: z.infer
     const savedGoalIds = [...new Set([...input.goalIds, ...archivedLinks.map(link => link.goalId)])];
     await tx.delete(s.taskGoals).where(and(eq(s.taskGoals.userId, userId), eq(s.taskGoals.taskId, input.id)));
     if (savedGoalIds.length) await tx.insert(s.taskGoals).values(savedGoalIds.map(goalId => ({ userId, taskId: input.id, goalId })));
-  });
+
 }
 export async function readWeek(db: Reader, userId: string, date: string, weekStartsOn: number) {
   const [plan] = await db.select().from(s.weeklyPlans).where(and(eq(s.weeklyPlans.userId, userId), lte(s.weeklyPlans.startsOn, date), gte(s.weeklyPlans.endsOn, date)));
@@ -170,7 +176,9 @@ async function appendGoalProgress(tx:GoalTx,userId:string,goalId:string,before:G
   await tx.insert(s.goalProgressEvents).values({id:randomUUID(),userId,goalId,kind:!before||measurementDefinitionChanged(before,after)?"configured":"updated",previousSnapshot:before??null,snapshot:after,sourceVersion:version});
 }
 export async function updateGoalProgress(db:Database,userId:string,input:z.infer<typeof goalProgressInput>) {
-  await db.transaction(async tx=>{
+  return db.transaction(tx => updateGoalProgressInTransaction(tx, userId, input));
+}
+export async function updateGoalProgressInTransaction(tx: Parameters<Parameters<Database["transaction"]>[0]>[0],userId:string,input:z.infer<typeof goalProgressInput>) {
     const [goal]=await tx.select().from(s.goals).where(and(eq(s.goals.userId,userId),eq(s.goals.id,input.id),isNull(s.goals.archivedAt))).for("update");
     if(!goal||goal.version!==input.expectedVersion)throw conflict();
     if(goal.status==="canceled")throw new DomainError("Reative a meta antes de registrar progresso.");
@@ -181,7 +189,7 @@ export async function updateGoalProgress(db:Database,userId:string,input:z.infer
     const [result]=await tx.update(s.goals).set({...after,version:goal.version+1}).where(and(eq(s.goals.userId,userId),eq(s.goals.id,goal.id),eq(s.goals.version,input.expectedVersion),isNull(s.goals.archivedAt)));
     if(result.affectedRows!==1)throw conflict();
     if(measurementChanged(before,after))await appendGoalProgress(tx,userId,goal.id,before,after,goal.version+1);
-  });
+
 }
 export async function readGoalProgressHistory(db:Database,userId:string,goalId:string,page=1) {
   const safePage=Number.isSafeInteger(page)&&page>0?Math.min(page,10000):1;

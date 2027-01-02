@@ -21,7 +21,9 @@ export async function readAreas(db: Database, userId: string) {
 }
 
 export async function saveArea(db: Database, userId: string, input: z.infer<typeof areaInput>) {
-  return db.transaction(async tx => {
+  return db.transaction(tx => saveAreaInTransaction(tx, userId, input));
+}
+export async function saveAreaInTransaction(tx: Parameters<Parameters<Database["transaction"]>[0]>[0], userId: string, input: z.infer<typeof areaInput>) {
     // A single owner lock serializes insertions and ordering without gaps or ties.
     await tx.select({ id: s.user.id }).from(s.user).where(eq(s.user.id, userId)).for("update");
     const all = await tx.select().from(s.areas).where(eq(s.areas.userId, userId)).orderBy(asc(s.areas.sortOrder), asc(s.areas.id));
@@ -37,11 +39,13 @@ export async function saveArea(db: Database, userId: string, input: z.infer<type
     else await tx.update(s.areas).set({ name: input.name, description: input.description, sortOrder: position, version: current.version + 1 }).where(and(eq(s.areas.userId, userId), eq(s.areas.id, id)));
     for (const [sortOrder, area] of active.entries()) if (area.id !== id && area.sortOrder !== sortOrder) await tx.update(s.areas).set({ sortOrder, version: area.version + 1 }).where(and(eq(s.areas.userId, userId), eq(s.areas.id, area.id)));
     return id;
-  });
+
 }
 
 export async function changeAreaState(db: Database, userId: string, input: z.infer<typeof areaStateInput>) {
-  await db.transaction(async tx => {
+  return db.transaction(tx => changeAreaStateInTransaction(tx, userId, input));
+}
+export async function changeAreaStateInTransaction(tx: Parameters<Parameters<Database["transaction"]>[0]>[0], userId: string, input: z.infer<typeof areaStateInput>) {
     await tx.select({ id: s.user.id }).from(s.user).where(eq(s.user.id, userId)).for("update");
     const all = await tx.select().from(s.areas).where(eq(s.areas.userId, userId)).orderBy(asc(s.areas.sortOrder), asc(s.areas.id));
     const current = all.find(area => area.id === input.id);
@@ -50,7 +54,7 @@ export async function changeAreaState(db: Database, userId: string, input: z.inf
     if (input.operation === "archive" && !active.length) throw new DomainError("Mantenha pelo menos uma área ativa para organizar seus registros.");
     await tx.update(s.areas).set({ archivedAt: input.operation === "archive" ? new Date() : null, sortOrder: active.length, version: current.version + 1 }).where(and(eq(s.areas.userId, userId), eq(s.areas.id, current.id)));
     for (const [sortOrder, area] of active.entries()) if (area.sortOrder !== sortOrder) await tx.update(s.areas).set({ sortOrder, version: area.version + 1 }).where(and(eq(s.areas.userId, userId), eq(s.areas.id, area.id)));
-  });
+
 }
 
 

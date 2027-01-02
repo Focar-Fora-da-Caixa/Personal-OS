@@ -29,14 +29,16 @@ export function listRecurrences(db: Database, userId: string) {
   return db.select().from(s.taskRecurrenceRules).where(eq(s.taskRecurrenceRules.userId, userId)).orderBy(desc(s.taskRecurrenceRules.createdAt));
 }
 export async function createRecurrence(db: Database, userId: string, timezone: string, weekStartsOn: number, input: z.infer<typeof recurrenceInput>) {
+  return db.transaction(tx => createRecurrenceInTransaction(tx, userId, timezone, weekStartsOn, input));
+}
+export async function createRecurrenceInTransaction(tx: Parameters<Parameters<Database["transaction"]>[0]>[0], userId: string, timezone: string, weekStartsOn: number, input: z.infer<typeof recurrenceInput>) {
   if (input.startsOn < todayIn(timezone)) throw new DomainError("Comece hoje ou em uma data futura. A série não cria tarefas retroativas.");
   const id = randomUUID();
-  await db.transaction(async tx => {
     const [{ count }] = await tx.select({ count: sql<number>`count(*)` }).from(s.taskRecurrenceRules).where(and(eq(s.taskRecurrenceRules.userId, userId), eq(s.taskRecurrenceRules.active, true), or(isNull(s.taskRecurrenceRules.endsOn), gte(s.taskRecurrenceRules.endsOn, todayIn(timezone)))));
     if (Number(count) >= MAX_ACTIVE_RULES) throw new DomainError("Pause uma série antes de criar outra. O limite inicial é de 50 séries ativas.");
     const areaId = await recurrenceArea(tx, userId, input);
     await tx.insert(s.taskRecurrenceRules).values({ ...input, id, userId, areaId, weekdays: [...new Set(input.weekdays)], timezone, weekStartsOn, nextGenerationOn: input.startsOn });
-  });
+
   return id;
 }
 
@@ -106,9 +108,11 @@ export async function toggleRecurrence(db: Database, userId: string, id: string,
 }
 
 export async function changeHabitSchedule(db: Database, userId: string, timezone: string, today: string, input: z.infer<typeof scheduleInput>, weekStartsOn = 1) {
+  return db.transaction(tx => changeHabitScheduleInTransaction(tx, userId, timezone, today, input, weekStartsOn));
+}
+export async function changeHabitScheduleInTransaction(tx: Parameters<Parameters<Database["transaction"]>[0]>[0], userId: string, timezone: string, today: string, input: z.infer<typeof scheduleInput>, weekStartsOn = 1) {
   if (input.effectiveFrom <= today) throw new DomainError("A nova regra deve começar amanhã ou depois, preservando os registros anteriores.");
   validateHabitRecording(input);
-  await db.transaction(async tx => {
     const [habit] = await tx.select().from(s.habits).where(and(eq(s.habits.userId, userId), eq(s.habits.id, input.id), isNull(s.habits.archivedAt))).for("update");
     if (!habit || habit.version !== input.expectedVersion) throw conflict();
     const [latest] = await tx.select().from(s.habitSchedules).where(and(eq(s.habitSchedules.userId, userId), eq(s.habitSchedules.habitId, input.id))).orderBy(desc(s.habitSchedules.effectiveFrom)).limit(1);
@@ -116,7 +120,7 @@ export async function changeHabitSchedule(db: Database, userId: string, timezone
     await tx.update(s.habitSchedules).set({ effectiveUntil: shiftDate(input.effectiveFrom, -1) }).where(and(eq(s.habitSchedules.userId, userId), eq(s.habitSchedules.id, latest.id)));
     await tx.insert(s.habitSchedules).values({ id: randomUUID(), userId, habitId: input.id, recordingMode: input.recordingMode ?? null, effectiveFrom: input.effectiveFrom, frequency: input.frequency, weekStartsOn, weekdays: [...new Set(input.weekdays)], target: input.target, unit: input.unit, timezone });
     await tx.update(s.habits).set({ version: habit.version + 1 }).where(and(eq(s.habits.userId, userId), eq(s.habits.id, input.id)));
-  });
+
 }
 export async function cancelPendingSchedule(db: Database, userId: string, id: string, expectedVersion: number, today: string) {
   await db.transaction(async tx => {

@@ -48,7 +48,9 @@ export function listReviews(db: Reader, userId: string, query: string, state: st
   return db.select().from(s.reviews).where(and(eq(s.reviews.userId, userId), type ? eq(s.reviews.type, type) : inArray(s.reviews.type, reviewTypes), state === "draft" || state === "completed" ? eq(s.reviews.state, state) : undefined, search)).orderBy(desc(s.reviews.startsOn)).limit(51);
 }
 export async function saveReview(db: Database, userId: string, today: string, timezone: string, weekStartsOn: number, input: z.infer<typeof reviewInput>) {
-  return db.transaction(async tx => {
+  return db.transaction(tx => saveReviewInTransaction(tx, userId, today, timezone, weekStartsOn, input));
+}
+export async function saveReviewInTransaction(tx: Parameters<Parameters<Database["transaction"]>[0]>[0], userId: string, today: string, timezone: string, weekStartsOn: number, input: z.infer<typeof reviewInput>) {
     // Serializes first creation and overlap checks for this owner.
     await tx.select({ id: s.user.id }).from(s.user).where(eq(s.user.id, userId)).for("update");
     const type = input.type ?? "weekly";
@@ -78,7 +80,6 @@ export async function saveReview(db: Database, userId: string, today: string, ti
     else await tx.insert(s.reviews).values({ id, userId, type, startsOn, endsOn, weeklyPlanId, timezone, templateVersion: REVIEW_TEMPLATE_VERSION, ...values });
     if (completed) await tx.insert(s.reviewEvents).values({ id: randomUUID(), userId, reviewId: id, kind: "completed", reviewVersion: version, templateVersion: REVIEW_TEMPLATE_VERSION, answers, metricsSnapshot: snapshot, occurredAt: completedAt! });
     return id;
-  });
 }
 // Existing weekly callers remain pinned to their original type.
 export function saveWeeklyReview(db: Database, userId: string, today: string, timezone: string, weekStartsOn: number, input: z.infer<typeof reviewInput>) {

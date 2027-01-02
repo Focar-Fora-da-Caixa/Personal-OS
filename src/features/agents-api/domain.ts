@@ -6,7 +6,7 @@ export class AgentError extends Error {
   constructor(public status: number, public code: string, message: string, public retryAfter?: number) { super(message); }
 }
 export const READ_LIMIT = 120, WRITE_LIMIT = 30, MAX_BODY_BYTES = 65536;
-export const tokenSettings = z.object({ name: z.string().trim().min(1).max(80), days: z.coerce.number().refine(value => [7, 30, 90].includes(value)), canWrite: z.boolean() });
+export const tokenSettings = z.object({ name: z.string().trim().min(1).max(80), days: z.coerce.number().refine(value => [7, 30, 90].includes(value)), canWrite: z.boolean(), canReadJournal: z.boolean().default(false), canFinance: z.boolean().default(false) });
 const timing = { scheduled_date: civilDate.nullable().optional(), scheduled_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().optional(), duration_minutes: z.number().int().min(1).max(1440).nullable().optional(), due_at: z.string().datetime({ offset: true }).nullable().optional() };
 const taskFields = { title: z.string().trim().min(1).max(240), notes: z.string().max(20000).optional(), ...timing };
 const noDuplicateTiming = (input: { due_at?: string | null; scheduled_date?: string | null; scheduled_time?: string | null }) => input.due_at === undefined || (input.scheduled_date === undefined && input.scheduled_time === undefined);

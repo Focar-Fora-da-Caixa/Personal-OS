@@ -5,7 +5,7 @@ import type { z } from "zod";
 import * as s from "@/lib/db/schema";
 import { writeCapturedTask, writeTaskUpdate } from "@/features/daily/repository";
 import { DomainError } from "@/lib/domain-error";
-import { hashSecret, lockAgentWrite } from "./auth";
+import { hashSecret, lockAgentWrite, auditAgentWrite } from "./auth";
 import { AgentError, createTaskInput, inboxInput, patchTaskInput, resolveAgentTiming } from "./domain";
 import { agentSettings, missingTask, readAgentTask, type AgentDatabase } from "./tasks";
 import type { AgentPrincipal, TaskResponse } from "./contracts";
@@ -46,6 +46,7 @@ export async function executeAgentCommand(db: AgentDatabase, principal: AgentPri
     }
     const body: TaskResponse = { data: await readAgentTask(tx, principal.userId, id, timezone, true) }, status = command.operation === "patch" ? 200 : 201;
     await tx.insert(s.agentRequests).values({ id: randomUUID(), userId: principal.userId, tokenId: principal.tokenId, keyHash, requestHash, resourceId: id, status, expiresAt: new Date(now.getTime() + 86400000) });
+      await auditAgentWrite(tx, principal, command.operation, id);
     return { body, status, replayed: false };
   });
 }

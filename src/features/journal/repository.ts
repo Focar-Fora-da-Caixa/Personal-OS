@@ -37,8 +37,10 @@ export async function journalOptions(db: Database, userId: string) {
   return { areas, goals, projects, reviews };
 }
 export async function saveJournal(db: Database, userId: string, raw: unknown) {
+  return db.transaction(tx => saveJournalInTransaction(tx, userId, raw));
+}
+export async function saveJournalInTransaction(tx: Parameters<Parameters<Database["transaction"]>[0]>[0], userId: string, raw: unknown) {
   const input = journalInput.parse(raw), id = input.id || randomUUID();
-  await db.transaction(async tx => {
     const [owner] = await tx.select({ id: s.user.id }).from(s.user).where(eq(s.user.id, userId)).for("update");
     if (!owner) throw conflict();
     const [current] = input.id ? await tx.select().from(s.journalEntries).where(and(eq(s.journalEntries.userId, userId), eq(s.journalEntries.id, id))).for("update") : [];
@@ -58,7 +60,7 @@ export async function saveJournal(db: Database, userId: string, raw: unknown) {
     if (input.goalIds.length) await tx.insert(s.journalGoals).values(input.goalIds.map(goalId => ({ userId, entryId: id, goalId })));
     if (input.projectIds.length) await tx.insert(s.journalProjects).values(input.projectIds.map(projectId => ({ userId, entryId: id, projectId })));
     if (input.reviewIds.length) await tx.insert(s.journalReviews).values(input.reviewIds.map(reviewId => ({ userId, entryId: id, reviewId })));
-  });
+
   return id;
 }
 export async function toggleJournalArchive(db: Database, userId: string, raw: unknown) {

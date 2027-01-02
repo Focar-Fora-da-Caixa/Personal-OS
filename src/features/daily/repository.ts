@@ -101,14 +101,16 @@ export async function writePlan(tx: PlanningTransaction, userId: string, timezon
 }
 
 export async function createHabit(db: Database, userId: string, timezone: string, date: string, input: { recordingMode?: HabitRecordingMode; name: string; areaId: string; frequency: HabitFrequency; weekStartsOn?: number; weekdays: number[]; target: string; unit: string }) {
+  return db.transaction(tx => createHabitInTransaction(tx, userId, timezone, date, input));
+}
+export async function createHabitInTransaction(tx: Parameters<Parameters<Database["transaction"]>[0]>[0], userId: string, timezone: string, date: string, input: { recordingMode?: HabitRecordingMode; name: string; areaId: string; frequency: HabitFrequency; weekStartsOn?: number; weekdays: number[]; target: string; unit: string }) {
   validateHabitRecording(input);
   const id = randomUUID();
-  await db.transaction(async tx => {
     const [area] = await tx.select().from(s.areas).where(and(eq(s.areas.userId, userId), eq(s.areas.id, input.areaId), isNull(s.areas.archivedAt)));
     if (!area) throw new DailyError("Escolha uma área da sua vida.");
     await tx.insert(s.habits).values({ id, userId, name: input.name, areaId: input.areaId, startedOn: date });
     await tx.insert(s.habitSchedules).values({ id: randomUUID(), userId, habitId: id, recordingMode: input.recordingMode ?? null, effectiveFrom: date, frequency: input.frequency, weekStartsOn: input.weekStartsOn ?? 1, weekdays: [...new Set(input.weekdays)], timezone, target: input.target, unit: input.unit });
-  });
+
   return id;
 }
 export async function listHabitDays(db: Pick<Database, "select">, userId: string, date: string) {
@@ -125,8 +127,10 @@ export async function listHabitDays(db: Pick<Database, "select">, userId: string
   });
 }
 export async function recordHabit(db: Database, userId: string, today: string, input: { id: string; date: string; quantity: string; expectedVersion: number }) {
+  return db.transaction(tx => recordHabitInTransaction(tx, userId, today, input));
+}
+export async function recordHabitInTransaction(tx: Parameters<Parameters<Database["transaction"]>[0]>[0], userId: string, today: string, input: { id: string; date: string; quantity: string; expectedVersion: number }) {
   if (input.date > today) throw new DailyError("Registre somente hoje ou um dia que já passou.");
-  await db.transaction(async tx => {
     const [habit] = await tx.select().from(s.habits).where(and(eq(s.habits.userId, userId), eq(s.habits.id, input.id), isNull(s.habits.archivedAt))).for("update");
     if (!habit) throw new DailyError("Hábito não encontrado.");
     const [pause] = await tx.select().from(s.habitPauses).where(and(eq(s.habitPauses.userId, userId), eq(s.habitPauses.habitId, input.id), lte(s.habitPauses.startsOn, input.date), or(isNull(s.habitPauses.endsOn), gte(s.habitPauses.endsOn, input.date))));
@@ -139,7 +143,6 @@ export async function recordHabit(db: Database, userId: string, today: string, i
     const state = quantityUnits(input.quantity) >= quantityUnits(schedule.target) ? "completed" as const : "partial" as const;
     if (log) await tx.update(s.habitLogs).set({ quantity: input.quantity, state, version: log.version + 1 }).where(and(eq(s.habitLogs.userId, userId), eq(s.habitLogs.id, log.id)));
     else await tx.insert(s.habitLogs).values({ id: randomUUID(), userId, habitId: input.id, scheduleId: schedule.id, date: input.date, quantity: input.quantity, state });
-  });
 }
 export async function archiveHabit(db: Database, userId: string, id: string, expectedVersion: number) {
   const [result] = await db.update(s.habits).set({ archivedAt: new Date(), version: sql`${s.habits.version} + 1` }).where(and(eq(s.habits.userId, userId), eq(s.habits.id, id), eq(s.habits.version, expectedVersion), isNull(s.habits.archivedAt)));

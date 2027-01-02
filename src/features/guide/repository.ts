@@ -56,9 +56,11 @@ export async function saveGuideSettings(db: Database, userId: string, raw: z.inp
   });
 }
 export async function preparePeriod(db: Database, userId: string, timezone: string, weekStartsOn: number, today: string, raw: z.input<typeof prepareInput>) {
+  return db.transaction(tx => preparePeriodInTransaction(tx, userId, timezone, weekStartsOn, today, raw));
+}
+export async function preparePeriodInTransaction(tx: Parameters<Parameters<Database["transaction"]>[0]>[0], userId: string, timezone: string, weekStartsOn: number, today: string, raw: z.input<typeof prepareInput>) {
   const input = prepareInput.parse(raw);
   if (input.kind === "day" && (input.startsOn < today || input.startsOn > shiftDate(today, 1))) throw new DomainError("Prepare hoje ou amanhã. Os dias passados continuam disponíveis no planejamento.");
-  await db.transaction(async tx => {
     await lockOwner(tx, userId);
     const row = await checkpoint(tx, userId, input.kind, input.startsOn, input.expectedVersion);
     let plan: { id: string; version: number };
@@ -76,12 +78,13 @@ export async function preparePeriod(db: Database, userId: string, timezone: stri
     const patch = { state: "confirmed" as const, planId: plan.id, rest: input.rest, snoozedUntil: null, version: (row?.version ?? 0) + 1 };
     if (row) await tx.update(s.guideSteps).set(patch).where(and(eq(s.guideSteps.userId, userId), eq(s.guideSteps.id, row.id)));
     else await tx.insert(s.guideSteps).values({ id: randomUUID(), userId, kind: input.kind, startsOn: input.startsOn, ...patch });
-  });
 }
 export async function decideGuide(db: Database, userId: string, timezone: string, weekStartsOn: number, raw: z.input<typeof decisionInput>, now = new Date()) {
+  return db.transaction(tx => decideGuideInTransaction(tx, userId, timezone, weekStartsOn, raw, now));
+}
+export async function decideGuideInTransaction(tx: Parameters<Parameters<Database["transaction"]>[0]>[0], userId: string, timezone: string, weekStartsOn: number, raw: z.input<typeof decisionInput>, now = new Date()) {
   const input = decisionInput.parse(raw), today = guidePeriods(now, timezone, weekStartsOn, guideDefaults(weekStartsOn)).today;
   civilDate.parse(input.startsOn);
-  await db.transaction(async tx => {
     await lockOwner(tx, userId);
     const week = await readWeek(tx, userId, today, weekStartsOn), next = await readWeek(tx, userId, shiftDate(week.endsOn, 1), weekStartsOn);
     if (input.kind === "week" ? ![week.startsOn, next.startsOn].includes(input.startsOn) : input.startsOn !== today) throw new DomainError("Escolha uma etapa do período atual.");
@@ -94,5 +97,4 @@ export async function decideGuide(db: Database, userId: string, timezone: string
     const patch = { state: input.operation === "skip" ? "skipped" as const : "snoozed" as const, snoozedUntil: input.operation === "snooze" ? new Date(now.getTime() + input.minutes * 60000) : null, planId: null, rest: false, version: (row?.version ?? 0) + 1 };
     if (row) await tx.update(s.guideSteps).set(patch).where(and(eq(s.guideSteps.userId, userId), eq(s.guideSteps.id, row.id)));
     else await tx.insert(s.guideSteps).values({ id: randomUUID(), userId, kind: input.kind, startsOn: input.startsOn, ...patch });
-  });
 }

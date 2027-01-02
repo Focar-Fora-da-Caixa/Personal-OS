@@ -590,6 +590,7 @@ export const agentTokens = mysqlTable("agent_tokens", {
   id: id(), userId: userId().references(() => user.id, { onDelete: "cascade" }),
   name: varchar("name", { length: 80 }).notNull(), tokenHash: varchar("token_hash", { length: 64 }).notNull(),
   hint: varchar("hint", { length: 4 }).notNull(), canWrite: boolean("can_write").notNull().default(false),
+  canReadJournal: boolean("can_read_journal").notNull().default(false), canFinance: boolean("can_finance").notNull().default(false),
   expiresAt: datetime("expires_at", { mode: "date", fsp: 3 }).notNull(), revokedAt: datetime("revoked_at", { mode: "date", fsp: 3 }),
   lastUsedAt: datetime("last_used_at", { mode: "date", fsp: 3 }),
   rateWindow: int("rate_window").notNull().default(0), readCount: int("read_count").notNull().default(0), writeCount: int("write_count").notNull().default(0), ...timestamps(),
@@ -601,6 +602,14 @@ export const agentRequests = mysqlTable("agent_requests", {
   expiresAt: datetime("expires_at", { mode: "date", fsp: 3 }).notNull(), ...timestamps(),
 }, t => [uniqueIndex("agent_request_key_uq").on(t.tokenId, t.keyHash), index("agent_request_expiry_idx").on(t.expiresAt),
   foreignKey({ name: "agent_request_token_fk", columns: [t.userId, t.tokenId], foreignColumns: [agentTokens.userId, agentTokens.id] }).onDelete("cascade")]);
+
+export const agentAudit = mysqlTable("agent_audit", {
+  id: id(), userId: userId().references(() => user.id, { onDelete: "cascade" }),
+  connection: varchar("connection", { length: 80 }).notNull(),
+  operation: varchar("operation", { length: 120 }).notNull(),
+  resourceId: varchar("resource_id", { length: 36 }).notNull(),
+  ...timestamps(),
+}, t => [index("agent_audit_owner_idx").on(t.userId, t.createdAt)]);
 
 export const syncObservations = mysqlTable("sync_observations", {
   userId: userId().references(() => user.id, { onDelete: "cascade" }),

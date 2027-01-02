@@ -97,9 +97,12 @@ export async function audit(tx: Transaction, userId: string, entry: Entry, kind:
   await tx.insert(s.financeEvents).values({ id: randomUUID(), userId, transactionId: entry.id, transactionVersion: entry.version, kind, snapshot: snapshot(entry) });
 }
 export async function saveEntry(db: Database, userId: string, today: string, input: z.infer<typeof entryInput>) {
+  await db.transaction(tx => saveEntryInTransaction(tx, userId, today, input));
+  return input.id;
+}
+export async function saveEntryInTransaction(tx: Parameters<Parameters<Database["transaction"]>[0]>[0], userId: string, today: string, input: z.infer<typeof entryInput>) {
   if (!input.id) throw new DomainError("Reabra o formulário para registrar este lançamento.");
   if (input.status === "settled" && (!input.settledOn || input.settledOn > today)) throw new DomainError("O pagamento ou recebimento deve ter uma data até hoje.");
-  await db.transaction(async tx => {
     await lockOwner(tx, userId);
     const [row] = await tx.select().from(s.financeTransactions).where(and(eq(s.financeTransactions.userId, userId), eq(s.financeTransactions.id, input.id)));
     if (row?.transferId || row?.status === "void") throw new DomainError("Este lançamento não pode ser editado isoladamente.");
@@ -120,7 +123,7 @@ export async function saveEntry(db: Database, userId: string, today: string, inp
     }
     const [saved] = await tx.select().from(s.financeTransactions).where(and(eq(s.financeTransactions.userId, userId), eq(s.financeTransactions.id, id)));
     await audit(tx, userId, saved, expectedVersion === 0 ? "created" : "updated");
-  });
+
   return input.id;
 }
 export async function createTransfer(db: Database, userId: string, today: string, input: z.infer<typeof transferInput>) {

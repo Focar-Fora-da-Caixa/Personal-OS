@@ -42,9 +42,11 @@ async function validateReferences(tx: Tx, userId: string, blocks: FlowBlock[], d
   }
 }
 export async function saveFlow(db: Database, userId: string, today: string, raw: z.input<typeof flowSaveInput>) {
+  return db.transaction(tx => saveFlowInTransaction(tx, userId, today, raw));
+}
+export async function saveFlowInTransaction(tx: Parameters<Parameters<Database["transaction"]>[0]>[0], userId: string, today: string, raw: z.input<typeof flowSaveInput>) {
   const input = flowSaveInput.parse(raw);
   if (input.target === "day" && input.date > today && input.blocks.some(block => block.state !== "todo")) throw new DomainError("Encerre blocos somente no dia ou depois dele.");
-  return db.transaction(async tx => {
     await tx.select({ id: s.user.id }).from(s.user).where(eq(s.user.id, userId)).for("update");
     const table = input.target === "template" ? s.dayFlowTemplates : s.dayFlows;
     const where = input.target === "template" ? eq(s.dayFlowTemplates.userId, userId) : and(eq(s.dayFlows.userId, userId), eq(s.dayFlows.date, input.date));
@@ -56,11 +58,13 @@ export async function saveFlow(db: Database, userId: string, today: string, raw:
     else if (input.target === "template") await tx.insert(s.dayFlowTemplates).values({ id, userId, blocks: input.blocks });
     else await tx.insert(s.dayFlows).values({ id, userId, date: input.date, blocks: input.blocks });
     return id;
-  });
+
 }
 export async function applyFlow(db: Database, userId: string, raw: z.input<typeof flowApplyInput>) {
+  return db.transaction(tx => applyFlowInTransaction(tx, userId, raw));
+}
+export async function applyFlowInTransaction(tx: Parameters<Parameters<Database["transaction"]>[0]>[0], userId: string, raw: z.input<typeof flowApplyInput>) {
   const input = flowApplyInput.parse(raw);
-  await db.transaction(async tx => {
     await tx.select({ id: s.user.id }).from(s.user).where(eq(s.user.id, userId)).for("update");
     const [template] = await tx.select().from(s.dayFlowTemplates).where(eq(s.dayFlowTemplates.userId, userId));
     const [day] = await tx.select().from(s.dayFlows).where(and(eq(s.dayFlows.userId, userId), eq(s.dayFlows.date, input.date))).for("update");
@@ -75,18 +79,20 @@ export async function applyFlow(db: Database, userId: string, raw: z.input<typeo
       if (block.scope !== "none" && !options[block.scope === "area" ? "areas" : "projects"].some(row => row.id === block.scopeId)) { block.scope = "none"; block.scopeId = null; }
     }
     await tx.insert(s.dayFlows).values({ id: randomUUID(), userId, date: input.date, blocks });
-  });
+
 }
 export async function setFlowState(db: Database, userId: string, today: string, raw: z.input<typeof flowStateInput>) {
+  return db.transaction(tx => setFlowStateInTransaction(tx, userId, today, raw));
+}
+export async function setFlowStateInTransaction(tx: Parameters<Parameters<Database["transaction"]>[0]>[0], userId: string, today: string, raw: z.input<typeof flowStateInput>) {
   const input = flowStateInput.parse(raw);
-  await db.transaction(async tx => {
     await tx.select({ id: s.user.id }).from(s.user).where(eq(s.user.id, userId)).for("update");
     const [day] = await tx.select().from(s.dayFlows).where(and(eq(s.dayFlows.userId, userId), eq(s.dayFlows.id, input.id))).for("update");
     if (!day || day.version !== input.expectedVersion) throw conflict();
     if (day.date > today) throw new DomainError("Encerre blocos somente no dia ou depois dele.");
     if (!day.blocks.some(block => block.id === input.blockId)) throw conflict();
     await tx.update(s.dayFlows).set({ blocks: day.blocks.map(block => block.id === input.blockId ? { ...block, state: input.state } : block), version: day.version + 1 }).where(and(eq(s.dayFlows.userId, userId), eq(s.dayFlows.id, day.id)));
-  });
+
 }
 export async function pruneFlowReferences(tx: Tx, userId: string, kind: "task" | "habit" | "project" | "area", id: string) {
   for (const table of [s.dayFlows, s.dayFlowTemplates]) {
